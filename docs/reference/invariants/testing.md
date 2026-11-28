@@ -75,13 +75,14 @@ isolated workers keep their own suites. Tests must never read the guarded
     Every job and tier: [checks](../checks.md).
   - `network` tests never run in CI.
 - `gate_select.py` always runs `tests/bias_guards`, `tests/oracles` and `tests/acceptance`, plus changed
-  test files, test files that import a changed module directly or via other modules (an import graph of
-  package, app, script and test helper modules), and
-  last failures (each recorded id is cut back to `file::function` and kept only while the file still defines that
-  function, because a renamed parametrised case would make pytest refuse the whole run).
-  It adds importing files nearest first while their seconds in `scripts/gate_test_durations.json`
-  (unmeasured: the median) fit `BUDGET_SECONDS` (2400); a note counts the files left to the run on main,
-  as is a changed `conftest.py`. It also always runs a fixed list of fast whole-repository rules (code size,
+  test files, test files that import a changed package or app module directly or through other modules
+  (the grimp import graph), and last failures (each recorded id is cut back to `file::function` and kept only
+  while the file still defines that function, because a renamed parametrised case would make pytest refuse the
+  whole run). A changed script or test helper maps by a text search of the test files' imports; so does every
+  change when grimp cannot build the graph, with a note. Importing files are added nearest first while their
+  seconds in `scripts/gate_test_durations.json` (an unmeasured file counts as the median) fit
+  `SELECTION_BUDGET_SECONDS` (2400); a note counts the files left to the run on main. A changed
+  `conftest.py` is left to the run on main. It also always runs a fixed list of fast whole-repository rules (code size,
   reserved date, research playbook, file-system contract, spec, capabilities, status page, commands reference),
   and the guard, golden and drift tests that read files they do not import (the list is `ALWAYS` in `gate_select.py`).
   Every test runs on main after the merge; a failure there is fixed or reverted at once.

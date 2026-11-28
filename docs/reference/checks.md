@@ -90,8 +90,9 @@ read owner data, credentials or hidden tests.
 
 - Protected files (change only in a reviewed pull request that lists them): `scripts/gate*.py`,
   `scripts/git_guard.py`, `scripts/harness_*.py`.
-- Where things are: `gate.py` + `gate_components.py` (CI job steps) + `gate_select.py` (tests mapped
-  from changed files); `fs.py` with `fs_orient.py`, `fs_search.py`; printers made on demand
+- Where things are: `gate.py` + `gate_components.py` (CI job steps) + `gate_select.py` (tests that
+  import a changed file through the grimp import graph, nearest first within `SELECTION_BUDGET_SECONDS`;
+  a text search for scripts and test helpers); `fs.py` with `fs_orient.py`, `fs_search.py`; printers made on demand
   (nothing stored): `roadmap_index.py`, `status.py`, `commands_reference.py`; generators `generate_web_openapi.py`, `check_openapi_operations.py`;
   machine setup: `setup.sh` (wraps `setup_rdagent.sh`) and the machine section of `gate.py doctor`
   ([development loop](../operations/development-loop.md#set-up-a-fresh-machine)).

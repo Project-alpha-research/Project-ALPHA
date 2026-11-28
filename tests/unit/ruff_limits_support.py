@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -15,6 +16,8 @@ def ruff_limit_codes(text: str, path: str = FIXTURE_PATH) -> list[str]:
     """Return the sorted limit codes ruff reports for ``text`` as if it lived at ``path``."""
     proc = subprocess.run(
         [
+            sys.executable,
+            "-m",
             "ruff",
             "check",
             "--config",

@@ -135,7 +135,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 - New code has at most complexity 15, 8 parameters, 12 branches and 80 statements per function
   (ruff rules `C901`, `PLR0913`, `PLR0912`, `PLR0915`, set in `pyproject.toml`). Old violations are
-  `per-file-ignores` lines in `pyproject.toml` that may only shrink.
+  `per-file-ignores` lines in `pyproject.toml` that may only shrink. The `workers/` folders have their own
+  ruff config, so plain `ruff check .` skips these rules there; only the full test run forces the root config.
 
 ## Working style
 

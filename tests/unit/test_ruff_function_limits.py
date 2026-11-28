@@ -38,8 +38,8 @@ def test_nine_arguments_report_plr0913_and_eight_do_not() -> None:
 
 
 def test_thirteen_branches_report_plr0912_and_twelve_do_not() -> None:
-    assert "PLR0912" in ruff_limit_codes(_branches_function(13))
-    assert "PLR0912" not in ruff_limit_codes(_branches_function(12))
+    assert ruff_limit_codes(_branches_function(13)) == ["PLR0912"]
+    assert ruff_limit_codes(_branches_function(12)) == []
 
 
 def test_eighty_one_statements_report_plr0915_and_eighty_do_not() -> None:

@@ -239,8 +239,19 @@ def test_shard_command_is_the_ci_pytest_run_over_one_shard() -> None:
     assert [name for name, _, _ in steps] == ["uv sync", "pytest shard 2/4"]
     command = steps[1][2]
     shard = gate_components.shard_paths(ROOT, 2, 4)
-    assert command == [*gate_components.pytest_command(shard), "--junitxml=pytest-shard-2.xml"]
+    assert command == [
+        *gate_components.pytest_command(shard),
+        "--junitxml=pytest-shard-2.xml",
+        "--maxfail=10",
+    ]
     assert "--cov" in command and "not network and not slow_oracle" in command
+
+
+def test_a_shard_stops_after_ten_failures_but_the_full_run_lists_every_failure() -> None:
+    sharded = gate_components.component_steps(ROOT, "backend-tests", shard=(2, 6))
+    assert "--maxfail=10" in sharded[-1][2]
+    full = gate_components.component_steps(ROOT, "backend-tests")
+    assert not any(arg.startswith("--maxfail") for _, _, command in full for arg in command)
 
 
 @pytest.mark.parametrize("bad", ["0/4", "5/4", "x/4", "4"])

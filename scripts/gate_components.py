@@ -26,6 +26,9 @@ Step = tuple[str, Path, list[str]]
 GitOutputRunner = Callable[..., str]
 
 PYTEST_MARKERS = "not network and not slow_oracle"
+# A CI shard stops after this many failed tests, so a broken run turns red early. The unsharded
+# run (local, nightly) keeps going so it lists every failure.
+SHARD_MAXFAIL = 10
 # Steps whose output is printed even when they pass (the mutation report is the evidence).
 SHOW_OUTPUT = frozenset({"mutation gate"})
 
@@ -228,7 +231,11 @@ def _backend_tests(root: Path, shard: tuple[int, int] | None) -> list[Step]:
     if shard is None:
         return [("pytest + coverage", root, pytest_command())]
     index, total = shard
-    command = [*pytest_command(shard_paths(root, *shard)), f"--junitxml=pytest-shard-{index}.xml"]
+    command = [
+        *pytest_command(shard_paths(root, *shard)),
+        f"--junitxml=pytest-shard-{index}.xml",
+        f"--maxfail={SHARD_MAXFAIL}",
+    ]
     return [(f"pytest shard {index}/{total}", root, command)]
 
 

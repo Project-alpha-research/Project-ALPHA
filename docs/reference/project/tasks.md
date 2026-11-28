@@ -22,7 +22,7 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 | | [ARCHITECTURE.md § Runtime data-directory layout][r4] | Never rewrite an old run |
 | Change a Workstation screen | [web-frontend.md § Adding a panel][w1], [web-api.md § Adding a route][w2] | |
 | | [web-run-detail.md § Run detail binding][w3] | |
-| | [alpha-web README.md § Change loop][w4] | Rebuild; commit the source only |
+| | [alpha-web README.md § Change loop][w4] | Run the change loop; never commit the static bundle |
 | Change a statistic (quant tier) | [engineering.md § Quant tier][q1], [§ Hash-bound source bytes][q2] | |
 | | [validation.md § Oracles and tolerances][q3] | Oracle first; no cosmetic edits |
 | The reserved period | [reserved-period.md § Where the code defines the date][p1] | |

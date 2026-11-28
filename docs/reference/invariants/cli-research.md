@@ -11,10 +11,11 @@ sources:
 
 # Command line research invariants
 
-Being removed (owner decision 2026-11-23): see
+The `alpha research` group is retired and its code is being removed (owner decision 2026-11-23): see
 [owner-decisions-6.md](../project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first).
+A new idea goes through `alpha idea new` and `alpha test`; a paper goes through `alpha library`.
 
-What must not break when changing the governed Research Case commands (`alpha research ...`) and the
+What must not break when changing the retired governed Research Case commands (`alpha research ...`) and the
 `research_*` modules (command bodies in `research_cmds.py`, shared helpers in `_research_cmd_parts.py`) that
 capture ideas, freeze contracts, run the D0/D1/D2 phases and project gate packets.
 The project-wide rule lives in [research integrity § Research before strategy](research-integrity.md#research-before-strategy);
@@ -22,7 +23,7 @@ this file holds the command-line specifics.
 
 ## Phases and words used here
 
-- A Research Case is the finite, governed study every new project starts with. `alpha research capture`
+- A Research Case is the finite, governed study every new project starts with. The retired `alpha research capture`
   creates one and enters triage atomically. [ADR-0019](../../adr/0019-governed-research-cases-before-strategy-development.md)
 - D0 is the synthetic pilot: canned fixture data, no market claim. D1 is registered discovery on real research-only
   data. D2 is the one-shot sealed confirmation. D3 is the final holdout share; research never reads it.
@@ -140,7 +141,7 @@ this file holds the command-line specifics.
 - `research_study_status.py` and `study_semantic.py` are read-only and grant no authority.
 - Research protocols are git-owned under `.agents/skills/alpha-research-protocols/`. `research_protocols.py` checks
   every file against its indexed hash and fails loud on drift; context packets cite `protocol_content_hash`.
-- `research compare` is the legacy multi-strategy backtest ranking; it is not a Research Case runner and gives no evidence.
+- The retired `research compare` is the legacy multi-strategy backtest ranking; it is not a Research Case runner and gives no evidence.
 
 ## Research data and crypto research
 

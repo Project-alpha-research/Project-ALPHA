@@ -89,7 +89,9 @@ def test_verified_source_leads_do_not_imply_governed_book_evidence() -> None:
         "## Original PCA derivation and reference checks",
         "uncorrelated does not imply independent",
         "owner-selected bounded excerpt",
-        "alpha research import-pdf PROJECT_ID --file EXCERPT.pdf --title TITLE",
+        "Keep the excerpt with `alpha library import-pdf EXCERPT.pdf --title TITLE` within its "
+        "10 MiB/200-page limits; the project-bound route of the retired `alpha research` group "
+        "is not used.",
     ):
         assert required in content
     assert "No book pages were supplied or read from the carousel" in content

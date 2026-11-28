@@ -63,7 +63,7 @@ Three kinds: the code locks it out (it refuses reserved rows or aborts), only la
 
 - Search and score commands: `alpha optim` (grid and mcpt), `alpha validate`, `alpha backtest oos`, `run`, `portfolio` and `cross-sectional`,
   `alpha scan run`, `alpha scan hypotheses` (and `replay`), `alpha backtest run --manifest-id`, `alpha rules explain`, `alpha lookalike`, `alpha
-  unusual`, `alpha labels barrier`, `alpha research compare` and `alpha propfirm run SYMBOL`. They use the same helper
+  unusual`, `alpha labels barrier`, the retired `alpha research compare` and `alpha propfirm run SYMBOL`. They use the same helper
   (`Hold` in `spine/reserve.py`) and the same cut-off, count, label and sentence as rule tests. The earlier of the cut-off and the user's own
   `--as-of` wins. A run with held-back bars records `reserve` and the label `reserved-period-held-back`, and its `research_cutoff` becomes 2023-12-31.
   A store with no bar from the date on keeps its ids and outputs, except that a split or dividend known only from the date on is never applied.
@@ -76,7 +76,7 @@ Three kinds: the code locks it out (it refuses reserved rows or aborts), only la
   It counts every such row (bars, funding, open interest) that the user's cut-off would have admitted, so its record is `held_back_rows` and its
   sentence says "rows (bars, funding and open interest)". Other commands keep `held_back_bars` and the standard sentence. A manifest replay reads
   the whole verified artifact (its hash and overlap checks need every row) but builds no bar that closes after the boundary.
-  A replay of an older frozen scan is refused by its code hash, as before. `alpha research compare` and `alpha propfirm run` print the same sentence
+  A replay of an older frozen scan is refused by its code hash, as before. The retired `alpha research compare` and `alpha propfirm run` print the same sentence
   and record the same `reserve` field. `propfirm` adds it to the run id only when a bar was held back, so other ids stay. `alpha propfirm run --from-run`
   reads only a stored equity curve. `alpha monte-carlo` reads with its source run's cut-off, never later than 2023-12-31: a source run that recorded
   none gets 2023-12-31. `alpha labels weights` and `importance` refuse a stored barrier result that holds a bar or event from the date on
@@ -84,10 +84,10 @@ Three kinds: the code locks it out (it refuses reserved rows or aborts), only la
 
 ### Locks it out: research cases, ML input and forecasts
 
-The research-case part is being removed (owner decision 2026-11-23): see
+The research-case part is retired with the `alpha research` group, and its code is being removed (owner decision 2026-11-23): see
 [owner-decisions-6.md](owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first).
 
-- Research-case lane: the weekly classifier (`alpha research diagnostic weekly-classifier`), the data audit (`research_data_audit.py`), the
+- Retired research-case lane: the weekly classifier (`alpha research diagnostic weekly-classifier`), the data audit (`research_data_audit.py`), the
   run-plan controller (`research_execution.py`) and the crypto crowding and hedged-basis reads cut at the same boundary and say so. The classifier and
   the controller use `Hold`, record `reserve` and give the sentence (`reserve_sentence`). The audit caps its read, puts the sentence in its notes and
   records `reserve` and the label. A plan, `--as-of` or registered end before the boundary keeps its record. The crypto reads drop rows inside the
@@ -116,7 +116,7 @@ These still read bars from the date on.
 - Still to cover. Do not assume these hold anything back:
   - `alpha scan check`: the alert watcher is forward use, so it reads the latest bars on purpose (tested:
     `test_alert_check_is_forward_use_and_still_reads_the_latest_bar`).
-  - Research case registration (`research_cmds.py`): `alpha research data register` does not check a dataset's end date against the boundary,
+  - Research case registration (`research_cmds.py`): the retired `alpha research data register` does not check a dataset's end date against the boundary,
     and a case approval reads the cut data without the sentence. Follow-up.
     `alpha backtest holdout` is the revealed holdout itself.
   - `alpha strategy-candidate run --analysis holdout`: it reads its own sealed window as given, and that window may lie past the boundary. Owner to decide.

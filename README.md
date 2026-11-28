@@ -131,7 +131,7 @@ uv run alpha test spec.toml --quick                 # test a rule; see research/
 uv run alpha diagnose <run_id>                      # the automatic second look
 uv run alpha results                                # list rule tests; `results show <id>` for one
 uv run alpha ledger summary                         # every trial recorded so far
-uv run alpha research capture "Does X predict Y?"   # write an idea down; runs nothing
+uv run alpha idea new "Does X predict Y?"           # write an idea card; runs nothing
 ```
 
 A rule-test spec is a short file: a list of assets and a rule (`ma_cross`, `breakout` or `tsmom`)

@@ -163,8 +163,9 @@ the staged lane's `control/workstation.sqlite3` and `research/projects/<case>/`.
 
 ### 4.1 Governed research-case flow
 
-Every newly created project receives a research-required marker. Both `alpha research capture` and
-public `alpha project create` atomically and restart-idempotently capture the idea and enter triage
+The `alpha research` group is retired (owner decision 2026-11-23); a new idea starts with `alpha idea new`
+and `alpha test`. Every newly created project receives a research-required marker. Both the retired
+`research capture` and public `alpha project create` atomically and restart-idempotently capture the idea and enter triage
 before strategy construction. The shipped analytical path supports synthetic D0, registered D1
 discovery, one-shot sealed D2, and owner disposition. D3 remains unavailable to research; paper
 and order authority stay separate.

@@ -5,7 +5,7 @@
 
 ## Problem / why
 
-A new daily-bar idea cannot get past triage. `alpha research capture` accepts it, but
+In the retired `alpha research` group, a new daily-bar idea cannot get past triage. `alpha research capture` accepts it, but
 `alpha research proposal-options` reports `RESEARCH_OPERATOR_UNAVAILABLE` unless the idea is a
 double bottom: the only registered operators are the synthetic SPY 60-minute double bottom, the
 Tiingo SPY daily double bottom and the Bybit BTCUSDT crowding reversal. So "close below the
@@ -24,6 +24,8 @@ A reviewed, registered daily event operator (or a small closed family of them) t
 idea can bind to through `alpha research draft`, with its own D0 acceptance evidence, bias guards
 and the same D1/D2 discipline as the double bottom; or an owner decision that new daily ideas run
 only as discovery diagnostics until such an operator exists, written into the research method.
+The `alpha research` group is now retired (owner decision 2026-11-23); a daily-bar idea goes
+through `alpha test`.
 
 ## Dependencies
 

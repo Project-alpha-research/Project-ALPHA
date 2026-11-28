@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def test_status_and_deflation_follow_the_deflated_sharpe() -> None:
+def test_derived_status_and_deflation_follow_the_deflated_sharpe() -> None:
     from alpha_web._rdagent_run_factor import _derived_status, _honesty_sentence
     from alpha_web._rdagent_run_funnel import _passed_deflation
 
@@ -25,7 +25,7 @@ def test_status_and_deflation_follow_the_deflated_sharpe() -> None:
     assert "old rule" in _honesty_sentence(passing)
 
 
-def test_ledger_factor_rows_keep_this_run_factor_rows(tmp_path: Path) -> None:
+def test_ledger_rows_keep_this_run_and_its_old_folder_name(tmp_path: Path) -> None:
     from alpha_web._rdagent_run_files import FACTOR_SCHEMAS
     from alpha_web._rdagent_run_funnel import _ledger_factor_rows
 
@@ -40,7 +40,7 @@ def test_ledger_factor_rows_keep_this_run_factor_rows(tmp_path: Path) -> None:
     assert _ledger_factor_rows(rows, "run-1", folder) == rows[:2]
 
 
-def test_list_runs_on_empty_store_names_the_start_command(tmp_path: Path) -> None:
+def test_list_runs_on_an_empty_store_says_how_to_start(tmp_path: Path) -> None:
     from alpha_web._rdagent_runs import list_runs
 
     root = tmp_path / "runs"

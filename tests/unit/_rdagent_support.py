@@ -207,11 +207,16 @@ def judge_namespace() -> dict[str, Any]:
     for name in ("current_universe", "check_prefix_invariance"):
         if hasattr(data, name):
             ns[name] = getattr(data, name)
+    # The worker tries a top-level `idea_families` first; another test may leave one in
+    # `sys.modules` without the worker folder on `sys.path`. Pin the package modules so the
+    # judge then finds `workers.rdagent.discussion` whatever test ran before it.
+    ns["family_definitions"] = lambda: importlib.import_module("workers.rdagent.idea_families")
     tree = ast.parse((WORKER / "alpha_factor_judge.py").read_text())
     nodes: list[ast.stmt] = [
         node
         for node in tree.body
         if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign))
+        and getattr(node, "name", None) != "family_definitions"
     ]
     exec(compile(ast.Module(body=nodes, type_ignores=[]), "<loop-fixups>", "exec"), ns)
     return ns

@@ -1,0 +1,32 @@
+# One-home fixture (tests/unit/test_semgrep_one_home.py). Each section belongs to one rule in
+# .semgrep/alpha.yml. In a section, a `# finding` line means the next line must be flagged by that
+# rule; no other line may be. A later one-home rule appends its own section.
+import json
+
+
+# section: alpha-one-home-canonical-json
+def canonical_json_copies(value):
+    # finding
+    a = json.dumps(value, sort_keys=True, separators=(",", ":"))
+    # finding
+    b = json.dumps(value, separators=(",", ":"), sort_keys=True)
+    # finding
+    c = json.dumps(
+        value,
+        allow_nan=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    # finding
+    d = json.dumps(
+        value,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    # Display dumps and compact dumps without sorted keys are not copies.
+    e = json.dumps(value, sort_keys=True, indent=2)
+    f = json.dumps(value, separators=(",", ":"))
+    g = json.dumps(value, sort_keys=False, separators=(",", ":"))
+    h = json.dumps(value, sort_keys=True, separators=(", ", ": "))
+    return a, b, c, d, e, f, g, h

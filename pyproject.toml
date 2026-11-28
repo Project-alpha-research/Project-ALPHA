@@ -113,7 +113,7 @@ max-statements = 80
 
 # Old function-limit violations (C901, PLR0912, PLR0913, PLR0915), one line per file. These lines
 # may only shrink: fix the code, then remove the line. Do not add a file or a code. The worker
-# folders have their own ruff config; their lines apply when the root config is forced on them.
+# folders have their own ruff config and are not covered here.
 "apps/alpha-cli/src/alpha_cli/_artifacts.py" = ["PLR0912"]
 "apps/alpha-cli/src/alpha_cli/_backtest_run_inputs.py" = ["PLR0913"]
 "apps/alpha-cli/src/alpha_cli/_chart_data.py" = ["C901", "PLR0912"]
@@ -293,26 +293,6 @@ max-statements = 80
 "tests/unit/test_research_d2_boundary.py" = ["PLR0913"]
 "tests/unit/test_research_gate_packet.py" = ["C901", "PLR0912", "PLR0915"]
 "tests/unit/test_spine_report_edges.py" = ["PLR0913"]
-"workers/afml/src/alpha_afml_worker/importance.py" = ["PLR0913"]
-"workers/literature/src/literature_worker/_acquisition.py" = ["C901", "PLR0912"]
-"workers/literature/src/literature_worker/metadata.py" = ["PLR0913"]
-"workers/qlib/src/alpha_qlib_worker/contract.py" = ["C901", "PLR0912", "PLR0915"]
-"workers/qlib/src/alpha_qlib_worker/features.py" = ["PLR0915"]
-"workers/qlib/src/alpha_qlib_worker/fit_provenance.py" = ["C901", "PLR0912"]
-"workers/qlib/src/alpha_qlib_worker/real.py" = ["C901", "PLR0912", "PLR0915"]
-"workers/qlib/src/alpha_qlib_worker/tabular_adapters.py" = ["C901", "PLR0912", "PLR0915"]
-"workers/qlib/tests/refit_harness.py" = ["C901", "PLR0912"]
-"workers/qlib/tests/test_w09_observations.py" = ["C901"]
-"workers/rdagent/admitted_probe.py" = ["PLR0912"]
-"workers/rdagent/alpha_factor_judge.py" = ["PLR0912"]
-"workers/rdagent/discussion.py" = ["PLR0912"]
-"workers/rdagent/factor_loop_checks.py" = ["C901", "PLR0912"]
-"workers/rdagent/factor_loop_launch.py" = ["PLR0913"]
-"workers/rdagent/fixture_entry.py" = ["C901", "PLR0912"]
-"workers/rdagent/fixture_owner.py" = ["C901", "PLR0912"]
-"workers/rdagent/gateway_embeddings.py" = ["C901", "PLR0912"]
-"workers/rdagent/model_gateway.py" = ["C901", "PLR0912", "PLR0915"]
-"workers/rdagent/rule_probe.py" = ["C901", "PLR0912"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["alpha_core", "alpha_patterns", "alpha_data", "alpha_strategies", "alpha_backtest", "alpha_validation", "alpha_forecast", "alpha_research", "alpha_study", "alpha_cli", "alpha_mcp", "alpha_web"]

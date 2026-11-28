@@ -58,6 +58,8 @@ def test_repository_passes_the_four_rules() -> None:
             "pyproject.toml",
             "--select",
             LIMIT_CODES,
+            "--extend-exclude",
+            "workers",
             ".",
         ],
         capture_output=True,

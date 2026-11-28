@@ -144,6 +144,92 @@ rules:
           # a non-trivial float: has a non-zero fractional digit (so 0.0 / 1.0 endpoint checks pass)
           regex: '^-?(\d*\.\d*[1-9]\d*|\d+\.\d*e[-+]?\d+)$'
 
+  # ---- one home per helper (docs/reference/invariants/engineering.md "One home per helper") ---
+  # The lines between the markers name the files that held a copy when the rule was added. The
+  # list may only shrink (tests/unit/test_semgrep_one_home.py): to remove a copy, delete the copy
+  # and its line in one pull request.
+  - id: alpha-one-home-canonical-json
+    languages: [python]
+    severity: ERROR
+    message: "Canonical JSON (sorted keys, compact separators) has one home: use alpha_core.fingerprint.canonical_json. If you need another option, add it there."
+    paths:
+      include: ["/packages/", "/apps/", "/scripts/"]
+      exclude:
+        - "/packages/alpha-core/src/alpha_core/fingerprint.py"
+        # one-home exclusions alpha-one-home-canonical-json begin
+        - "/apps/alpha-cli/src/alpha_cli/_context_gate.py"
+        - "/apps/alpha-cli/src/alpha_cli/_control_json.py"
+        - "/apps/alpha-cli/src/alpha_cli/_crypto_snapshot_members.py"
+        - "/apps/alpha-cli/src/alpha_cli/_forecast_cache.py"
+        - "/apps/alpha-cli/src/alpha_cli/_hypothesis_scan.py"
+        - "/apps/alpha-cli/src/alpha_cli/_ml_replay.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_daily_rule_container.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_daily_rule_protocol.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_daily_rule_study.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_loop_admission.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_rule_economics.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_rule_environment.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_rule_protocol.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_rule_study.py"
+        - "/apps/alpha-cli/src/alpha_cli/_rdagent_judge.py"
+        - "/apps/alpha-cli/src/alpha_cli/_research_artifact_io.py"
+        - "/apps/alpha-cli/src/alpha_cli/_research_cmd_parts.py"
+        - "/apps/alpha-cli/src/alpha_cli/_runner.py"
+        - "/apps/alpha-cli/src/alpha_cli/_screen_trials.py"
+        - "/apps/alpha-cli/src/alpha_cli/_structural_digest.py"
+        - "/apps/alpha-cli/src/alpha_cli/assistant_service.py"
+        - "/apps/alpha-cli/src/alpha_cli/crypto_price_snapshot_query.py"
+        - "/apps/alpha-cli/src/alpha_cli/figure_cache.py"
+        - "/apps/alpha-cli/src/alpha_cli/follow_journal.py"
+        - "/apps/alpha-cli/src/alpha_cli/home_db.py"
+        - "/apps/alpha-cli/src/alpha_cli/labels_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/literature_call.py"
+        - "/apps/alpha-cli/src/alpha_cli/lookalike_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/ml_contract.py"
+        - "/apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/native_stock_fixture.py"
+        - "/apps/alpha-cli/src/alpha_cli/native_supervisor.py"
+        - "/apps/alpha-cli/src/alpha_cli/owner_auth.py"
+        - "/apps/alpha-cli/src/alpha_cli/paper_resources.py"
+        - "/apps/alpha-cli/src/alpha_cli/provider_readiness.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_crypto_runtime.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_crypto_strategy.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_d1.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_d2.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_data_audit.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_dossier.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_runtime.py"
+        - "/apps/alpha-cli/src/alpha_cli/reserved_slots.py"
+        - "/apps/alpha-cli/src/alpha_cli/scan_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/spine/data_health.py"
+        - "/apps/alpha-cli/src/alpha_cli/spine/ledger.py"
+        - "/apps/alpha-cli/src/alpha_cli/spine/run.py"
+        - "/apps/alpha-cli/src/alpha_cli/spine/spec.py"
+        - "/apps/alpha-cli/src/alpha_cli/strategy_candidate_runtime.py"
+        - "/apps/alpha-cli/src/alpha_cli/toolbox/families/parameter_robustness_common.py"
+        - "/apps/alpha-mcp/src/alpha_mcp/_control.py"
+        - "/apps/alpha-mcp/src/alpha_mcp/_invoke.py"
+        - "/apps/alpha-web/src/alpha_web/_catalog.py"
+        - "/apps/alpha-web/src/alpha_web/_invoke.py"
+        - "/apps/alpha-web/src/alpha_web/_ml.py"
+        - "/packages/alpha-data/src/alpha_data/adapters/alpaca_adapter.py"
+        - "/packages/alpha-data/src/alpha_data/adapters/base.py"
+        - "/packages/alpha-data/src/alpha_data/crypto/contracts.py"
+        - "/packages/alpha-data/src/alpha_data/crypto/providers/binance.py"
+        - "/packages/alpha-data/src/alpha_data/pipeline.py"
+        - "/packages/alpha-research/src/alpha_research/_canonical.py"
+        - "/packages/alpha-research/src/alpha_research/crypto_crowding.py"
+        - "/packages/alpha-research/src/alpha_research/gate_packet.py"
+        - "/packages/alpha-strategies/src/alpha_strategies/hedged_basis.py"
+        - "/packages/alpha-strategies/src/alpha_strategies/rules.py"
+        - "/packages/alpha-study/src/alpha_study/setup/spec.py"
+        - "/packages/alpha-validation/src/alpha_validation/forecast_calibration.py"
+        # one-home exclusions alpha-one-home-canonical-json end
+    # Keyword order does not matter and a call may span lines (.semgrep/fixtures/one_home.py.txt).
+    pattern-either:
+      - pattern: json.dumps(..., sort_keys=True, ..., separators=(",", ":"), ...)
+      - pattern: json.dumps(..., separators=(",", ":"), ..., sort_keys=True, ...)
+
   # ---- suppression hygiene -----------------------------------------------------------------
   - id: alpha-type-ignore-without-code
     languages: [python]

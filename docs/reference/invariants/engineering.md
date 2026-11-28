@@ -121,6 +121,16 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   (`alpha-negative-shift`, it reads the future).
 - Semgrep runs fail-closed at a pinned version: `uv run python scripts/gate.py semgrep`.
 
+## One home per helper
+
+- A shared helper has one module. Canonical JSON (sorted keys, compact separators) lives in
+  `packages/alpha-core/src/alpha_core/fingerprint.py`. A new copy in `packages`, `apps` or
+  `scripts` fails semgrep rule `alpha-one-home-canonical-json`.
+- The files that held a copy when a rule was added are recorded lines in `.semgrep/alpha.yml`,
+  between the rule's `one-home exclusions` markers. The list may only shrink.
+- To remove a copy, delete the copy and its exclusion line in one pull request. A listed file that
+  holds no copy fails. Enforced by `tests/unit/test_semgrep_one_home.py`.
+
 ## Code size
 
 - No product source file (`packages`, `apps`, `workers`, `tools`, `scripts`; tests are not

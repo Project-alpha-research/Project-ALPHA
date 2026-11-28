@@ -2,7 +2,7 @@
 
 **Status:** what works today: `uv run python scripts/status.py` · [what the codes mean](docs/reference/glossary.md)
 
-ALPHA is a private research workstation for one person, a retail swing trader. It helps you ask
+ALPHA is a research workstation for one person, a retail swing trader. It helps you ask
 whether a trading idea is real, or just luck in a chart. You give it an idea, it tests the idea on
 data with costs included, and it keeps an honest record of everything it tried.
 
@@ -38,6 +38,36 @@ real money: there is no live-trading route and no broker connection.
    in its front matter `sources:` list. On every change, `scripts/gate_select.py` runs the file
    system tests: links resolve, routing rows name real files and sections, and pages stay small.
    See [the document lifecycle](docs/reference/invariants/documentation.md#document-lifecycle).
+
+## What a result looks like
+
+ALPHA draws every result as an annotated chart: the key points are marked on the chart, and a
+"How to read this chart" box says in plain words what the chart can and cannot tell you. The five
+pictures below are drawn by the product's own chart code from **made-up demo data**
+(`uv run python scripts/readme_figures.py`). They show how a result is presented, not how any
+strategy performs.
+
+![Price with a fast and a slow average, buy and sell marks, and shaded periods when the rule held a position](docs/assets/readme/result-price-trades.png)
+
+*A rule test on the price chart: where the rule bought and sold, and when it held a position. Demo data.*
+
+![Growth of capital against its running peak, with the drawdown below and the worst drawdown marked](docs/assets/readme/result-equity-drawdown.png)
+
+*Equity and drawdown: how capital grew, how far it fell below its peak, and for how long. Demo data.*
+
+![Three histograms of results from randomised price paths, with the observed result as a red line](docs/assets/readme/result-against-random.png)
+
+*Luck or edge: the red line is the tested result, the grey bars are results from price paths with
+no edge. Demo data.*
+
+![Sixteen faint lines, one per occurrence of a chart setup, with their average against a band from random dates](docs/assets/readme/result-event-study.png)
+
+*A chart setup study (Setup Lab): what happened after each occurrence, against random dates. Demo data.*
+
+![Bars for the bottom, middle and top third of coins ranked by an RD-Agent factor, and the same split year by year](docs/assets/readme/result-rdagent-quick-test.png)
+
+*The quick test of an RD-Agent factor: did the top third beat the bottom third, and in how many
+years. Demo data.*
 
 ## What works today
 
@@ -122,7 +152,7 @@ instead of trusting RD-Agent's own backtest. The judge:
 - counts every factor in the trial ledger and the deflated Sharpe;
 - enforces spending caps on model calls (optional paid embeddings are off unless you turn them on).
 
-Status: **Partial**. About 80 factors were judged by 2026-11-16 and none became a candidate. It
+Status: **Partial**. No factor it proposed has become a candidate. It
 starts with `uv run alpha rdagent run`, and `uv run alpha rdagent status` says where a run is and
 what to type next. It is not yet supervised as a background job. Start at [RD-Agent in ALPHA](docs/roadmap/rd-agent-in-alpha.md) and the
 [worker guide](workers/rdagent/README.md).

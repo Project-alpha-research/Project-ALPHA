@@ -1,0 +1,277 @@
+/* ============================================================================
+   Terminal shell (spec 2026-09-01 §4.2)
+   Title bar · menu bar · toolbar · left docks · MDI documents + Toolbox ·
+   Data Manager dock · status bar. Documents come from shell/documents.ts.
+   ========================================================================== */
+
+/* ---- context chip ---- */
+.context { position: relative; }
+.context-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 3px 10px;
+  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r);
+  color: var(--ink); font: inherit; cursor: pointer;
+}
+.context-chip:hover { border-color: var(--accent); color: var(--ink); }
+.context-chip { white-space: nowrap; }
+.context-sep { color: var(--muted); }
+.context-symbol { color: var(--ink); }
+.context-pop {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 60;
+  display: grid; gap: var(--pad-sm); width: 320px; padding: var(--pad);
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-lg);
+  box-shadow: 0 12px 32px var(--shadow);
+}
+.context-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pad-sm); }
+.context-note { margin: 0; font-size: var(--font-size); }
+.context-actions { display: flex; justify-content: flex-end; gap: var(--pad-sm); }
+
+.settings-menu { position: relative; }
+.settings-pop {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; width: 200px;
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r);
+  box-shadow: 0 12px 32px var(--shadow);
+}
+.settings-row {
+  display: flex; justify-content: space-between; width: 100%;
+  padding: 6px var(--pad-sm); background: none; border: 0; color: var(--ink-dim);
+  font: inherit; cursor: pointer;
+}
+.settings-row:hover { background: var(--panel-2); color: var(--ink); }
+
+/* ---- screens ---- */
+.area { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--bg); }
+.area-tab {
+  padding: 3px 10px; background: none; border: 0; border-bottom: 2px solid var(--transparent);
+  color: var(--ink-dim); font: inherit; font-size: var(--font-size); cursor: pointer;
+}
+.area-tab:hover { color: var(--ink); }
+.area-tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+.area-body { flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
+
+html[data-workspace-mode='guided'] .advanced-only { display: none !important; }
+
+/* ---- compare ---- */
+.compare-body { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 0; flex: 1; }
+.compare-picker { border-right: 1px solid var(--line); padding: var(--pad-sm); overflow-y: auto; min-height: 0; }
+.compare-picker-list { display: grid; gap: 1px; margin-top: var(--pad-sm); }
+.compare-pick {
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px; align-items: center;
+  padding: 2px 4px; color: var(--ink-dim); cursor: pointer;
+}
+.compare-pick:hover { background: var(--panel-2); }
+.compare-main { overflow-y: auto; min-height: 0; padding: var(--pad); }
+.compare-warning {
+  margin: 0 0 var(--pad); padding: var(--pad-sm);
+  border-left: 2px solid var(--gold); background: var(--panel);
+  color: var(--gold); font-size: var(--font-size);
+}
+.compare-table td.best { color: var(--up); }
+.compare-figures { margin-top: var(--pad); }
+.compare-figure-pick { display: flex; align-items: center; gap: var(--pad-sm); margin-bottom: var(--pad); }
+
+/* ---- terminal frame ---- */
+.shell.terminal {
+  grid-template-rows: 24px 24px 32px minmax(0, 1fr) 22px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.menubar { display: flex; align-items: stretch; gap: 2px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.menu { position: relative; display: flex; }
+.menu-title {
+  all: unset; cursor: pointer; padding: 0 9px; min-height: 24px; min-width: 48px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--ink); font: inherit;
+}
+.menu-title:hover, .menu-title.open { background: var(--selection); color: var(--selection-ink); }
+.menu-title:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.menu-pop {
+  position: absolute; top: 100%; left: 0; z-index: 40; min-width: 220px; max-height: 70vh; overflow-y: auto;
+  background: var(--elevated); border: 1px solid var(--line-strong); box-shadow: 2px 2px 0 var(--bevel-dark);
+  display: flex; flex-direction: column; padding: 2px 0;
+}
+.menu-item {
+  all: unset; cursor: pointer; display: block; padding: 3px 12px; min-height: 24px; box-sizing: border-box;
+  color: var(--ink); font: inherit; white-space: nowrap;
+}
+.menu-item:hover, .menu-item:focus-visible { background: var(--selection); color: var(--selection-ink); }
+.menu-item:focus-visible .mono, .menu-item:hover .mono { color: inherit; }
+.menu-item.active { font-weight: 600; }
+
+.toolbar {
+  display: flex; align-items: center; gap: var(--pad-sm); padding: 0 var(--pad-sm); min-width: 0; overflow: hidden;
+  background: var(--panel); border-bottom: 1px solid var(--line-strong);
+}
+.toolbar-group { display: inline-flex; gap: 2px; }
+.toolbar .btn { min-width: 40px; justify-content: center; }
+.toolbar .btn.tf.active { background: var(--selection); color: var(--selection-ink); border-color: var(--line-strong); }
+.toolbar-profile { display: inline-flex; align-items: center; gap: 4px; }
+.toolbar-profile .field { min-height: 24px; min-width: 88px; padding: 1px 4px; }
+
+.dock { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); }
+
+.dock-panel { display: flex; flex-direction: column; min-height: 0; overflow: auto; flex: 1; }
+.dock-toolbar { display: flex; align-items: center; gap: var(--pad-sm); padding: 2px var(--pad-sm); border-bottom: 1px solid var(--line); }
+.market-watch-table th { text-align: left; }
+.market-watch-table .num { text-align: right; }
+.watch-row { cursor: pointer; }
+.watch-row.active, .terminal .watch-row.active td { background: var(--selection); color: var(--selection-ink); }
+.watch-row.active td, .watch-row.active .watch-select, .watch-row.active .num, .watch-row.active .watch-venue, .watch-row.active .watch-age, .watch-row.active .watch-glyph { color: var(--selection-ink); }
+.watch-row .watch-select { all: unset; cursor: pointer; display: block; width: 100%; min-height: 24px; box-sizing: border-box; padding: 2px 0; }
+.watch-glyph { display: inline-block; width: 1.1em; font-size: var(--font-size); }
+.watch-row.tone-up .num, .watch-row.tone-up .watch-glyph { color: var(--up); }
+.watch-row.tone-down .num, .watch-row.tone-down .watch-glyph { color: var(--negative-text); }
+.watch-venue, .watch-age { color: var(--muted); }
+.watch-row.stale .num { color: var(--ink-dim); }
+.watch-add .watch-select { color: var(--muted); }
+.watch-age.live { color: var(--up); }
+.market-watch-head { font-size: var(--font-size); }
+
+.market-watch-details-wrap { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.market-watch .dock-tabs { margin-top: auto; border-top: 1px solid var(--line); }
+.market-watch-details { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--pad-sm); margin: 0; padding: var(--pad-sm); }
+.market-watch-details dt { color: var(--muted); }
+.market-watch-details dd { margin: 0; }
+.navigator-tree { overflow: auto; flex: 1; }
+.navigator-tree ul { list-style: none; margin: 0; padding: 0; }
+.navigator-tree ul[role='group'] { padding-left: var(--pad-sm); }
+.tree-group-label { display: block; padding: 3px var(--pad-sm); font-weight: 600; color: var(--ink-dim); letter-spacing: 0.04em; }
+.navigator-tree .tree-leaf { display: flex; flex-direction: column; align-items: flex-start; }
+.navigator-tree .tree-leaf:disabled { cursor: default; }
+.tree-leaf-sub { color: var(--muted); font-size: var(--font-size); }
+.navigator-tree .tone-ok > .tree-leaf .tree-leaf-label { color: var(--up); }
+.navigator-tree .tone-bad > .tree-leaf .tree-leaf-label { color: var(--negative-text); }
+.navigator-tree .tone-warn > .tree-leaf .tree-leaf-label { color: var(--gold); }
+
+.toolbox { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--bg); }
+.toolbox--open { height: 190px; }
+.toolbox-tabs { display: flex; gap: 1px; }
+.toolbox-toggle { min-width: 28px; }
+.statusbar {
+  display: flex; align-items: center; gap: 0; background: var(--panel); border-top: 1px solid var(--line-strong);
+  overflow: hidden; white-space: nowrap; font-size: var(--font-size);
+}
+.status-segment { padding: 0 8px; border-right: 1px solid var(--line); min-height: 20px; display: inline-flex; align-items: center; color: var(--ink-dim); }
+.status-segment.tone-ok { color: var(--up); }
+.status-segment.tone-warn { color: var(--gold); }
+.status-segment--ohlc { font-family: var(--font-mono); }
+.status-segment--clock { font-family: var(--font-mono); margin-left: auto; }
+.status-segment--paper { color: var(--ink); font-weight: 600; }
+
+/* ---- Phase 4 artboard chrome (1-Terminal): system UI 12px, tabular numbers, dock frames with
+   pin/close glyphs and bottom tabs, a document header bar, icon toolbar, black active document
+   tab. Chrome only — the canvas tokens stay generated. ---- */
+.shell.terminal { font-size: var(--chrome-font-size); grid-template-rows: 26px 24px 34px minmax(0, 1fr) 22px; }
+.terminal .num, .terminal .mono, .terminal .status-segment, .terminal .blotter td { font-variant-numeric: tabular-nums; }
+.terminal .blotter thead th { text-transform: none; letter-spacing: 0; font-size: inherit; font-weight: 600; }
+.terminal .doc-head-title { font-size: inherit; }
+/* The artboard's labels are bold sentence case, never spaced capitals. */
+.terminal .rd-head,
+.terminal .field-label,
+.terminal .panel-toolbar .title,
+.terminal .eyebrow,
+.terminal .placeholder .big,
+.terminal .chart-data-alternative > summary {
+  text-transform: none; letter-spacing: 0; font-size: inherit;
+}
+.terminal .placeholder .big { font-family: inherit; font-size: 14px; font-weight: 600; }
+
+.market-watch-head { white-space: nowrap; }
+.terminal .market-watch-table th, .terminal .market-watch-table td { padding: 1px 4px; line-height: 1.3; height: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.market-watch-table { table-layout: fixed; width: 100%; font-size: var(--font-size); }
+.market-watch-table thead th { text-transform: none; letter-spacing: 0; }
+.market-watch-table th:nth-child(1) { width: 94px; }
+.market-watch-table th:nth-child(2) { width: 66px; }
+.market-watch-table th:nth-child(4) { width: 64px; }
+.market-watch-table th:nth-child(5) { width: 56px; }
+.market-watch-table tr { height: auto; }
+.watch-row .watch-select { min-height: 24px; padding: 1px 0; }
+.navigator .settings-row { justify-content: flex-start; gap: 6px; }
+.toolbox .jobs-panel > .panel-toolbar { display: none; }
+.toolbar .btn.tf { min-width: 0; padding: 0 9px; }
+.navigator-tree .tree-group { text-transform: none; letter-spacing: 0; font-size: inherit; padding: 2px 0 0; color: var(--ink); }
+
+.toolbar .btn.glyph { min-width: 26px; padding: 0 4px; }
+.toolbar .btn.glyph.active { background: var(--panel-2); box-shadow: inset 1px 1px 0 var(--bevel-dark), inset -1px -1px 0 var(--bevel-light); }
+.toolbar-sep { width: 1px; align-self: stretch; margin: 6px 2px; background: var(--line-strong); opacity: 0.5; }
+.toolbar-label { color: var(--ink-dim); }
+.toolbar-search { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; background: var(--elevated); border: 1px solid var(--line-strong); min-height: 24px; box-sizing: border-box; color: var(--muted); }
+.toolbar-search-field { all: unset; width: 150px; font: inherit; color: var(--ink); cursor: pointer; }
+.toolbar-search-field::placeholder { color: var(--muted); }
+.toolbar .toolbar-search { flex-shrink: 1; min-width: 60px; }
+.toolbar .context-chip { background: var(--elevated); border: 1px solid var(--line-strong); }
+.context-caret { color: var(--muted); margin-left: 4px; }
+
+.dock-tabs { margin: auto 0 0; padding: 0 2px; border-top: 1px solid var(--line); background: var(--panel); flex: 0 0 auto; }
+.dock-tabs .rd-tab { min-height: 22px; border-radius: 0; font-size: inherit; padding: 2px 8px; }
+.dock-tabs .rd-tab.active { background: var(--elevated); color: var(--ink); box-shadow: inset 0 -2px 0 var(--selection); }
+.dock-tabs .rd-tab:disabled { color: var(--muted); cursor: not-allowed; opacity: 1; }
+.tab-count { margin-left: 4px; padding: 0 5px; border-radius: 8px; background: var(--selection); color: var(--selection-ink); font-size: var(--font-size); }
+.data-manager { display: flex; flex-direction: column; min-height: 0; }
+.data-manager > .panel-body { flex: 1; min-height: 0; overflow: auto; }
+.doc-head { display: flex; align-items: center; gap: 2px; padding-left: var(--pad-sm); background: var(--panel-2); border-bottom: 1px solid var(--line); min-height: 24px; }
+.doc-head-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+
+.toolbox-strip { display: flex; align-items: stretch; margin-top: 0; border-top: 1px solid var(--line-strong); }
+
+.navigator-tree .tree-group-label { display: flex; align-items: center; gap: 4px; letter-spacing: 0; text-transform: none; font-size: inherit; color: var(--ink); }
+.tree-caret { width: 10px; color: var(--muted); font-size: var(--font-size); }
+.navigator-tree .tree-leaf { flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; padding-top: 2px; padding-bottom: 2px; font-size: inherit; }
+.navigator-tree .tree-leaf .icon { flex: 0 0 auto; color: var(--muted); }
+.navigator-tree .tree-leaf-label { overflow: hidden; text-overflow: ellipsis; }
+.navigator-tree .tree-leaf-sub { flex: 0 0 auto; font-size: inherit; }
+.job-done { color: var(--up); font-weight: 700; margin-right: 4px; }
+.menu-check { display: flex; gap: 6px; }
+.menu-mark { display: inline-block; width: 12px; }
+.menu-item:disabled { color: var(--muted); cursor: default; }
+.settings-menu .settings-toggle { min-width: 26px; }
+/* Owner steps (Phase 4 P4): completable where they are announced. */
+
+.copy-command { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pad-sm); margin-top: var(--pad-sm); }
+.copy-command-text { flex: 1 1 260px; overflow-wrap: anywhere; user-select: all; }
+.copy-command-why { flex: 1 0 100%; }
+
+/* Report (artboard 2) document. */
+.report-toolbar { gap: 4px; }
+.report-toolbar .btn.active { background: var(--panel-2); box-shadow: inset 1px 1px 0 var(--bevel-dark), inset -1px -1px 0 var(--bevel-light); }
+.report-hint { margin: var(--pad-sm) 0 0; font-size: var(--font-size); }
+.terminal .report-tree span.tree-group { display: flex; align-items: center; gap: 4px; text-transform: none; letter-spacing: 0; font-size: inherit; color: var(--ink); padding: 4px var(--pad-sm) 2px; }
+.terminal .navigator-tree li.tree-group { display: block; padding: 2px 0 0; }
+.terminal .report-tree .tree-leaf { display: flex; align-items: center; gap: 4px; font-size: inherit; padding-top: 3px; padding-bottom: 3px; }
+.terminal .report-tree .tree-leaf .icon { flex: 0 0 auto; color: var(--muted); }
+.terminal .report-tree .tree-leaf.active { background: var(--selection); color: var(--selection-ink); border-left-color: var(--selection); }
+.terminal .report-tree .tree-leaf.active .icon { color: var(--selection-ink); }
+/* Figure maximised (artboard 3): the overlay is the whole window under the chrome. */
+.terminal .figure-overlay { padding: 0; }
+.terminal .figure-overlay-box { width: 100vw; max-width: none; height: 100vh; max-height: none; border-radius: 0; padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden; }
+.figure-overlay-head.doc-head { flex: 0 0 auto; justify-content: flex-start; align-items: center; gap: 2px; padding-right: var(--pad-sm); }
+.figure-overlay-bar { display: flex; align-items: center; gap: 4px; padding: 2px var(--pad-sm); background: var(--panel); border-bottom: 1px solid var(--line-strong); flex: 0 0 auto; }
+.figure-overlay-scroll { flex: 1; min-height: 0; overflow: auto; background: var(--panel-2); }
+.figure-overlay-image { max-height: 100%; border-radius: 0; }
+.figure-overlay-sub, .figure-overlay-context { font-size: var(--font-size); white-space: nowrap; }
+.figure-overlay-box .figure-explain { padding: var(--pad-sm) var(--pad); flex: 0 0 auto; }
+
+/* The terminal at the 1280px minimum: narrower docks, tighter toolbar buttons, and the context
+   combo drops its date window (still in its editor) so no control is pushed out of view. */
+@media (max-width: 1280px) {
+  .toolbar .btn { padding-left: 6px; padding-right: 6px; }
+  .toolbar-search-field { width: 80px; }
+}
+
+/* Phase 5 S3 — Insert › Indicators dialog and tiled chart windows */
+.indicators-box { width: min(560px, 92vw); max-height: 88vh; display: flex; flex-direction: column; }
+.indicators-body { padding: var(--pad); display: grid; gap: var(--pad); overflow: auto; }
+.indicators-group { border: 1px solid var(--line); padding: 4px 8px 8px; margin: 0; display: grid; gap: 2px; }
+.indicators-group legend { padding: 0 4px; color: var(--ink-dim); }
+.indicators-row { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.indicators-row .muted { margin-left: auto; }
+.indicators-custom { display: flex; gap: 4px; margin-top: 4px; }
+.indicators-custom .field { flex: 1; }
+.indicators-error { margin: 2px 0 0; color: var(--negative-text); }
+.indicators-note { margin: 0; }
+.overlay-legend { color: var(--gold); }
+
+/* Disabled controls keep a dashed boundary (shape, not colour alone) and stay readable. */
+button:disabled, input:disabled, select:disabled, textarea:disabled { border-style: dashed; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.menu-item:hover .muted, .menu-item:focus-visible .muted { color: var(--selection-ink); }

@@ -18,8 +18,10 @@ It is a surface like the web backend: it composes nothing and has no authority o
 
 - `server.py` is a stdio FastMCP server named `alpha`, started by `uv run alpha-mcp` (the repo `.mcp.json` launches it in
   Claude Code). Every tool reads `ALPHA_DATA_DIR` through `AlphaSettings`, so it shares one store with the CLI and web.
-- Surfaces subprocess the CLI and never run the engine in-process — see
-  [engineering § Subprocess boundary](engineering.md#subprocess-boundary) and
+- The server runs the `alpha` command as a subprocess for actions and never runs the engine
+  in-process. Reads and the job-lease reservation import named light `alpha_cli` modules
+  (`run_store`, `run_projection`, `artifact_contract`, `catalog`, `durable_lease`,
+  `job_capacity`) — see [engineering § Subprocess boundary](engineering.md#subprocess-boundary) and
   [ADR-0002](../../adr/0002-cli-sole-composer-subprocess-surfaces.md).
 
 ## Calling the CLI
@@ -134,9 +136,10 @@ It is a surface like the web backend: it composes nothing and has no authority o
 ## Code map
 
 A stdio MCP (Model Context Protocol) server that lets an AI client call bounded `alpha` commands.
-It sits on top of the import graph: it imports only `alpha_core` and public `alpha_cli` seams
-(import-linter contracts "alpha_mcp imports only public platform surfaces" and "alpha_mcp sits
-atop the DAG") and runs the CLI as a subprocess. It can never approve or decide research, consume
+It sits on top of the import graph (import-linter contracts "alpha_mcp imports only public
+platform surfaces" and "alpha_mcp sits atop the DAG"). It runs the CLI as a subprocess for
+actions; reads and the job-lease reservation import named light `alpha_cli` modules
+([engineering § Subprocess boundary](engineering.md#subprocess-boundary)). It can never approve or decide research, consume
 D2 confirmation, reveal a holdout or place orders.
 
 - Code: `apps/alpha-mcp/src/alpha_mcp/` (`server.py` holds the tools and each tool's option

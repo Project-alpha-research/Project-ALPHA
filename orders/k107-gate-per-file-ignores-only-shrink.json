@@ -1,0 +1,51 @@
+{
+ "id": "k107-gate-per-file-ignores-only-shrink",
+ "outcome": "The gate fails when a pull request adds a file or a code to the per-file-ignores lines of the four function-limit rules, or adds a line comment that silences one of them.",
+ "type": "bug_fix",
+ "area": [
+  "scripts/gate.py",
+  "tests/unit/test_gate_ruff_limits.py",
+  "docs/reference/invariants/engineering.md"
+ ],
+ "allowed_paths": [
+  "scripts/gate.py",
+  "tests/unit/test_gate_ruff_limits.py",
+  "docs/reference/invariants/engineering.md"
+ ],
+ "forbidden_paths": [
+  ".github/",
+  "factory.toml",
+  "scripts/setup.sh",
+  ".claude/agents/",
+  ".claude/rules/",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".claude/harness-baseline.json",
+  "CLAUDE.md",
+  "AGENTS.md",
+  "tests/bias_guards/",
+  "tests/oracles/",
+  "tests/_tiers.py",
+  "uv.lock",
+  "docs/roadmap/capabilities.toml",
+  "CONTEXT.md",
+  "workers/"
+ ],
+ "owner_approved_paths": [
+  "scripts/gate.py"
+ ],
+ "owner_approval": "Owner approval of 2026-11-28 (question prompt, answer \"Yes, all 13 steps (Recommended)\"): the question named these edits: pyproject.toml (new checker rules, two tool upgrades, three small new check tools: complexipy, vulture, jscpd) and scripts/gate.py (refuse any loosening of the limits; report only new findings), one small pull request per step through the team; old violations are recorded and may only shrink; no existing check is weakened. This order changes in scripts/gate.py only: one new function that compares the per-file-ignores lines and the count of line comments that silence the four codes with the merge base on origin/main, and one call to it from ruff_limit_problems; it changes nothing else there.",
+ "search_words": [
+  "ruff_limit_problems",
+  "RUFF_LIMIT_CEILINGS",
+  "merge-base",
+  "origin/main"
+ ],
+ "proof_note": "STEP 1 guard, second half: old violations may only shrink. Extend ruff_limit_problems(root) (from k102): read [tool.ruff.lint.per-file-ignores] and [tool.ruff.lint.extend-per-file-ignores] of the working tree and of the merge base with origin/main (`git merge-base HEAD origin/main`, then `git show <base>:pyproject.toml`, the same way tests/unit/test_code_size.py reads its baseline); skip when root is not a git repo or origin/main does not exist, and when the base pyproject has no [tool.ruff.lint.pylint] table (the change that first records them). Count only the four codes C901, PLR0913, PLR0912, PLR0915. Report '<path>: <CODE> added to per-file-ignores; fix the code or use a line comment' for every (path, code) pair present now and absent at the base. A removed pair or a removed file is fine. Line comments too: for each of the four codes, count the lines in tracked *.py files whose `# noqa:` comment names it, plus bare `# noqa` comments with no code and `# ruff: noqa` file comments, at the base (`git grep` on the base commit) and in the working tree; report '<CODE>: noqa comments grew from N to M; fix the code' when a count grows. A count that falls is fine (RUF100 already fails a stale comment). Behaviour tests in tests/unit/test_gate_ruff_limits.py with a tmp git repo that has a base commit on a branch named origin/main-like ref (create the ref with `git update-ref refs/remotes/origin/main`): adding a new file entry fails; adding a code to an existing entry fails; an entry added under extend-per-file-ignores fails; a new `# noqa: C901` line fails; a new bare `# noqa` line fails; removing an entry or a noqa comment passes; no change passes; on the real repo the function finds the merge base (assert it did not skip, so the pass is not vacuous) and reports nothing. engineering.md gains one sentence saying the per-file-ignores lines of these four codes only shrink. Only the hash-bound, approval-bound (research_runtime.py, _native_daily_rule_container.py, native_supervisor.py), pinned, workers and gate files remain in the lists after k103 to k106 (39 + 3 = 42 lines on b69186b7).",
+ "tests_stay": "k102's tests keep passing: the new check is skipped in their tmp repos, which have no origin/main.",
+ "after": [
+  "k106-ruff-old-hits-scripts-tests"
+ ],
+ "lane": "claude",
+ "created": "2026-11-28T00:00:00Z"
+}

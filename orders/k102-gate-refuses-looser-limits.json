@@ -1,0 +1,52 @@
+{
+ "id": "k102-gate-refuses-looser-limits",
+ "outcome": "The gate fails when a ruff limit is above the strict value or one of the four rule codes is not selected.",
+ "type": "bug_fix",
+ "area": [
+  "scripts/gate.py",
+  "tests/unit/test_gate_ruff_limits.py",
+  "docs/reference/invariants/engineering.md",
+  "docs/reference/checks.md"
+ ],
+ "allowed_paths": [
+  "scripts/gate.py",
+  "tests/unit/test_gate_ruff_limits.py",
+  "docs/reference/invariants/engineering.md",
+  "docs/reference/checks.md"
+ ],
+ "forbidden_paths": [
+  ".github/",
+  "factory.toml",
+  "scripts/setup.sh",
+  ".claude/agents/",
+  ".claude/rules/",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".claude/harness-baseline.json",
+  "CLAUDE.md",
+  "AGENTS.md",
+  "tests/bias_guards/",
+  "tests/oracles/",
+  "tests/_tiers.py",
+  "uv.lock",
+  "docs/roadmap/capabilities.toml",
+  "CONTEXT.md",
+  "workers/"
+ ],
+ "owner_approved_paths": [
+  "scripts/gate.py"
+ ],
+ "owner_approval": "Owner approval of 2026-11-28 (question prompt, answer \"Yes, all 13 steps (Recommended)\"): the question named these edits: pyproject.toml (new checker rules, two tool upgrades, three small new check tools: complexipy, vulture, jscpd) and scripts/gate.py (refuse any loosening of the limits; report only new findings), one small pull request per step through the team; old violations are recorded and may only shrink; no existing check is weakened. This order changes in scripts/gate.py only: one import line (tomllib), a new constant RUFF_LIMIT_CEILINGS, a new function ruff_limit_problems(root) and one call to it from lint_harness; it changes nothing else there (harness_metrics and write_baseline are not touched). Owner decision of 2026-11-28 (question prompt, answer \"Strict (Recommended)\"): limits for new code: a function has at most 80 lines, complexity 15 and 8 parameters; a file has at most 800 lines.",
+ "search_words": [
+  "lint_harness",
+  "RUFF_LIMIT_CEILINGS",
+  "tomllib"
+ ],
+ "proof_note": "STEP 1 guard (plan: 'lint_harness refuses loosening'). The ceilings are constants in gate.py, NOT keys in .claude/harness-baseline.json (off limits; HarnessBaseline forbids extra keys, so do not add keys to harness_metrics either). Add RUFF_LIMIT_CEILINGS = {\"max-complexity\": 15, \"max-args\": 8, \"max-branches\": 12, \"max-statements\": 80} and ruff_limit_problems(root) -> list[str]: parse root/pyproject.toml with tomllib; skip when the file is absent or holds no [tool.ruff table (the tmp repos of existing tests); otherwise report 'ruff max-complexity raised: 15 -> 97' when a limit is above its ceiling, '... missing' when a limit is absent, and 'ruff select dropped C901' for any of the four codes (C901, PLR0913, PLR0912, PLR0915) missing from [tool.ruff.lint] select, and 'ruff ignore holds C901' for any of the four codes (or a prefix of one: C9, C90, PLR, PLR0, PLR09, PL, C, ALL) found in [tool.ruff.lint] ignore or extend-ignore, or in [tool.ruff] ignore/extend-ignore. lint_harness appends these problems. A lower value than the ceiling is fine (tightening is allowed). Existing tests that write their own pyproject.toml into a tmp repo (test_claude_harness_gate.py: test_regressions_detected writes fail_under only) must still pass UNCHANGED (that test is a protected harness test: do not edit it); they pass because a pyproject with no [tool.ruff table is skipped. Behaviour tests in the new tests/unit/test_gate_ruff_limits.py: in a tmp repo with a pyproject holding max-complexity = 97 (and one with 16, with max-args 9, with max-statements 81, with max-branches 13, with a missing mccabe table, with PLR0912 absent from select, with \"C901\" in lint.ignore, with \"PLR09\" in lint.extend-ignore) lint_harness names each; with the strict values it reports none; and gate.lint_harness(real repo root) == [] (the tool passes on the repository as it is). engineering.md and checks.md (harness not weakened row) gain one sentence: the four limits may not rise, the four codes may not be unselected.",
+ "tests_stay": "gate.py is only changed in lint_harness plus one new function and constant; test_gate_preflight.py patches lint_harness and is unaffected. The strict values are tested against the real pyproject written by k101-ruff-limits-on.",
+ "after": [
+  "k101-ruff-limits-on"
+ ],
+ "lane": "claude",
+ "created": "2026-11-28T00:00:00Z"
+}

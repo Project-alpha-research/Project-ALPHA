@@ -1,0 +1,56 @@
+{
+ "id": "k108-code-size-strict-limits",
+ "outcome": "The code size test fails a new file over 800 lines or function over 80 lines, with today's longer ones recorded in the baseline.",
+ "type": "bug_fix",
+ "area": [
+  "tests/unit/test_code_size.py",
+  ".claude/code-size-baseline.json",
+  "docs/reference/invariants/engineering.md",
+  "docs/reference/checks.md"
+ ],
+ "allowed_paths": [
+  "tests/unit/test_code_size.py",
+  ".claude/code-size-baseline.json",
+  "docs/reference/invariants/engineering.md",
+  "docs/reference/checks.md"
+ ],
+ "forbidden_paths": [
+  ".github/",
+  "factory.toml",
+  "scripts/setup.sh",
+  ".claude/agents/",
+  ".claude/rules/",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".claude/harness-baseline.json",
+  "CLAUDE.md",
+  "AGENTS.md",
+  "tests/bias_guards/",
+  "tests/oracles/",
+  "tests/_tiers.py",
+  "uv.lock",
+  "docs/roadmap/capabilities.toml",
+  "CONTEXT.md",
+  "workers/"
+ ],
+ "owner_approved_paths": [
+  "tests/unit/test_code_size.py",
+  ".claude/code-size-baseline.json"
+ ],
+ "owner_approval": "Owner decision of 2026-11-28 (question prompt, answer \"Strict (Recommended)\"): limits for new code: a function has at most 80 lines, complexity 15 and 8 parameters; a file has at most 800 lines. This order lowers FILE_LIMIT from 1500 to 800 and FUNCTION_LIMIT from 150 to 80 in tests/unit/test_code_size.py. It also RECORDS, in .claude/code-size-baseline.json, every file over 800 lines and every function over 80 lines that exists today and is not yet in the baseline (about 25 files and 273 functions measured on origin/main 5282088c), each at its current size; and it changes baseline_growth so that an ADDED entry is accepted only when that file or function already measured above the new limit at the merge base. Lowering entries has a standing owner yes (alpha-size-baseline-lowering); the recording and the guard change are for the orchestrator to confirm with the owner before this order is released. Owner approval of 2026-11-28 (question prompt, answer \"Yes, record and switch on (Recommended)\"): tests/unit/test_code_size.py goes to 800 lines per file and 80 per function; the 25 files and 273 functions over the new limit but under the old one are recorded once in .claude/code-size-baseline.json; after that the list may only shrink; anything already over the OLD limit still may not grow.",
+ "search_words": [
+  "FILE_LIMIT",
+  "FUNCTION_LIMIT",
+  "baseline_growth",
+  "measure_tree",
+  "BASELINE_REL"
+ ],
+ "proof_note": "STEP 'size test' of the plan: ruff has no line-count rule, so the existing test stays. (1) FILE_LIMIT = 800, FUNCTION_LIMIT = 80. (2) Write the new entries with the test's own measure_tree(): every name over the new limit and not in the baseline gets its current size; keep the existing two-map JSON shape and sorted keys; existing entries are not changed. (3) The guard test_baseline_never_grows_against_main and baseline_growth(previous, current) must stay strict: new rule: an added entry is allowed only when that name measured above the NEW limit in the merge-base tree (files: line count of `git show <base>:<path>`; functions: measure_source of that text). Every raised entry and every added entry for a name that was at or under the limit at the base stays an error, so after this change nobody can record a new long file or function. baseline_growth gets the measured-at-base sizes as an extra argument (a dict of name to size) or a callable; keep its existing unit test valid and add tests: an added entry for a name that was over at the base passes; an added entry for a name that was under the limit at the base fails; a raised entry fails. (4) Behaviour tests: a fixture source with an 81-line function and an 801-line file is reported by the same offender function the real tests use (test_no_new_*); the real tree passes. (5) Hash-bound files (alpha_research boundary.py, crypto_crowding.py, figures/render.py, gate_packet.py) are only named in the baseline, never edited. engineering.md (Code size) and checks.md (code size row) say 800 and 80. Size: about 300 JSON lines plus about 40 test lines. ORDER: this lands after k102 and k107, because they add lines to scripts/gate.py (1144 lines today, so this order records it at its size; growth after that is a raised entry and fails) and they share engineering.md and checks.md. After this lands, test_code_size_baseline_true_up.py makes every later order that changes the length of a recorded file or function also lower its entry, and any growth of one fails.",
+ "tests_stay": "test_code_size.py is the test being changed; its own unit tests (measure_*, malformed baseline) stay and pass. tests/unit/test_code_size_baseline_true_up.py loads test_code_size.py unchanged and needs every entry to equal the measured size: the new entries are written at the measured size at build time, so it passes unchanged.",
+ "after": [
+  "k107-gate-per-file-ignores-only-shrink"
+ ],
+ "lane": "claude",
+ "created": "2026-11-28T00:00:00Z",
+ "priority": -1
+}

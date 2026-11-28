@@ -1,0 +1,52 @@
+{
+ "id": "k101-ruff-limits-on",
+ "outcome": "The four ruff rules C901, PLR0913, PLR0912 and PLR0915 are on at the strict limits, and a new violation fails ruff.",
+ "type": "bug_fix",
+ "area": [
+  "pyproject.toml",
+  "tests/unit/test_ruff_function_limits.py",
+  "tests/unit/ruff_limits_support.py",
+  "docs/reference/invariants/engineering.md",
+  "docs/reference/checks.md"
+ ],
+ "allowed_paths": [
+  "pyproject.toml",
+  "tests/unit/test_ruff_function_limits.py",
+  "tests/unit/ruff_limits_support.py",
+  "docs/reference/invariants/engineering.md",
+  "docs/reference/checks.md"
+ ],
+ "forbidden_paths": [
+  ".github/",
+  "factory.toml",
+  "scripts/setup.sh",
+  ".claude/agents/",
+  ".claude/rules/",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".claude/harness-baseline.json",
+  "CLAUDE.md",
+  "AGENTS.md",
+  "tests/bias_guards/",
+  "tests/oracles/",
+  "tests/_tiers.py",
+  "uv.lock",
+  "docs/roadmap/capabilities.toml",
+  "CONTEXT.md",
+  "workers/"
+ ],
+ "owner_approved_paths": [
+  "pyproject.toml"
+ ],
+ "owner_approval": "Owner approval of 2026-11-28 (question prompt, answer \"Yes, all 13 steps (Recommended)\"): the question named these edits: pyproject.toml (new checker rules, two tool upgrades, three small new check tools: complexipy, vulture, jscpd) and scripts/gate.py (refuse any loosening of the limits; report only new findings), one small pull request per step through the team; old violations are recorded and may only shrink; no existing check is weakened. This order changes in pyproject.toml only: the four codes are added to [tool.ruff.lint] select; the new tables [tool.ruff.lint.mccabe] max-complexity = 15 and [tool.ruff.lint.pylint] max-args = 8, max-branches = 12, max-statements = 80; and one per-file-ignores line for each file that violates today (the three alpha_data lines that exist are extended, not duplicated); it changes nothing else there. Owner decision of 2026-11-28 (question prompt, answer \"Strict (Recommended)\"): limits for new code: a function has at most 80 lines, complexity 15 and 8 parameters; a file has at most 800 lines.",
+ "search_words": [
+  "max-complexity",
+  "max-branches",
+  "max-statements"
+ ],
+ "proof_note": "STEP 1 of plan standards-and-code-checks-2026-11-28 (design correction: the limits are the strict values, never today's worst value). 1) pyproject.toml: add \"C901\",\"PLR0913\",\"PLR0912\",\"PLR0915\" to [tool.ruff.lint] select; add [tool.ruff.lint.mccabe] max-complexity = 15 and [tool.ruff.lint.pylint] max-args = 8, max-branches = 12, max-statements = 80 (12 is ruff's default; the owner gave no branch limit, this is the open choice). 2) RECORD EVERY OLD VIOLATION, ONE LINE PER FILE, in [tool.ruff.lint.per-file-ignores]: run `uv run ruff check --select C901,PLR0913,PLR0912,PLR0915 --output-format json .` with the new limits and write, for each file with hits, `\"<path>\" = [\"<only the codes that file triggers>\"]`, sorted by path, under a comment saying these lines are old violations that may only shrink. Measured on origin/main 5282088c and again on b69186b7 (same counts): 202 files (C901 79, PLR0913 104, PLR0912 113, PLR0915 27 files; 116/167/190/34 hits). The files packages/alpha-data/src/alpha_data/pipeline.py, snapshot.py and adapters/tiingo_adapter.py already have a key with [\"RUF100\"]: add the codes to that array (a second key is a TOML error). packages/alpha-research/src/alpha_research/** already has a glob with RUF100: name the violating files by their own full path in new lines. Do not edit any Python file. 3) The new test tests/unit/test_ruff_function_limits.py and the helper tests/unit/ruff_limits_support.py: the helper runs `ruff check --config pyproject.toml --select <four codes> --output-format json --stdin-filename <path>` on a given text from the repo root (the real config, per-file-ignores included) and returns the codes found. Behaviour tests: (a) a fixture function with complexity 16 (and one with 9 arguments, one with 13 branches, one with 81 statements) under the fresh path packages/alpha-core/src/alpha_core/_ruff_limit_fixture.py gives exactly its code; the same function at the limit (complexity 15, 8 arguments, 12 branches, 80 statements) gives none; (b) `ruff check --select <four codes> .` over the real repo exits 0. Light: ruff only, no mypy, no npm. 4) engineering.md (section Code size) gains the rule text: new code has at most complexity 15, 8 parameters, 12 branches and 80 statements per function, old violations are per-file-ignores lines that may only shrink; checks.md gets one row in its static line. The claim 'ruff check passes on the repository' is also the existing gate line `ruff check .`. Checked: with these lines `ruff check .` and `ruff format --check .` pass on b69186b7, and a fixture with 9 arguments and one with complexity 17 at the fixture path is reported through --config pyproject.toml. Later orders k103-k106 add cases to tests/unit/test_ruff_function_limits.py, so name the test functions by what they prove, not by order id.",
+ "tests_stay": "tests/unit/test_code_size.py is untouched (no line is added to a Python file). tests/unit/test_gate_components.py and test_claude_harness_gate.py do not read pyproject ruff tables. Nothing here changes research results.",
+ "after": [],
+ "lane": "claude",
+ "created": "2026-11-28T00:00:00Z"
+}

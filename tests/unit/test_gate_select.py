@@ -41,6 +41,8 @@ def test_module_name(path: str, expected: str | None) -> None:
         ("from alpha_data.pit import PointInTimeReader\n", "alpha_data.pit", True),
         ("from alpha_data import pit, other\n", "alpha_data.pit", True),
         ("from alpha_data import (\n    other,\n    pit,\n)\n", "alpha_data.pit", True),
+        ("from .pit import read\n", "alpha_data.pit", True),
+        ("def f():\n    from alpha_data.pit import read\n", "alpha_data.pit", True),
         ("from alpha_data.pit_extra import x\n", "alpha_data.pit", False),
         ("from alpha_data import pitfall\n", "alpha_data.pit", False),
         ("# from alpha_data import pit\n", "alpha_data.pit", False),
@@ -50,8 +52,11 @@ def test_module_name(path: str, expected: str | None) -> None:
         ("import gate_components\n", "gate", False),
     ],
 )
-def test_imports_module(text: str, module: str, expected: bool) -> None:
-    assert gate_select.imports_module(text, module) is expected
+def test_imported_modules(text: str, module: str, expected: bool) -> None:
+    known = {"alpha_data", "alpha_data.pit", "alpha_data.pit_extra", "gate", "gate_components"}
+    known.add("check_openapi_operations")
+    found = gate_select.imported_modules(text, "alpha_data.reader", False, known)
+    assert (module in found) is expected
 
 
 def test_changes_map_to_their_own_and_importing_tests(tmp_path: Path) -> None:
@@ -102,13 +107,16 @@ def test_unknown_base_runs_only_the_guards_and_last_failures(tmp_path: Path) -> 
     assert selection.pytest_paths() == [*gate_select.ALWAYS, "tests/unit/test_a.py::test_a"]
 
 
-def test_a_broad_change_keeps_only_tests_named_after_it(tmp_path: Path) -> None:
-    many = "\n".join(f"def test_{i}():\n    pass" for i in range(gate_select.MAX_MAPPED_TESTS + 1))
-    _write(tmp_path, "tests/unit/test_wide_user.py", f"import alpha_core.types\n{many}\n")
-    _write(tmp_path, "tests/unit/test_types.py", "from alpha_core import types\n")
-    selection = gate_select.select(tmp_path, ["packages/alpha-core/src/alpha_core/types.py"])
-    assert selection.mapped == ("tests/unit/test_types.py",)
-    assert "left the rest to CI" in selection.notes[0]
+def test_the_budget_weighs_unmeasured_files_at_the_median(tmp_path: Path) -> None:
+    _write(tmp_path, "packages/pz/src/pz/__init__.py")
+    _write(tmp_path, "packages/pz/src/pz/a.py")
+    for name in ("test_a1", "test_a2", "test_a3"):
+        _write(tmp_path, f"tests/unit/{name}.py", "import pz.a\n")
+    measured = {"tests/unit/test_a1.py": 1500.0, "tests/x.py": 900.0, "tests/y.py": 1000.0}
+    _write(tmp_path, str(gate_select.DURATIONS_FILE), json.dumps({"seconds": measured}))
+    selection = gate_select.select(tmp_path, ["packages/pz/src/pz/a.py"])
+    assert selection.mapped == ("tests/unit/test_a1.py",)
+    assert "2 farther test file(s)" in selection.notes[0]
 
 
 def test_conftest_changes_are_reported_not_guessed(tmp_path: Path) -> None:

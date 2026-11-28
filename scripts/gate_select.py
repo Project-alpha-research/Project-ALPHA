@@ -1,14 +1,17 @@
 """Pick the tests `gate.py check` runs: research guards always, plus tests mapped from changes.
 
-The mapping is a cheap text search, not an import graph: a changed test file selects itself, a
-changed module selects the test files whose source imports it, and last run's failures run again.
-The pull-request check in CI uses the same selection; every test runs on main after the merge.
+A changed test file selects itself. A changed module selects the test files that import it,
+directly or through other modules of the import graph, nearest first, until the measured seconds
+reach ``BUDGET_SECONDS``. Last run's failures run again. The pull-request check in CI uses the
+same selection; every test runs on main after the merge.
 """
 
 from __future__ import annotations
 
+import ast
 import json
 import re
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -50,9 +53,10 @@ ALWAYS = (
     "tests/unit/test_documentation_truth.py",
     "tests/unit/test_setup_script.py",
 )
-MAX_MAPPED_TESTS = 400
+BUDGET_SECONDS = 2400.0
+DURATIONS_FILE = Path("scripts") / "gate_test_durations.json"
 LAST_FAILED = Path(".pytest_cache") / "v" / "cache" / "lastfailed"
-_TEST_DEF = re.compile(r"^\s*(?:async\s+)?def test_", re.MULTILINE)
+_SOURCE_GLOBS = ("packages/*/src/**/*.py", "apps/*/src/**/*.py", "scripts/*.py", "tests/**/*.py")
 
 
 @dataclass(frozen=True)
@@ -88,19 +92,37 @@ def module_name(path: str) -> str | None:
     return ".".join(dotted) if dotted else None
 
 
-def imports_module(text: str, module: str) -> bool:
-    """Whether ``text`` imports ``module`` (``import a.b``, ``from a.b``, ``from a import b``)."""
-    parent, _, leaf = module.rpartition(".")
-    # A script is importable as a top-level module and through the ``scripts`` package.
-    spellings = [module] if parent else [module, f"scripts.{module}"]
-    for name in spellings:
-        if re.search(rf"^\s*(?:import|from)\s+{re.escape(name)}\b", text, re.MULTILINE):
-            return True
-    pattern = rf"^\s*from\s+{re.escape(parent or 'scripts')}\s+import\s+(\([^)]*\)|[^\n]*)"
-    return any(
-        re.search(rf"\b{re.escape(leaf)}\b", match.group(1))
-        for match in re.finditer(pattern, text, re.MULTILINE)
-    )
+def imported_modules(text: str, module: str, is_package: bool, known: set[str]) -> set[str]:
+    """The ``known`` modules that source ``text`` of ``module`` imports, with their parent packages.
+
+    Every import counts, also one inside a function or ``if TYPE_CHECKING``. A script imported
+    through the ``scripts`` package counts as the top-level script.
+    """
+    package = module if is_package else module.rpartition(".")[0]
+    found: set[str] = set()
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:  # ruff, the first check step, reports the broken file
+        return found
+    for node in ast.walk(tree):
+        names: list[str] = []
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                parts = package.split(".") if package else []
+                parts = parts[: len(parts) - node.level + 1]
+                base = ".".join([*parts, base] if base else parts)
+            names = [base, *(f"{base}.{alias.name}" for alias in node.names)]
+        for name in names:
+            name = name.removeprefix("scripts.")
+            while name:
+                if name in known:
+                    found.add(name)
+                name = name.rpartition(".")[0]
+    found.discard(module)
+    return found
 
 
 def _test_files(root: Path) -> list[str]:
@@ -112,8 +134,52 @@ def _is_test_file(path: str) -> bool:
     return posix.parts[0] == "tests" and posix.name.startswith("test_") and posix.suffix == ".py"
 
 
-def _count_tests(root: Path, files: list[str]) -> int:
-    return sum(len(_TEST_DEF.findall((root / f).read_text(errors="replace"))) for f in files)
+def _distances(root: Path, modules: list[str]) -> dict[str, int]:
+    """Test file -> import steps from the nearest changed module (1: the test imports it)."""
+    files: dict[str, tuple[Path, bool]] = {}
+    for pattern in _SOURCE_GLOBS:
+        for path in root.glob(pattern):
+            rel = path.relative_to(root).as_posix()
+            if (name := module_name(rel)) is not None:
+                files[name] = (path, path.name == "__init__.py")
+    known = {*files, *modules}  # a deleted module still selects the tests that import it
+    importers: dict[str, set[str]] = {}
+    for name, (path, is_package) in files.items():
+        for target in imported_modules(_read(path), name, is_package, known):
+            importers.setdefault(target, set()).add(name)
+    distance = dict.fromkeys(modules, 0)
+    queue = deque(modules)
+    while queue:
+        current = queue.popleft()
+        for importer in importers.get(current, ()):
+            if importer not in distance:
+                distance[importer] = distance[current] + 1
+                queue.append(importer)
+    found: dict[str, int] = {}
+    for test in _test_files(root):
+        text = _read(root / test)
+        steps = [distance[m] for m in imported_modules(text, "", False, known) if m in distance]
+        if steps:
+            found[test] = min(steps) + 1
+    return found
+
+
+def _read(path: Path) -> str:
+    return path.read_text(errors="replace")
+
+
+def _seconds(root: Path) -> dict[str, float]:
+    """Measured seconds per test file (``{"seconds": {...}}`` or a flat mapping)."""
+    try:
+        recorded = json.loads((root / DURATIONS_FILE).read_text())
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(recorded, dict):
+        return {}
+    table = recorded.get("seconds", recorded)
+    if not isinstance(table, dict):
+        return {}
+    return {str(k): float(v) for k, v in table.items() if isinstance(v, int | float)}
 
 
 def _last_failed(root: Path) -> list[str]:
@@ -159,24 +225,30 @@ def select(root: Path, changed: list[str] | None) -> Selection:
                 notes.append(f"{path} changed: shared fixtures are left to CI (or run --all)")
             elif (name := module_name(path)) is not None:
                 modules.append(name)
-    if modules:
-        for test in _test_files(root):
-            text = (root / test).read_text(errors="replace")
-            if any(imports_module(text, name) for name in modules):
-                mapped.add(test)
     always = set(ALWAYS)
-    chosen = sorted(f for f in mapped if not f.startswith(tuple(f"{a}/" for a in always)))
-    if _count_tests(root, chosen) > MAX_MAPPED_TESTS:
-        stems = {name.rsplit(".", 1)[-1] for name in modules}
-        direct = [f for f in chosen if f in (changed or [])]
-        named = [f for f in chosen if any(stem in PurePosixPath(f).stem for stem in stems)]
-        kept = sorted(set(direct) | set(named))
+    skip = tuple(f"{a}/" for a in always)
+    seconds = _seconds(root)
+    known = sorted(seconds.values())
+    default = known[len(known) // 2] if known else 1.0
+    used = sum(seconds.get(f, default) for f in mapped)
+    near = _distances(root, modules) if modules else {}
+    left: list[str] = []
+    for test, _ in sorted(near.items(), key=lambda item: (item[1], item[0])):
+        if test in mapped or test in always or test.startswith(skip):
+            continue
+        cost = seconds.get(test, default)
+        if used + cost > BUDGET_SECONDS:
+            left.append(test)
+            continue
+        used += cost
+        mapped.add(test)
+    if left:
         notes.append(
-            f"the change maps to {len(chosen)} test files (over {MAX_MAPPED_TESTS} tests); kept "
-            f"{len(kept)} named after the changed files and left the rest to CI"
+            f"{len(left)} farther test file(s) import the change but are over the "
+            f"{BUDGET_SECONDS:.0f}-second budget; CI runs them on main after the merge"
         )
-        chosen = kept
-    covered = (*chosen, *(f"{a}/" for a in always))
+    chosen = sorted(f for f in mapped if f not in always and not f.startswith(skip))
+    covered = (*chosen, *skip)
     failed = [node for node in _last_failed(root) if not node.startswith(covered)]
     return Selection(
         always=ALWAYS,

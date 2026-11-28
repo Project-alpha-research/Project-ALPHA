@@ -4,9 +4,9 @@
 
 ## Scope
 
-`.claude/code-size-baseline.json` caps 96 functions over the 150-line limit (2026-11-14, `def` line
-to last line; `tests/unit/test_code_size.py` enforces it): 53 of 151-200 lines, 32 of 201-300,
-11 over 300, 21,056 lines in all. Largest: `_suite.py::build_suite_plan` 889,
+`.claude/code-size-baseline.json` caps 94 functions over the 150-line limit (2026-11-14, `def` line
+to last line; `tests/unit/test_code_size.py` enforces it): 52 of 151-200 lines, 31 of 201-300,
+11 over 300, 20,661 lines in all. Largest: `_suite.py::build_suite_plan` 889,
 `alpha_qlib_worker/real.py::_fold_model` 394, `tabular_adapters.py::fit_tabular` 329,
 `research_intake.py::draft_exploration_contract` 325, `_artifacts.py::write_execution_trace` 325,
 `portfolio_replay.py::run_weight_replay` 321, `alpha_research/gate_packet.py::build_research_gate_packet`

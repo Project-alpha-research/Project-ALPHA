@@ -5,11 +5,12 @@ sources:
 ---
 # ALPHA: start here
 ## Purpose
-Stop when you have what you need: the always rows, then only rows your task matches; then open code.
+Read only the rows your task matches; then open code. Stop when you have what you need.
 ## Read first
 | Read | Section | When |
 |---|---|---|
 | [project layer](docs/reference/project/overview.md) | — | what a part is for; owner decisions; reserved period |
+| [common tasks](docs/reference/project/tasks.md) | — | a common task: add a command, store results, remove a part |
 | [alpha-core](packages/alpha-core/CONTEXT.md) | — | domain types, errors, settings |
 | [alpha-data](packages/alpha-data/CONTEXT.md) | — | point-in-time store, snapshots, crypto |
 | [alpha-patterns](packages/alpha-patterns/CONTEXT.md) | — | chart patterns, lookalikes |

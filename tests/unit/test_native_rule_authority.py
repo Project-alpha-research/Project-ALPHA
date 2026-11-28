@@ -37,27 +37,27 @@ def _stop_owned_owner(
     killed = False
     try:
         _request_live_stop(root, job)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         failure.add_note(f"owner stop request failed: {exc!r}")
     try:
         process.wait(timeout=15)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         failure.add_note(f"owner did not exit after stop request: {exc!r}")
     if process.poll() is None:
         killed = True
         try:
             process.terminate()
             process.wait(timeout=5)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             failure.add_note(f"owner did not exit after terminate: {exc!r}")
             try:
                 process.kill()
                 process.wait()
-            except Exception as kill_exc:
+            except Exception as kill_exc:  # noqa: BLE001
                 failure.add_note(f"owner kill failed: {kill_exc!r}")
     try:
         status = ControlStore(root).native_fixture_status(job)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         failure.add_note(f"owner status unreadable after cleanup: {exc!r}")
         return
     if status.get("state") != "unclaimed" and (killed or status.get("outcome") is None):

@@ -268,7 +268,7 @@ class DurableJobLease:
             message = f"{clean_label} lease initialization failed: {init_exc}"[:4096]
             try:
                 fail_journal(message)
-            except Exception as journal_exc:
+            except Exception as journal_exc:  # noqa: BLE001
                 raise DurableLeaseError(
                     f"{message}; terminal journal update also failed: {journal_exc}"
                 ) from init_exc
@@ -299,7 +299,7 @@ class DurableJobLease:
         )
         try:
             self._thread.start()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             self._fail("heartbeat thread start", exc)
             self.raise_if_failed()
 
@@ -327,7 +327,7 @@ class DurableJobLease:
             return
         try:
             leader_alive = (self._observe_exit or self._process.poll)() is None
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             self._fail("process-group liveness", exc)
             return
         if leader_alive:
@@ -338,7 +338,7 @@ class DurableJobLease:
             return
         try:
             group_alive = _process_group_exists(self._process_group_id)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             self._fail("process-group liveness", exc)
             return
         if group_alive and not self._terminate():
@@ -379,14 +379,14 @@ class DurableJobLease:
                 if self._observe_exit is not None:
                     observed_exit = self._observe_exit()
                 group_alive = _process_group_exists(self._process_group_id)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 self._fail("process-group liveness", exc)
                 return
             if not group_alive:
                 return
             try:
                 self._renew()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 self._fail("heartbeat renewal", exc)
                 return
             if self._cancel_requested is not None:
@@ -394,7 +394,7 @@ class DurableJobLease:
                     requested = self._cancel_requested()
                     if not isinstance(requested, bool):
                         raise TypeError("cancellation projection must return a boolean")
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     self._fail("cancellation poll", exc)
                     return
                 if requested:
@@ -420,7 +420,7 @@ class DurableJobLease:
         message = f"{self._label} {context} failed: {failure}"[:4096]
         try:
             self._fail_journal(message)
-        except Exception as journal_exc:
+        except Exception as journal_exc:  # noqa: BLE001
             with self._failure_lock:
                 self._journal_failure = journal_exc
         self._stop.set()
@@ -437,7 +437,7 @@ class DurableJobLease:
         if cancel_journal is not None:
             try:
                 cancel_journal()
-            except Exception as journal_exc:
+            except Exception as journal_exc:  # noqa: BLE001
                 with self._failure_lock:
                     self._journal_failure = journal_exc
                     self._failure = journal_exc
@@ -458,7 +458,7 @@ class DurableJobLease:
                     grace_seconds=self._terminate_grace_seconds,
                     process_group_id=self._process_group_id,
                 )
-        except Exception as cleanup_exc:
+        except Exception as cleanup_exc:  # noqa: BLE001
             with self._failure_lock:
                 self._cleanup_failure = cleanup_exc
             return False

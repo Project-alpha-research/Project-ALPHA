@@ -175,7 +175,7 @@ def _all_specs() -> dict[str, FigureSpec]:
 def _fixed(spec: FigureSpec) -> tuple[str, str, str, str]:
     try:
         return fixed_text(spec.figure_id)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return ("a.", "b.", "c.", "d.")
 
 

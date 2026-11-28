@@ -158,7 +158,7 @@ def _checkpoint_failed_research_run(
             error=error_text,
             launch_reservation_id=launch_reservation_id,
         )
-    except Exception as terminal_error:
+    except Exception as terminal_error:  # noqa: BLE001
         checkpoint_errors.append(f"terminal attempt: {terminal_error}")
     if job_id is not None:
         try:
@@ -168,7 +168,7 @@ def _checkpoint_failed_research_run(
                 "cancelled" if cancelled else "failed",
                 terminal_error=None if cancelled else error_text,
             )
-        except Exception as job_error:
+        except Exception as job_error:  # noqa: BLE001
             checkpoint_errors.append(f"job terminalization: {job_error}")
     try:
         store.transition_research_execution(
@@ -191,7 +191,7 @@ def _checkpoint_failed_research_run(
                 else retry_recovery
             ),
         )
-    except Exception as execution_error:
+    except Exception as execution_error:  # noqa: BLE001
         checkpoint_errors.append(f"execution checkpoint: {execution_error}")
     if checkpoint_errors:
         return error_text + "; checkpoint errors: " + "; ".join(checkpoint_errors)

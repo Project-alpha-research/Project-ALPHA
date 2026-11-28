@@ -37,7 +37,7 @@ def macro_window(home: Path, episodes: list[dict[str, Any]]) -> dict[str, Any]:
     for series_id in SERIES:
         try:
             known = views.as_known(views.load_series(series_id, data_dir=home), as_of=trough)
-        except Exception as exc:  # one unreadable series must not stop the diagnostic pass
+        except Exception as exc:  # noqa: BLE001  # one unreadable series must not stop the diagnostic pass
             rows.append(
                 {
                     "series_id": series_id,

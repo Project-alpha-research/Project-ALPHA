@@ -10,8 +10,6 @@
 .condition-rows { padding: 0; list-style: none; }
 .condition-rows li { border-bottom: 1px solid var(--line); padding: 7px 0; display: grid; gap: 4px; }
 .condition-rows small, .edge-dock-body code { overflow-wrap: anywhere; }
-.assistant-transcript article, .desk-notes article { border-top: 1px solid var(--line); padding: 8px 0; }
-.assistant-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
 .edge-results { flex: 0 0 250px; min-height: 160px; max-height: 45%; display: flex; flex-direction: column; border: 1px solid var(--line-strong); resize: vertical; overflow: hidden; }
 .edge-results-body { min-height: 0; flex: 1; overflow: auto; background: var(--panel); }
 .edge-results-body > section { padding: 8px; }

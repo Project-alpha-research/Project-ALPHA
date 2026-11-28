@@ -2,7 +2,7 @@
   "files": {
     "apps/alpha-cli/src/alpha_cli/control_store.py": 13703,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 3445,
-    "apps/alpha-cli/src/alpha_cli/research_cmds.py": 3459,
+    "apps/alpha-cli/src/alpha_cli/research_cmds.py": 3419,
     "apps/alpha-cli/src/alpha_cli/research_gate_packet.py": 1568,
     "apps/alpha-web/src/alpha_web/_ml.py": 1739,
     "workers/qlib/src/alpha_qlib_worker/real.py": 1578
@@ -15,7 +15,6 @@
     "apps/alpha-cli/src/alpha_cli/_gauntlet.py::run_gauntlet": 211,
     "apps/alpha-cli/src/alpha_cli/_ml_replay.py::run_ml_replay": 172,
     "apps/alpha-cli/src/alpha_cli/_native_fixture_store.py::_events": 257,
-    "apps/alpha-cli/src/alpha_cli/_native_rule_completion.py::complete_rule_trial": 239,
     "apps/alpha-cli/src/alpha_cli/_native_tearsheet.py::native_tearsheet_frames": 210,
     "apps/alpha-cli/src/alpha_cli/_portfolio.py::run_portfolio": 157,
     "apps/alpha-cli/src/alpha_cli/artifact_contract.py::verify_manifest_artifacts": 182,
@@ -42,7 +41,6 @@
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.transition_research_phase": 189,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py::_acquire_result": 234,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py::_fetch_binance": 272,
-    "apps/alpha-cli/src/alpha_cli/daily_native_cmds.py::run_daily_deep": 156,
     "apps/alpha-cli/src/alpha_cli/forecast_cmds.py::evaluate": 210,
     "apps/alpha-cli/src/alpha_cli/forecast_cmds.py::run": 156,
     "apps/alpha-cli/src/alpha_cli/ml_native_plan.py::_completed_bindings": 186,

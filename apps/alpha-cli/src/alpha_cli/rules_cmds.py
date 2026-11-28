@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 from datetime import date
 from pathlib import Path
@@ -21,7 +20,7 @@ from typing import Any
 import typer
 
 from alpha_cli.spine import reserve
-from alpha_core import DataError
+from alpha_core import DataError, atomic
 from alpha_core.config import AlphaSettings
 
 rules_app = typer.Typer(help="Owner rule strategies: save, list, show, validate, delete.")
@@ -210,10 +209,7 @@ def save(
         canonical = canonical_json(rule_spec_from_json(_spec_text(file, spec)))
     except DataError as exc:
         raise typer.BadParameter(str(exc)) from exc
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(canonical + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+    atomic.write_text(path, canonical + "\n")
     record = _record(name, canonical, path)
     _emit(record, json_out, f"saved rule {name} ({record['sha256'][:12]}) -> {path}")
 

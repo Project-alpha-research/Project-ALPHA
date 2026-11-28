@@ -17,7 +17,6 @@ scan is a screen, not a survivorship-safe backtest.
 from __future__ import annotations
 
 import json
-import os
 import re
 from datetime import UTC, date, datetime, time
 from pathlib import Path
@@ -26,7 +25,7 @@ from typing import Any
 import typer
 
 from alpha_cli.spine import reserve
-from alpha_core import DataError
+from alpha_core import DataError, atomic
 from alpha_core.config import AlphaSettings
 
 scan_app = typer.Typer(help="Rule scans over stored symbols and their deduplicated alerts.")
@@ -57,10 +56,7 @@ def _state_path(data_dir: Path, name: str) -> Path:
 
 
 def _write_json(path: Path, payload: object) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n", "utf-8")
-    os.replace(tmp, path)
+    atomic.write_text(path, json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n")
 
 
 def load_scan(data_dir: Path, name: str) -> dict[str, Any]:

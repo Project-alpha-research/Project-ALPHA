@@ -1,14 +1,20 @@
 """Pick the tests `gate.py check` runs: research guards always, plus tests mapped from changes.
 
-The mapping is a cheap text search, not an import graph: a changed test file selects itself, a
-changed module selects the test files whose source imports it, and last run's failures run again.
-The pull-request check in CI uses the same selection; every test runs on main after the merge.
+A changed test file selects itself. A changed package or app module selects the test files that
+import it directly or through other modules (the grimp import graph), nearest first, while their
+measured seconds fit ``SELECTION_BUDGET_SECONDS``. A changed script or test helper selects the
+test files whose text imports it, as does every changed module when grimp cannot build the graph.
+Last run's failures run again. The pull-request check in CI uses the same selection; every test
+runs on main after the merge.
 """
 
 from __future__ import annotations
 
+import importlib
 import json
 import re
+import sys
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -50,9 +56,9 @@ ALWAYS = (
     "tests/unit/test_documentation_truth.py",
     "tests/unit/test_setup_script.py",
 )
-MAX_MAPPED_TESTS = 400
+SELECTION_BUDGET_SECONDS = 2400
 LAST_FAILED = Path(".pytest_cache") / "v" / "cache" / "lastfailed"
-_TEST_DEF = re.compile(r"^\s*(?:async\s+)?def test_", re.MULTILINE)
+_DURATIONS = Path("scripts") / "gate_test_durations.json"
 
 
 @dataclass(frozen=True)
@@ -112,8 +118,59 @@ def _is_test_file(path: str) -> bool:
     return posix.parts[0] == "tests" and posix.name.startswith("test_") and posix.suffix == ".py"
 
 
-def _count_tests(root: Path, files: list[str]) -> int:
-    return sum(len(_TEST_DEF.findall((root / f).read_text(errors="replace"))) for f in files)
+def graph_distances(root: Path, modules: list[str]) -> tuple[dict[str, int], list[str]]:
+    """Test file -> import steps from the nearest of ``modules`` (1: the test imports it).
+
+    The grimp import graph covers the package and app sources and, as extra roots, the test
+    folders without an ``__init__.py`` (``tests/unit`` is the root ``unit``). Also returns the
+    modules the graph lacks (a deleted file). Raises when grimp cannot build the graph.
+    """
+    import grimp
+
+    inits = [
+        p for top in ("packages", "apps") for p in sorted(root.glob(f"{top}/*/src/*/__init__.py"))
+    ]
+    tests = root / "tests"
+    folders = sorted(
+        d.name
+        for d in (tests.iterdir() if tests.is_dir() else ())
+        if d.is_dir() and d.name.isidentifier() and not (d / "__init__.py").is_file()
+        if next(d.rglob("test_*.py"), None) is not None
+    )
+    saved = list(sys.path)
+    sys.path[:0] = [*dict.fromkeys(str(p.parent.parent) for p in inits), str(tests)]
+    importlib.invalidate_caches()
+    try:
+        graph = grimp.build_graph(*sorted({p.parent.name for p in inits}), *folders, cache_dir=None)
+    finally:
+        sys.path[:] = saved
+    present = graph.modules
+    distance = {name: 0 for name in modules if name in present}
+    queue = deque(distance)
+    while queue:
+        current = queue.popleft()
+        for importer in graph.find_modules_that_directly_import(current):
+            if importer not in distance:
+                distance[importer] = distance[current] + 1
+                queue.append(importer)
+    found = {
+        f"tests/{name.replace('.', '/')}.py": steps
+        for name, steps in distance.items()
+        if name.split(".")[0] in folders and name.rpartition(".")[2].startswith("test_")
+    }
+    return found, [name for name in modules if name not in present]
+
+
+def _seconds(root: Path) -> dict[str, float]:
+    """Measured seconds per test file: ``{"seconds": {file: seconds}}`` or the bare mapping."""
+    try:
+        recorded = json.loads((root / _DURATIONS).read_text())
+    except (OSError, ValueError):
+        return {}
+    table = recorded.get("seconds", recorded) if isinstance(recorded, dict) else None
+    if not isinstance(table, dict):
+        return {}
+    return {str(k): float(v) for k, v in table.items() if isinstance(v, int | float)}
 
 
 def _last_failed(root: Path) -> list[str]:
@@ -148,6 +205,7 @@ def select(root: Path, changed: list[str] | None) -> Selection:
     notes: list[str] = []
     mapped: set[str] = set()
     modules: list[str] = []
+    searched: list[str] = []  # scripts and test helpers: mapped by the text search
     if changed is None:
         notes.append("comparison base unavailable: ran the research guards and last failures only")
     else:
@@ -158,25 +216,42 @@ def select(root: Path, changed: list[str] | None) -> Selection:
             elif PurePosixPath(path).name == "conftest.py":
                 notes.append(f"{path} changed: shared fixtures are left to CI (or run --all)")
             elif (name := module_name(path)) is not None:
-                modules.append(name)
+                (searched if path.startswith(("scripts/", "tests/")) else modules).append(name)
+    near: dict[str, int] = {}
     if modules:
+        try:
+            near, missing = graph_distances(root, modules)
+        except Exception as error:  # grimp, import and syntax errors alike
+            notes.append(f"grimp could not build the import graph ({error!r}); used a text search")
+            missing = modules
+        searched += missing
+    if searched:
         for test in _test_files(root):
-            text = (root / test).read_text(errors="replace")
-            if any(imports_module(text, name) for name in modules):
-                mapped.add(test)
+            if any(imports_module((root / test).read_text(errors="replace"), m) for m in searched):
+                near[test] = 1
     always = set(ALWAYS)
-    chosen = sorted(f for f in mapped if not f.startswith(tuple(f"{a}/" for a in always)))
-    if _count_tests(root, chosen) > MAX_MAPPED_TESTS:
-        stems = {name.rsplit(".", 1)[-1] for name in modules}
-        direct = [f for f in chosen if f in (changed or [])]
-        named = [f for f in chosen if any(stem in PurePosixPath(f).stem for stem in stems)]
-        kept = sorted(set(direct) | set(named))
+    skip = tuple(f"{a}/" for a in always)
+    seconds = _seconds(root)
+    measured = sorted(seconds.values())
+    unmeasured = measured[len(measured) // 2] if measured else 1.0  # the median file
+    used = sum(seconds.get(f, unmeasured) for f in mapped)
+    left = 0
+    for test, _ in sorted(near.items(), key=lambda item: (item[1], item[0])):
+        if test in mapped or test in always or test.startswith(skip):
+            continue
+        cost = seconds.get(test, unmeasured)
+        if used + cost > SELECTION_BUDGET_SECONDS:
+            left += 1
+        else:
+            used += cost
+            mapped.add(test)
+    if left:
         notes.append(
-            f"the change maps to {len(chosen)} test files (over {MAX_MAPPED_TESTS} tests); kept "
-            f"{len(kept)} named after the changed files and left the rest to CI"
+            f"{left} test file(s) that import the change are over the "
+            f"{SELECTION_BUDGET_SECONDS}-second budget; CI runs them on main after the merge"
         )
-        chosen = kept
-    covered = (*chosen, *(f"{a}/" for a in always))
+    chosen = sorted(f for f in mapped if not f.startswith(skip))
+    covered = (*chosen, *skip)
     failed = [node for node in _last_failed(root) if not node.startswith(covered)]
     return Selection(
         always=ALWAYS,

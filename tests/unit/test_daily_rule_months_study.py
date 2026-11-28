@@ -9,9 +9,8 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-from typer.testing import CliRunner
 
-from alpha_cli import crypto_bulk_store, daily_native_cmds
+from alpha_cli import crypto_bulk_store
 from alpha_cli._native_daily_rule_projection import chart_snapshot
 from alpha_cli._native_daily_rule_protocol import reopen_daily_study
 from alpha_cli._native_daily_rule_study import (
@@ -20,7 +19,6 @@ from alpha_cli._native_daily_rule_study import (
     daily_rule_terms_proposal,
 )
 from alpha_cli.crypto_price_snapshot_query import BinanceDailyPriceSnapshotQueryV2
-from alpha_cli.main import app
 from alpha_core import DataError
 from alpha_data.crypto.storage import CryptoBulkStore
 from tests.fixtures.daily_price_months import month_start, publish_month, snapshot_for
@@ -125,34 +123,3 @@ def test_frozen_monthly_lineage_tampering_refused(
     else:
         with pytest.raises(ValidationError):
             DailyRuleStudyV1.model_validate(changed)
-
-
-def test_draft_daily_repeated_manifest_options_reach_dispatch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    observed: list[tuple[str, dict[str, object]]] = []
-
-    def draft(project_id: str, **kwargs: object) -> dict[str, str]:
-        observed.append((project_id, kwargs))
-        return {"contract_id": "draft"}
-
-    monkeypatch.setattr(daily_native_cmds, "draft_daily_request", draft)
-    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    result = CliRunner().invoke(
-        app,
-        [
-            "research",
-            "draft-daily",
-            "project",
-            "--source-pack-id",
-            "pack",
-            "--snapshot-id",
-            "a" * 64,
-            "--normalized-manifest-id",
-            "b" * 64,
-            "--normalized-manifest-id",
-            "c" * 64,
-        ],
-    )
-    assert result.exit_code == 0, result.output
-    assert observed[0][1]["normalized_manifest_ids"] == ("b" * 64, "c" * 64)

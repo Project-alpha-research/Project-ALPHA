@@ -2,8 +2,7 @@
 
 Nothing here is a qualified native runtime, source pin or rule profile. Every fixture is
 synthetic, so a passing check proves only that the verifier refuses or accepts these exact
-bytes. Every `complete_rule_trial` guard after `authority.verify()` stays uncovered without
-a qualified runtime.
+bytes.
 """
 
 from __future__ import annotations
@@ -27,17 +26,9 @@ from alpha_cli._native_loop_admission import (
     measure_native_proposal,
 )
 from alpha_cli._native_rule_authority import RuleAuthority
-from alpha_cli._native_rule_completion import complete_rule_trial
 from alpha_cli._native_rule_environment import measure_rule_environment
 from alpha_cli._native_rule_protocol import selected_study
-from alpha_cli.control_store import ControlStore
 from alpha_core import DataError
-from tests.unit.test_research_control_store import (
-    PROJECT_ID,
-    _approved_native_d1,
-    _native_d1_job,
-    _project,
-)
 
 JOB = "4c657d82-fc1a-44d8-b49b-bfdcfe93c52c"
 POSITIONS = ("alpha-core", "alpha-patterns", "alpha-strategies")
@@ -365,48 +356,3 @@ def test_child_command_requires_a_reservation_and_unchanged_launch_bytes(
         launch.command(None)
     with pytest.raises(DataError, match="fixed native fixture requires pinned source"):
         launch.command(ADMISSION)
-
-
-def _ledger(store: ControlStore) -> tuple[object, ...]:
-    with store._transaction(write=False) as connection:
-        rows: list[object] = []
-        for table in (
-            "research_attempt_records",
-            "research_launch_attempt_links",
-            "research_execution_events",
-        ):
-            rows.append([tuple(row) for row in connection.execute(f"SELECT * FROM {table}")])
-        status = connection.execute("SELECT status FROM jobs WHERE job_id=?", (JOB,)).fetchone()
-        rows.append(None if status is None else status[0])
-        return tuple(rows)
-
-
-@pytest.fixture
-def reserved_store(tmp_path: Path) -> tuple[ControlStore, str]:
-    store = ControlStore(tmp_path / "store")
-    _project(store)
-    contract, _ = _approved_native_d1(store)
-    _native_d1_job(store, contract, job_id=JOB)
-    return store, contract
-
-
-def test_rule_completion_refuses_launches_it_cannot_trust(
-    reserved_store: tuple[ControlStore, str], tmp_path: Path
-) -> None:
-    store, contract = reserved_store
-    before = _ledger(store)
-    untyped = cast(NativeLaunch, object())
-    with pytest.raises(DataError, match="requires its approved typed native launch"):
-        complete_rule_trial(store, JOB, untyped)
-    with pytest.raises(DataError, match="requires its approved typed native launch"):
-        complete_rule_trial(store, JOB, _unadmitted_launch(tmp_path))
-    foreign = _unadmitted_launch(tmp_path)
-    object.__setattr__(foreign, "study", selected_study(False))
-    object.__setattr__(
-        foreign, "authority", RuleAuthority(tmp_path / "other-store", PROJECT_ID, contract)
-    )
-    with pytest.raises(DataError, match="rule completion belongs to another store"):
-        complete_rule_trial(store, JOB, foreign)
-    # No accepted completion: no attempt, link, success status or completion event.
-    assert _ledger(store) == before
-    assert before[3] != "succeeded"

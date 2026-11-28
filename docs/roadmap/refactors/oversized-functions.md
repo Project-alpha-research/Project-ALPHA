@@ -15,7 +15,7 @@ to last line; `tests/unit/test_code_size.py` enforces it): 53 of 151-200 lines, 
 | Group | Functions | What a change costs |
 |---|---:|---|
 | `control_store.py` | 18 | daily-rule approvals; planned in `control-store-split.md` |
-| other approval-bound files (`research_intake.py`, `alpha_research/gate_packet.py`, `_artifacts.py`, `artifact_contract.py`, `_native_fixture_store.py`, `_native_rule_completion.py`, `daily_native_cmds.py`) | 9 | research or daily-rule approvals; `alpha_research` is also quant tier (mutation gate) |
+| other approval-bound files (`research_intake.py`, `alpha_research/gate_packet.py`, `_artifacts.py`, `artifact_contract.py`, `_native_fixture_store.py`) | 9 | research or daily-rule approvals; `alpha_research` is also quant tier (mutation gate) |
 | isolated workers (`workers/qlib`, `workers/rdagent`) | 5 | worker tests and CI jobs; no approval for Qlib |
 | harness scripts (`scripts/gate*.py`, `harness_quant.py`, `mutation_sweep.py`, browser lanes) | 5 | protected files: reviewed pull request |
 | `alpha_data` | 3 | owned by the data stream while it works there |

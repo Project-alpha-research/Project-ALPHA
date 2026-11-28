@@ -71,5 +71,5 @@ Rules for charts, exact exports and the generated API client in the Workstation 
   by hand. `src/api/types.ts` gives readable aliases over its `components`.
 - Change the backend first, regenerate `openapi.json` (see [web-api.md § API contract](web-api.md#api-contract)), then
   regenerate the client and commit both. The frontend gate fails if `generated.ts` differs after regeneration.
-- The SPA owner-action union must match the server's closed action list minus `record_semantic_event`, which the
-  browser never sends (`src/api/ownerActions.test.ts`, `tests/unit/test_web_owner_actions_drift.py`).
+- The generated contracts carry no owner-action surface: owner acts stay in the CLI
+  (`tests/unit/test_web_owner_actions_drift.py`).

@@ -16,7 +16,7 @@ from typing import Annotated, Any, Final
 import typer
 
 from alpha_cli.figure_cache import STYLE_ID, VARIANTS, validate_variant
-from alpha_core import DataError
+from alpha_core import DataError, atomic
 from alpha_core.config import AlphaSettings
 
 _STYLE_DIGEST: Final = hashlib.sha256(STYLE_ID.encode("utf-8")).hexdigest()[:16]
@@ -173,17 +173,7 @@ def store_rule_figures(rdir: Path, manifest: dict[str, Any], data_dir: Path) -> 
 
 def _publish(path: Path, payload: bytes) -> None:
     """Write via a same-directory temp file and rename, so a reader never sees a torn file."""
-    import os
-    import tempfile
-
-    handle, temporary = tempfile.mkstemp(dir=str(path.parent), prefix=".figure-")
-    try:
-        with os.fdopen(handle, "wb") as stream:
-            stream.write(payload)
-        os.replace(temporary, path)
-    except BaseException:
-        Path(temporary).unlink(missing_ok=True)
-        raise
+    atomic.publish(path, lambda temporary: temporary.write_bytes(payload))
 
 
 def _sidecar(

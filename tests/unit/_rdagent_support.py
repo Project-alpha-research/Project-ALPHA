@@ -6,6 +6,7 @@ import ast
 import asyncio
 import hashlib
 import importlib
+import importlib.util
 import json
 import os
 import re
@@ -178,6 +179,22 @@ def _upstream_graph() -> _Graph:
     return _Graph()
 
 
+def _drop_leaked_worker_modules() -> None:
+    """Forget top-level worker modules another test left without the worker folder on the path.
+
+    The worker tries a top-level `idea_families` first. If one is in `sys.modules` but no
+    top-level `discussion` can be found, the judge would look for a module that is not there.
+    Removing the leaked worker modules lets the worker fall back to its package modules.
+    """
+    if "idea_families" not in sys.modules or importlib.util.find_spec("discussion") is not None:
+        return
+    worker = WORKER.resolve()
+    for name, module in list(sys.modules.items()):
+        file = getattr(module, "__file__", None)
+        if "." not in name and file and Path(file).resolve().is_relative_to(worker):
+            del sys.modules[name]
+
+
 def judge_namespace() -> dict[str, Any]:
     """Run ALPHA definitions with inert upstream boundaries; never import a model backend."""
 
@@ -207,16 +224,12 @@ def judge_namespace() -> dict[str, Any]:
     for name in ("current_universe", "check_prefix_invariance"):
         if hasattr(data, name):
             ns[name] = getattr(data, name)
-    # The worker tries a top-level `idea_families` first; another test may leave one in
-    # `sys.modules` without the worker folder on `sys.path`. Pin the package modules so the
-    # judge then finds `workers.rdagent.discussion` whatever test ran before it.
-    ns["family_definitions"] = lambda: importlib.import_module("workers.rdagent.idea_families")
+    _drop_leaked_worker_modules()
     tree = ast.parse((WORKER / "alpha_factor_judge.py").read_text())
     nodes: list[ast.stmt] = [
         node
         for node in tree.body
         if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign))
-        and getattr(node, "name", None) != "family_definitions"
     ]
     exec(compile(ast.Module(body=nodes, type_ignores=[]), "<loop-fixups>", "exec"), ns)
     return ns

@@ -32,6 +32,7 @@ request only when its paths (or the workflow and gate files) change, and always 
 |---|---|---|---|
 | `changes` job: picks the conditional jobs | a path-filtered job silently skipped (unknown history selects all) | PR | 8 s |
 | `static` job: `uv lock --check`, `uv sync --locked` | a dependency change without its lock file | PR | 7 s (job 1.4 min) |
+| `static`: ruff function limits (`C901`, `PLR09xx`) | a new function over complexity 15, 8 parameters, 12 branches or 80 statements | PR | 1 s |
 | `static`: ruff lint and format | style and simple bug patterns (unused names, bad comparisons) | PR | 1 s |
 | `static`: import contracts (`lint-imports`) | a layer import the DAG forbids; a kept feature reaching old research-case code | PR | 0.4 s |
 | `static`: mypy, one strict run over packages, apps, tests and harness scripts | type errors | PR | 45 s |

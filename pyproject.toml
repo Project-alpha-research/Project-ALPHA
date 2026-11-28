@@ -267,6 +267,7 @@ max-statements = 80
 "scripts/crypto_data_hygiene.py" = ["PLR0912"]
 "scripts/gate.py" = ["C901", "PLR0912"]
 "scripts/gate_preflight.py" = ["C901", "PLR0912"]
+"scripts/gate_select.py" = ["C901", "PLR0912"]
 "scripts/harness_quant.py" = ["C901", "PLR0912", "PLR0915"]
 "scripts/mutation_fragment.py" = ["C901"]
 "scripts/mutation_sweep.py" = ["C901", "PLR0912", "PLR0915"]

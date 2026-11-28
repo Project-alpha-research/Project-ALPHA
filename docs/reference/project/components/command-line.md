@@ -30,8 +30,9 @@ owner's decisions.
 
 - The packages form layers that may only import downward ([ADR-0001](../../../adr/0001-strict-layered-dag.md));
   the command line is at the top of the research layers.
-- The [Workstation](web-workstation.md) and the [AI tool server](ai-assistants.md) call it as a
-  separate process and never import its internals.
+- The [Workstation](web-workstation.md) and the [AI tool server](ai-assistants.md) run it as a
+  separate process for actions. Their reads import named light `alpha_cli` modules
+  ([Subprocess boundary](../../invariants/engineering.md#subprocess-boundary)).
 - The control store is the development control plane ([ADR-0014](../../../adr/0014-cli-owned-development-control-plane.md)).
 
 ## What is real today

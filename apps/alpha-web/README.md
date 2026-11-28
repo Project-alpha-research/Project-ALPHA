@@ -16,10 +16,13 @@ Where things are in the Workstation, and how a change to it is checked. The rout
 
 The ALPHA Workstation: a local FastAPI backend (JSON and server-sent events) in
 `apps/alpha-web/src/alpha_web/` and a React single-page app in `apps/alpha-web/frontend/`. It sits
-on top of the import graph: it imports only `alpha_core` and public `alpha_cli` seams (import-linter
-contracts "alpha_web imports only public platform surfaces" and "alpha_web sits atop the DAG"), and
-runs `alpha` as a subprocess for every action. It never runs the engine, reads SQLite itself, or
-grants authority.
+on top of the import graph (import-linter contracts "alpha_web imports only public platform
+surfaces" and "alpha_web sits atop the DAG"). It runs `alpha` as a subprocess for every action.
+Reads and the job-lease reservation run in-process: they import named light `alpha_cli` modules
+(`run_store`, `run_projection`, `artifact_contract`, `figure_cache`, `catalog`, `durable_lease`,
+`job_capacity`, `spine.reading`, `ml_contract`, `ml_split`, `assistant_contracts`). These imports
+never run an action and never load the engine. It never runs the engine and grants no authority.
+See [engineering § Subprocess boundary](../../docs/reference/invariants/engineering.md#subprocess-boundary).
 
 - Module list, made from the code: `uv run python scripts/fs.py map apps/alpha-web [--find WORDS]` (backend and frontend).
 - Backend code: `apps/alpha-web/src/alpha_web/` (routes in `api/`; copy a sibling such as `api/ml.py` with its adapter

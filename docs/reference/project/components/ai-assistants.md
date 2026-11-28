@@ -48,7 +48,9 @@ The partner's instructions are four small sets of files, each with one job:
   the system before it gives the result.
 - `tests/unit/test_research_playbook.py` checks every command, option, metric, flag and audit
   name in those files against the program, so the instructions cannot drift from the tool.
-- The tool server calls the [command line](command-line.md) as a separate process.
+- The tool server runs the [command line](command-line.md) as a separate process for actions.
+  Its reads import named light `alpha_cli` modules
+  ([Subprocess boundary](../../invariants/engineering.md#subprocess-boundary)).
 - Assistant and investigation output is labelled advisory and kept apart from evidence.
 
 ## What is real today
@@ -61,7 +63,7 @@ planted answers without a model. Its installed smoke check passes, and no lesson
 Since 2026-11-18 the report skill and `CLAUDE.md` also set a writing style for text the owner reads:
 answer first, short sentences, one idea in each, one name for one thing. No test enforces it yet.
 The research-case protocol library (`.agents/skills/alpha-research-protocols/`) is still loaded
-by the program and the tool server. For the rest see the capabilities below on
+by the program; the tool server does not load it. For the rest see the capabilities below on
 `uv run python scripts/status.py`.
 
 ## Where it lives

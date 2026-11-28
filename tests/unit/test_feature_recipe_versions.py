@@ -21,7 +21,8 @@ from alpha_cli.ml_contract import (
 from alpha_cli.ml_input import _draft_spec
 from alpha_cli.ml_result_validation import validate_result_bundle
 from alpha_core import DataError
-from alpha_web.api.ml import MlDiagnosticFeatureRecipe, MlFeatureRecipe
+from alpha_web.api.ml import MlFeatureRecipe
+from alpha_web.api.ml_diagnostic_models import MlDiagnosticFeatureRecipe
 from tests.unit.test_ml_contract import _draft, _panel, _prediction_frame, _sessions, _write_result
 
 

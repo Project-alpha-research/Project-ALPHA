@@ -48,6 +48,7 @@ ALWAYS = (
     "tests/unit/test_checks_reference.py",
     "tests/unit/test_ci_backend_bootstrap.py",
     "tests/unit/test_docs_links.py",
+    "tests/unit/test_context_names_exist.py",
     "tests/unit/test_docs_work_pointers_at_tag.py",
     "tests/unit/test_repo_awareness_drift.py",
     "tests/unit/test_overlay_tables_drift.py",

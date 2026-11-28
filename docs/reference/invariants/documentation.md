@@ -6,6 +6,7 @@ sources:
   - scripts/harness_awareness.py
   - scripts/harness_models.py
   - tests/unit/test_docs_links.py
+  - tests/unit/test_context_names_exist.py
   - tests/unit/test_repo_awareness_drift.py
   - tests/unit/test_roadmap_index.py
 ---
@@ -110,6 +111,10 @@ other files link to it.
 - Its `ALLOWLIST` is only for links in dated records whose target was removed or moved; each entry needs a
   reason and the test fails if an entry is no longer needed. A link to removed history points at git tag
   `pre-thin-2026-11-14` on GitHub.
+- A context page names in a code span only repo files, `alpha` commands, `fs.py` or `gate.py` commands and
+  tests that exist; `tests/unit/test_context_names_exist.py` checks this and gives the scope.
+- Mark an example or a runtime file as a placeholder: put `<name>`, `*`, `{ }`, `...`, `$`, `NNNN` or `YYYY`
+  in the span (for example `<run_dir>/manifest.json`). A span with a placeholder is not checked.
 - Find documents with `uv run python scripts/fs.py search "QUERY"`; heading matches rank first.
 
 ## Research playbook and tool cards

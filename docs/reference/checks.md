@@ -30,6 +30,7 @@ request only when its paths (or the workflow and gate files) change, and always 
 
 | Check | Breakage it catches | Tier | Time |
 |---|---|---|---|
+| `protected-paths` job: `scripts/protected_paths.py` | a guard test, workflow, gate script or the lock file changed without the owner's label | PR | 10 s |
 | `changes` job: picks the conditional jobs | a path-filtered job silently skipped (unknown history selects all) | PR | 8 s |
 | `static` job: `uv lock --check`, `uv sync --locked` | a dependency change without its lock file | PR | 7 s (job 1.4 min) |
 | `static`: ruff lint and format | style and simple bug patterns (unused names, bad comparisons) | PR | 1 s |

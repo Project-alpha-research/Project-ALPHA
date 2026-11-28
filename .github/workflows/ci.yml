@@ -229,11 +229,39 @@ jobs:
       - name: Shared AFML gate
         run: uv run python scripts/gate.py component afml
 
+  protected-paths:
+    # A change to the guard tests, the workflows, the gate scripts or the lock file needs the
+    # owner's label `owner-approved` (owner decision 2026-11-29). The script comes from the base
+    # commit, so a pull request cannot change the check that judges it. Labels are read live, so
+    # a re-run after the owner sets the label passes.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v6.0.3
+        with:
+          fetch-depth: 0
+      - name: Protected files need the owner's label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$PR" ]; then echo "no pull request here; nothing to check"; exit 0; fi
+          export LABELS="$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name]')"
+          if git cat-file -e "$BASE:scripts/protected_paths.py" 2>/dev/null; then
+            git show "$BASE:scripts/protected_paths.py" | python3 - "$BASE"
+          else
+            python3 scripts/protected_paths.py "$BASE"
+          fi
+
   ci-ok:
     # The one check branch protection requires. Add every new job to `needs`; then
     # jobs can be added, removed or renamed without touching repository settings.
     if: always()
-    needs: [changes, static, quick, tests, coverage, quant, frontend, qlib-worker, literature-worker, afml-worker]
+    needs: [changes, static, quick, tests, coverage, quant, frontend, qlib-worker, literature-worker, afml-worker, protected-paths]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

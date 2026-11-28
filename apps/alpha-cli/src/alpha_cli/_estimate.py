@@ -13,6 +13,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from alpha_core import atomic
+
 Clock = Callable[[], float]
 RATES_FILE = "timing_rates.json"
 
@@ -88,4 +90,4 @@ def write_rate(data_dir: Path, key: str, seconds_per_unit: float) -> None:
     except (OSError, ValueError):
         rates = {}
     rates[key] = seconds_per_unit
-    path.write_text(json.dumps(rates, sort_keys=True), encoding="utf-8")
+    atomic.write_text(path, json.dumps(rates, sort_keys=True))

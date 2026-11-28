@@ -41,6 +41,7 @@ The command list, the status page and the roadmap index are not stored: print th
 | Files | Command |
 |---|---|
 | `docs/governance/capability-authority-matrix.md`, `docs/governance/openapi-operation-classification.json` | `uv run python scripts/check_openapi_operations.py --write` (without `--write` it checks) |
+| `docs/assets/readme/result-*.png` (the README's result pictures, from made-up demo data) | `uv run python scripts/readme_figures.py` |
 
 To find a document, run `uv run python scripts/fs.py orient` or `fs.py search "<words>"`.
 

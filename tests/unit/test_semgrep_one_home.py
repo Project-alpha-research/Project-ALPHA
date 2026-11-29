@@ -49,6 +49,12 @@ RULES = (
         "packages/alpha-core/src/alpha_core/fingerprint.py",
         "alpha-one-home-file-hash",
     ),
+    OneHomeRule(
+        "alpha-one-home-atomic-write",
+        r"\bos\.(?:replace|rename)\(|\b(?i:tmp|temp|temporary)\w*\.replace\(\s*[^,()\s][^,()]*\)",
+        "packages/alpha-core/src/alpha_core/atomic.py",
+        "alpha-one-home-atomic-write",
+    ),
 )
 
 
@@ -118,6 +124,17 @@ def test_file_hash_marker_matches_a_whole_file_hash_only() -> None:
     assert not marker.search("hashlib.sha256(data).hexdigest()")
     assert not marker.search("hashlib.sha256(path.read_bytes() + salt)")
     assert not marker.search("raw = path.read_bytes()\nhashlib.sha256(raw)")
+
+
+def test_atomic_write_marker_matches_a_rename_only() -> None:
+    marker = re.compile(RULES[2].marker)
+    assert marker.search("os.replace(tmp, path)")
+    assert marker.search("os.rename(staging, output_dir)")
+    assert marker.search("temporary.replace(path)")
+    assert marker.search("tmp_path.replace(\n    folder / name\n)")
+    assert not marker.search('template.replace("{run_id}", run_id)')
+    assert not marker.search("staged.replace(path)")
+    assert not marker.search("text.replace(a, b)")
 
 
 @pytest.mark.parametrize("rule", RULES, ids=lambda rule: rule.rule_id)

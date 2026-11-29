@@ -178,4 +178,6 @@ isolated workers keep their own suites. Tests must never read the guarded
   oracle; CI's `static` job runs Semgrep over the whole repo on every pull request.
 - `gate.py lint-harness` fails when a deny rule is removed, a hook is unwired, the coverage `fail_under` drops,
   strict markers are off, quant-module `# noqa` / `# type: ignore` counts grow, or CI pytest uses `-x` or
-  `--maxfail`. [engineering § Checks and commits](engineering.md#checks-and-commits).
+  `--maxfail`. [engineering § Checks and commits](engineering.md#checks-and-commits). That last rule reads
+  `ci.yml` only. The test shard's `--maxfail=10` comes from `gate_components.py` and is the one approved
+  exception ([checks § How to change it](../checks.md#how-to-change-it)).

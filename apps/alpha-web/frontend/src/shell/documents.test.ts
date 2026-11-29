@@ -11,6 +11,7 @@ import {
 } from './documents'
 import { PROFILES } from './profiles'
 import type { DockId, WindowId } from './profiles'
+import { workflowPages } from './workflowModel'
 
 describe('document registry', () => {
   it('names every document once with a kind, a title and something to show', () => {
@@ -92,10 +93,21 @@ describe('dock registry', () => {
   })
 
   it('gives every dock the artboard tabs in order (Favorites is shown disabled)', () => {
-    expect(dockOf('Toolbox').tabs).toEqual(['Jobs', 'Backtests', 'Data pulls'])
+    expect(dockOf('Toolbox').tabs).toEqual(['Jobs', 'Backtests', 'Data jobs'])
     expect(dockOf('MarketWatch').tabs).toEqual(['Symbols', 'Details', 'Data'])
     expect(dockOf('Navigator').tabs).toEqual(['Common', 'Favorites'])
     expect(dockOf('DataManager').tabs).toEqual(['Pull', 'Snapshots', 'Quality', 'Storage'])
+  })
+
+  it('gives the data jobs screen one name in the Toolbox tab and the Operations pane', () => {
+    for (const profile of Object.keys(PROFILES) as (keyof typeof PROFILES)[]) {
+      const titles = workflowPages(profile)
+        .flatMap((page) => page.panes)
+        .filter((pane) => pane.name === 'DataPulls')
+        .map((pane) => pane.title)
+      expect(titles).toEqual(['Data jobs'])
+      expect(dockOf('Toolbox').tabs).toContain(titles[0])
+    }
   })
 
   it('resolves every dock a profile lists', () => {

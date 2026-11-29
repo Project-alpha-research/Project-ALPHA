@@ -386,7 +386,7 @@ Workstation v3 adds two CLI-owned planes without changing that composition rule:
 
 ```mermaid
 flowchart LR
-    UI["six-desk Workstation"] --> REST["typed bounded REST<br/>compatibility /api + /api/v3 aliases"]
+    UI["six-desk Workstation"] --> REST["typed bounded REST<br/>/api routes"]
     AGENT["Codex"] --> MCP["typed bounded MCP"]
     REST -. "subprocess/projection" .-> CLI["alpha_cli · sole composer"]
     MCP -. "subprocess/projection" .-> CLI

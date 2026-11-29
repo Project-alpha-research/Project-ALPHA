@@ -124,7 +124,7 @@ export const DOCKS: readonly DockDefinition[] = [
     id: 'Toolbox',
     side: 'bottom',
     title: 'Toolbox',
-    tabs: ['Jobs', 'Backtests', 'Data pulls'],
+    tabs: ['Jobs', 'Backtests', 'Data jobs'],
   },
 ]
 

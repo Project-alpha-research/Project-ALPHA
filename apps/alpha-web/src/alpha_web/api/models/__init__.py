@@ -195,10 +195,14 @@ from .runs import JobDetail as JobDetail
 from .runs import JobLaunchRequest as JobLaunchRequest
 from .runs import JobStatus as JobStatus
 from .runs import JobSummary as JobSummary
+from .runs import RunComparisonRequest as RunComparisonRequest
+from .runs import RunComparisonResponse as RunComparisonResponse
+from .runs import RunComparisonRow as RunComparisonRow
 from .runs import RunContextV1 as RunContextV1
 from .runs import RunDetail as RunDetail
 from .runs import RunList as RunList
 from .runs import RunListItem as RunListItem
+from .runs import RunMetric as RunMetric
 from .runs import StandaloneRunContextV1 as StandaloneRunContextV1
 from .scans_strategies import ParamDefinition as ParamDefinition
 from .scans_strategies import StrategyDefinition as StrategyDefinition

@@ -385,7 +385,7 @@ function SourceStatusCard() {
           <dd>{status.quarantined.length ? status.quarantined.map((receipt) => <button key={receipt} className="btn" type="button" onClick={() => audit(receipt)}>Audit {receipt}</button>) : <span className="muted">none</span>}</dd>
         </dl>
       ) : null}
-      {jobId ? <span className="muted">audit job {jobId} started — see the Toolbox Data pulls tab</span> : null}
+      {jobId ? <span className="muted">audit job {jobId} started — see the Toolbox Data jobs tab</span> : null}
     </section>
   )
 }
@@ -414,7 +414,7 @@ function SnapshotsTab({ profile }: { profile: Profile }) {
     setError(null)
     api
       .launch('data', args)
-      .then((job) => setNotice(`${label} started as job ${job.job_id} — see the Toolbox Data pulls tab`))
+      .then((job) => setNotice(`${label} started as job ${job.job_id} — see the Toolbox Data jobs tab`))
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
   }
   return (

@@ -177,7 +177,12 @@ def test_only_an_offline_uv_cache_miss_skips_the_semgrep_run() -> None:
     assert not semgrep_not_fetchable_offline(1, "Failed to fetch: dns error")
 
 
-def _findings(tree: Path, target: str, rule_id: str) -> set[int]:
+def _findings(tree: Path, rule_id: str) -> dict[str, set[int]]:
+    """The rule's finding lines per tree-relative file, from one scan of the whole tree.
+
+    The tree is scanned as a directory, as ``gate.py semgrep`` scans the repository: a file named
+    on the command line is an explicit target, and the rule's ``paths`` need not filter it.
+    """
     result = semgrep_runner.run_semgrep(
         [
             "--config",
@@ -187,7 +192,7 @@ def _findings(tree: Path, target: str, rule_id: str) -> set[int]:
             "--no-git-ignore",
             "--json",
             "--quiet",
-            target,
+            ".",
         ],
         cwd=tree,
         capture_output=True,
@@ -203,11 +208,12 @@ def _findings(tree: Path, target: str, rule_id: str) -> set[int]:
     assert result.returncode == 0, f"Semgrep failed with exit code {result.returncode}: {output}"
     payload = json.loads(result.stdout or "")
     assert not payload.get("errors"), f"Semgrep failed: {payload['errors']}"
-    return {
-        entry["start"]["line"]
-        for entry in payload["results"]
-        if entry["check_id"].endswith(rule_id)
-    }
+    found: dict[str, set[int]] = {}
+    for entry in payload["results"]:
+        if entry["check_id"].endswith(rule_id):
+            rel = (tree / entry["path"]).resolve().relative_to(tree.resolve()).as_posix()
+            found.setdefault(rel, set()).add(entry["start"]["line"])
+    return found
 
 
 @pytest.mark.skipif(shutil.which("uvx") is None, reason="uvx is not on PATH: semgrep cannot run")
@@ -223,5 +229,7 @@ def test_rule_fires_only_on_a_fresh_path(rule: OneHomeRule, tmp_path: Path) -> N
     for target in (FRESH_PATH, rule.home):
         (tmp_path / target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(FIXTURE, tmp_path / target)
-    assert _findings(tmp_path, FRESH_PATH, rule.rule_id) == expected
-    assert _findings(tmp_path, rule.home, rule.rule_id) == set()
+    found = _findings(tmp_path, rule.rule_id)
+    assert found.get(FRESH_PATH, set()) == expected
+    assert rule.home not in found, f"{rule.rule_id}: its home was flagged: {found[rule.home]}"
+    assert found == {FRESH_PATH: expected}

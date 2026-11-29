@@ -410,7 +410,7 @@ source_modules = [
     "alpha_cli._ml_replay", "alpha_cli._native_tearsheet", "alpha_cli._optim",
     "alpha_cli._portfolio", "alpha_cli._progress", "alpha_cli._propfirm",
     "alpha_cli._rdagent_checks", "alpha_cli._rdagent_clocks", "alpha_cli._rdagent_costs",
-    "alpha_cli._rdagent_identity", "alpha_cli._rdagent_judge", "alpha_cli._rdagent_ledger",
+    "alpha_cli._rdagent_freeze", "alpha_cli._rdagent_identity", "alpha_cli._rdagent_judge", "alpha_cli._rdagent_ledger",
     "alpha_cli._rdagent_membership", "alpha_cli._rdagent_stability", "alpha_cli._rdagent_stats",
     "alpha_cli._rdagent_twins", "alpha_cli._rdagent_universe", "alpha_cli._runner",
     "alpha_cli._schemas", "alpha_cli._screen_trials", "alpha_cli._seeds",

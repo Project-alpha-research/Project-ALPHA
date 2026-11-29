@@ -12,6 +12,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
+from alpha_cli import _rdagent_freeze as freezer
 from alpha_cli import _rdagent_judge as judge
 from alpha_cli import _rdagent_judge_replay as judge_replay
 from alpha_cli import _rdagent_universe as universes
@@ -359,8 +360,8 @@ def test_freeze_routes_only_panel_reads_to_universe_store(tmp_path: Path) -> Non
     }
     source = tmp_path / "synthetic-universe.json"
     source.write_text(json.dumps(spec))
-    with patch.object(judge, "configured_crypto_bulk_store", return_value=store) as reader:
-        receipt = judge.freeze(tmp_path / "wrong-global-store", tmp_path / "out", source)
+    with patch.object(freezer, "configured_crypto_bulk_store", return_value=store) as reader:
+        receipt = freezer.freeze(tmp_path / "wrong-global-store", tmp_path / "out", source)
     reader.assert_called_once_with(tmp_path / "control")
     assert receipt["missing_instrument_days"] == 3
     assert receipt["gap_policy"]["reentry_bars"] == 20
@@ -533,7 +534,7 @@ def test_frozen_universe_reloads_after_its_store_is_gone(tmp_path: Path) -> None
     store.rmdir()
     assert universes.frozen(panel_dir)["data_dir"] == str(store)
     with pytest.raises(DataError, match="data_dir"):
-        judge.freeze(tmp_path / "unused", tmp_path / "out", panel_dir / "universe.json")
+        freezer.freeze(tmp_path / "unused", tmp_path / "out", panel_dir / "universe.json")
 
 
 @pytest.mark.parametrize(("warnings", "accepted"), [(["cadence_gap"], True), (["other"], False)])
@@ -558,15 +559,15 @@ def test_freeze_accepts_a_month_whose_only_warning_is_its_gap(
         return {**verified, "quality": quality}, payload
 
     with (
-        patch.object(judge, "configured_crypto_bulk_store", lambda _: store),
+        patch.object(freezer, "configured_crypto_bulk_store", lambda _: store),
         patch.object(store, "read_verified_normalized", warned),
     ):
         if accepted:
-            receipt = judge.freeze(tmp_path / "control", tmp_path / "out")
+            receipt = freezer.freeze(tmp_path / "control", tmp_path / "out")
             assert receipt["missing_instrument_days"] == 1
         else:
             with pytest.raises(DataError, match="unqualified"):
-                judge.freeze(tmp_path / "control", tmp_path / "out")
+                freezer.freeze(tmp_path / "control", tmp_path / "out")
 
 
 def test_label_fallback_counts_only_names_that_were_ranked() -> None:

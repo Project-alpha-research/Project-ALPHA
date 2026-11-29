@@ -312,7 +312,7 @@ entry_points = [
   "cli: alpha report",
   "cli: alpha figures render",
   "api: GET /api/runs",
-  "api: POST /api/v3/runs/compare",
+  "api: POST /api/runs/compare",
   "panel: apps/alpha-web/frontend/src/panels/CompareRuns.tsx",
 ]
 proof_synthetic = [

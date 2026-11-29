@@ -162,9 +162,8 @@ def test_existing_worker_capability_error_is_not_reported_as_missing(
     assert "probe fault sentinel" in result.output
 
 
-@pytest.mark.parametrize("route", ["/api/ml/capabilities", "/api/v3/ml/capabilities"])
 def test_missing_worker_readiness_survives_web_projection(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, route: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from fastapi.testclient import TestClient
 
@@ -184,7 +183,7 @@ def test_missing_worker_readiness_survives_web_projection(
         return payload
 
     monkeypatch.setattr(_ml, "_run_json", run_cli)
-    response = TestClient(create_app()).get(route)
+    response = TestClient(create_app()).get("/api/ml/capabilities")
     assert response.status_code == 200, response.text
     assert response.json()["qlib_version"] is None
     assert len(response.json()["backends"]) == 5

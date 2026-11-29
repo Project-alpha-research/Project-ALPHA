@@ -27,6 +27,8 @@ from alpha_web.api.models import (
     PortfolioAnalyticsResponse,
     PropfirmPaths,
     RuleTestChecks,
+    RunComparisonRequest,
+    RunComparisonResponse,
     RunDetail,
     RunList,
     RunSeries,
@@ -54,6 +56,15 @@ def list_runs(
         limit=limit,
         offset=offset,
     )
+
+
+@router.post("/runs/compare", response_model=RunComparisonResponse)
+def compare_runs(request: RunComparisonRequest) -> dict[str, Any]:
+    """Compare 2–8 immutable runs using bounded, exactly cited manifest metrics."""
+    try:
+        return run_projection.compare_runs(request.run_ids, data_dir=data_dir())
+    except DataError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/runs/{run_id}", response_model=RunDetail)

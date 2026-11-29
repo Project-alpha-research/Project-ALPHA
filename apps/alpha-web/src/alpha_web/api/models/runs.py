@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
+
+from alpha_cli import run_projection
 
 from ._base import StrictModel
 from .rule_test import RuleTest
@@ -119,3 +121,35 @@ class JobSummary(StrictModel):
 
 class JobDetail(JobSummary):
     lines: list[str]
+
+
+type RunId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{16}$")]
+
+
+class RunComparisonRequest(StrictModel):
+    run_ids: list[RunId] = Field(min_length=2, max_length=run_projection.MAX_COMPARE_RUNS)
+
+
+class RunMetric(StrictModel):
+    name: str
+    value: float
+    unit: str
+    source_artifact: Literal["manifest.json"]
+    source_field: str
+
+
+class RunComparisonRow(StrictModel):
+    run_id: RunId
+    command: str | None
+    symbol: str | None
+    symbols: list[str] | None
+    snapshot_id: str | None
+    snapshot_hash: str | None
+    passed: bool | None
+    metrics: list[RunMetric] = Field(max_length=64)
+
+
+class RunComparisonResponse(StrictModel):
+    run_ids: list[RunId] = Field(min_length=2, max_length=run_projection.MAX_COMPARE_RUNS)
+    same_snapshot_hash: bool
+    rows: list[RunComparisonRow] = Field(min_length=2, max_length=run_projection.MAX_COMPARE_RUNS)

@@ -197,7 +197,7 @@ export const api = {
     return getImmutableJSON(`/api/runs/${id}/chart-bundle?${params.toString()}`)
   },
   compareRuns: (runIds: string[]): Promise<RunComparison> =>
-    postJSON('/api/v3/runs/compare', { run_ids: runIds }),
+    postJSON('/api/runs/compare', { run_ids: runIds }),
   ruleTestChecks: (id: string): Promise<RuleTestChecks> => getJSON(`/api/runs/${id}/checks`),
   figures: (id: string): Promise<FigureCatalogue> => getJSON(`/api/runs/${id}/figures`),
   figureMetadata: (

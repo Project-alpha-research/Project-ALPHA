@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from alpha_core import DataError
+from alpha_core.atomic import publish, write_text
 
 from .contracts import CryptoRawReceiptV1, canonical_bytes
 
@@ -123,9 +124,7 @@ class StagingLifecycle:
         if metadata.exists() and metadata.read_text(encoding="utf-8") != rendered:
             raise DataError("crypto staging identity collision")
         if not metadata.exists():
-            temporary = root / "staging.json.tmp"
-            temporary.write_text(rendered, encoding="utf-8")
-            os.replace(temporary, metadata)  # nosemgrep: alpha-one-home-atomic-write
+            write_text(metadata, rendered)
         if payload.exists() and not payload.is_file():
             raise DataError("crypto staging payload path is unsafe")
         payload.touch(exist_ok=True)
@@ -232,12 +231,12 @@ class StagingLifecycle:
             if sha256_file(destination) != actual_hash:
                 raise DataError("crypto external artifact identity collision")
         else:
-            temporary = destination.with_name(f".{destination.name}.{current.staging_id}.tmp")
-            try:
-                os.link(source, temporary)
-                os.replace(temporary, destination)  # nosemgrep: alpha-one-home-atomic-write
-            finally:
-                temporary.unlink(missing_ok=True)
+
+            def _link(tmp: Path) -> None:
+                tmp.unlink()
+                os.link(source, tmp)
+
+            publish(destination, _link)
         body = {
             "schema_version": 1,
             "artifact_kind": "raw",

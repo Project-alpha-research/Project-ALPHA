@@ -75,7 +75,7 @@ the vendored Kronos model, forecast value types, the quantile signal rule and th
   stand-in. Overlapping runs warn and are flagged in artifacts, never blocked.
   [ADR-0009](../../adr/0009-forecast-leakage-and-tier2-cost-policy.md).
 - Engine use is cache-first: `alpha_cli` precomputes signals at exactly the engine's rebalance indices and
-  `SignalReplay` replays them ([strategies § Replay and sandbox strategies](strategies.md#replay-and-sandbox-strategies)).
+  `SignalReplay` replays them ([strategies § Replay and sandbox strategies](strategies-rules-replay.md#replay-and-sandbox-strategies)).
   Guarded by `tests/bias_guards/test_kronos_cache_no_lookahead.py`.
 
 ## Source identity

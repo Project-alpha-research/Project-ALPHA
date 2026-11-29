@@ -81,9 +81,9 @@ What the Workstation backend reads, writes and relays. The other backend rules a
 
 ## ML runs read
 
-- `GET /api/ml-runs` (`_ml_runs.py`) reads the manifest and `folds.parquet` of the newest 50 stored runs whose command is `ml_replay`, up to 200 folds
-  each. It reads stored files only, starts nothing and computes no statistic; the split sentence is `alpha_cli.ml_split.split_sentence`.
-  Enforced by `tests/unit/test_web_ml_runs.py`.
+- `GET /api/ml-runs` (`_ml_runs.py`) reads the manifest and `folds.parquet` of the newest 50 `ml_replay` runs, up to 200 folds each,
+  counting unreadable ones in `skipped`. It only reads stored files, starts nothing, computes no statistic; the split sentence is
+  `alpha_cli.ml_split`'s. Enforced by `tests/unit/test_web_ml_runs.py`.
 
 ## Follow today read
 

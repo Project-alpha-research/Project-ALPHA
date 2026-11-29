@@ -5488,6 +5488,8 @@ export interface components {
         MlStoredRunList: {
             /** Items */
             items: components["schemas"]["MlStoredRun"][];
+            /** Skipped */
+            skipped: number;
             /** Total */
             total: number;
         };

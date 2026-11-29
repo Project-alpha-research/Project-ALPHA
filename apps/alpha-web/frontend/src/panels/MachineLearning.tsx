@@ -8,7 +8,7 @@ import type { EquitySeries, MlStoredRun, MlStoredRunList } from '../api/types'
 import { CopyCommand } from '../components/CopyCommand'
 import { MiniLine } from '../components/MiniLine'
 import { CHART } from '../util/chartTheme'
-import { EMPTY_STATE_TEXT, FIRST_RUN_COMMAND, READ_ONLY_NOTE, foldRows, readingWords, runTitle } from './mlRunsModel'
+import { EMPTY_STATE_TEXT, FIRST_RUN_COMMAND, READ_ONLY_NOTE, foldRows, readingWords, runTitle, skippedRunsNote } from './mlRunsModel'
 import { plainError } from './recentTestsModel'
 
 type Load = { state: 'loading' } | { state: 'ready'; value: MlStoredRunList } | { state: 'error'; text: string }
@@ -84,6 +84,8 @@ export function MachineLearning() {
   if (load.state === 'error') return <p className="ml-window market-error" role="alert">{load.text}</p>
   const runs = load.value.items
   const run = runs.find(item => item.run_id === selected) ?? runs[0]
+  const skipped = skippedRunsNote(load.value.skipped)
+  const skippedLine = skipped ? <p role="note" className="muted">{skipped}</p> : null
   return (
     <div className="ml-window" style={{ background: 'var(--panel)', color: 'var(--ink)', padding: 'var(--pad)' }}>
       <h2>Machine learning</h2>
@@ -91,6 +93,7 @@ export function MachineLearning() {
       {!run ? (
         <>
           <p role="status">{EMPTY_STATE_TEXT}</p>
+          {skippedLine}
           <CopyCommand command={FIRST_RUN_COMMAND} why="Makes the first machine learning run. Your AI runs it; this window only reads the result." />
         </>
       ) : (
@@ -98,6 +101,7 @@ export function MachineLearning() {
           <label>Run <select value={run.run_id} onChange={event => setSelected(event.target.value)}>
             {runs.map(item => <option key={item.run_id} value={item.run_id}>{item.run_id.slice(0, 8)} · {runTitle(item)}</option>)}
           </select></label>
+          {skippedLine}
           <MachineLearningView run={run} />
         </>
       )}

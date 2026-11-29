@@ -3,6 +3,8 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import '../src/index.css'
+import '../src/workstationDesks.css'
+import '../src/evidencePanels.css'
 import '../src/figureReport.css'
 import '../src/terminalShell.css'
 import { setLinked } from '../src/context/linked'

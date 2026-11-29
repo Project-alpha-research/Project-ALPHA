@@ -129,7 +129,7 @@ def test_daily_proposal_binds_query_profile_and_controller_watchdog_bytes(
     assert admission.measure_native_proposal(source, "INCONCLUSIVE", study) != original
     watchdog.write_text("artificial checksum bytes for daily_container_entry.py")
     assert admission.measure_native_proposal(source, "INCONCLUSIVE", study) == original
-    guard = Path(environment.__file__).with_name("_native_daily_rule_restore.py")
+    guard = Path(environment.__file__).with_name("_native_daily_rule_history.py")
     read_bytes = Path.read_bytes
 
     def changed_guard(path: Path) -> bytes:
@@ -171,7 +171,7 @@ def test_daily_code_identity_refuses_symlinked_approval_guards(
     _, worker = checksum_tree
     study = _study(tmp_path / "query")
     selected = (
-        Path(environment.__file__).with_name("_native_daily_rule_restore.py")
+        Path(environment.__file__).with_name("_native_daily_rule_history.py")
         if target == "controller"
         else worker / "daily_container_entry.py"
     )

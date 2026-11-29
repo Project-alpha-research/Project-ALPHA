@@ -66,7 +66,8 @@ What the Workstation backend reads, writes and relays. The other backend rules a
   same verified manifests and `equity_curve.parquet` as `/api/runs` and relays, never computes: trades from the stored diagnostics, out-of-sample Sharpe
   from `oos_metrics`, tries from `reading.counts`, the stored evidence word. The sparkline is the stored equity curve thinned to 60 points, both ends
   kept. For an older run with no stored word, the CLI's own `alpha_cli.spine.reading` function works the word out from the stored numbers;
-  it gives null when they are missing. At most 200 runs; an unreadable run is skipped. Enforced by `tests/unit/test_web_recent_runs.py`.
+  it gives null when they are missing. At most 200 runs; an unreadable run is left out of `items` and counted in `skipped`, and the table says
+  how many it does not show. Enforced by `tests/unit/test_web_recent_runs.py`.
 
 ## Market overview read
 
@@ -80,9 +81,9 @@ What the Workstation backend reads, writes and relays. The other backend rules a
 
 ## ML runs read
 
-- `GET /api/ml-runs` (`_ml_runs.py`) reads the manifest and `folds.parquet` of the newest 50 stored runs whose command is `ml_replay`, up to 200 folds
-  each. It reads stored files only, starts nothing and computes no statistic; the split sentence is `alpha_cli.ml_split.split_sentence`.
-  Enforced by `tests/unit/test_web_ml_runs.py`.
+- `GET /api/ml-runs` (`_ml_runs.py`) reads the manifest and `folds.parquet` of the newest 50 `ml_replay` runs, up to 200 folds each,
+  counting unreadable ones in `skipped`. It only reads stored files, starts nothing, computes no statistic; the split sentence is
+  `alpha_cli.ml_split`'s. Enforced by `tests/unit/test_web_ml_runs.py`.
 
 ## Follow today read
 

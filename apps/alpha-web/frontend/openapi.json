@@ -10798,6 +10798,10 @@
             "title": "Items",
             "type": "array"
           },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -10805,7 +10809,8 @@
         },
         "required": [
           "total",
-          "items"
+          "items",
+          "skipped"
         ],
         "title": "MlStoredRunList",
         "type": "object"
@@ -13433,6 +13438,10 @@
             "title": "Items",
             "type": "array"
           },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -13440,6 +13449,7 @@
         },
         "required": [
           "total",
+          "skipped",
           "items"
         ],
         "title": "RecentRunList",

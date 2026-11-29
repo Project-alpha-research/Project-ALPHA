@@ -109,7 +109,7 @@ def test_a_missing_sharpe_stays_null_with_a_reason(
 
 def test_no_ml_run_gives_an_empty_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     body = _client(tmp_path, monkeypatch).get("/api/ml-runs").json()
-    assert body == {"total": 0, "items": []}
+    assert body == {"total": 0, "items": [], "skipped": 0}
 
 
 def test_newest_first_and_unreadable_run_is_skipped(
@@ -118,8 +118,33 @@ def test_newest_first_and_unreadable_run_is_skipped(
     _ml_run(tmp_path, "d" * 16, mtime=1_000)
     _ml_run(tmp_path, "e" * 16, mtime=2_000)
     (tmp_path / "runs" / ("e" * 16) / "folds.parquet").write_bytes(b"not parquet")
-    items = _client(tmp_path, monkeypatch).get("/api/ml-runs").json()["items"]
+    body = _client(tmp_path, monkeypatch).get("/api/ml-runs").json()
+    items = body["items"]
     assert [item["run_id"] for item in items] == ["d" * 16]
+    assert body["skipped"] == 1
+
+
+def test_a_corrupt_manifest_is_counted_as_skipped_and_good_runs_still_list(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from alpha_web import _runs
+
+    _ml_run(tmp_path, "1" * 16, mtime=1_000)
+    _ml_run(tmp_path, "2" * 16, mtime=2_000)
+    _ml_run(tmp_path, "3" * 16, mtime=3_000)
+    real_query = _runs.query_runs
+
+    def listed_then_corrupted(**kwargs: Any) -> Any:
+        # The run is indexed as ml_replay, then its manifest is found corrupt when it is read.
+        listed = real_query(**kwargs)
+        (tmp_path / "runs" / ("2" * 16) / "manifest.json").write_text("{not json", encoding="utf-8")
+        return listed
+
+    monkeypatch.setattr(_runs, "query_runs", listed_then_corrupted)
+    body = _client(tmp_path, monkeypatch).get("/api/ml-runs").json()
+    assert body["total"] == 3
+    assert [item["run_id"] for item in body["items"]] == ["3" * 16, "1" * 16]
+    assert body["skipped"] == 1
 
 
 def test_ml_runs_are_found_behind_many_newer_runs(

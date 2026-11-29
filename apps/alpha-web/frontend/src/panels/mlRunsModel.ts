@@ -8,6 +8,14 @@ export const FIRST_RUN_COMMAND = 'alpha ml run research/examples/ml-gbm-etfs.tom
 
 export const READ_ONLY_NOTE = 'This window only reads stored runs. It starts no training.'
 
+/** How many stored runs could not be read and are left out; null when none was. */
+export function skippedRunsNote(skipped: number): string | null {
+  if (skipped <= 0) return null
+  return skipped === 1
+    ? '1 stored run could not be read and is not listed.'
+    : `${skipped} stored runs could not be read and are not listed.`
+}
+
 /** A stored fraction as a percentage with a sign; null reads "not recorded". */
 export function fraction(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return 'not recorded'

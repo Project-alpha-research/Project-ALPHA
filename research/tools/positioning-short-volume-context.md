@@ -27,7 +27,7 @@ alpha context show-derived --series cot_nc_net_pct_156w --key 13874A --asset SPY
 - `list` shows stored tables under `free_context`. Nothing stored: the owner runs `pull-cftc-cot` or `pull-finra-short-volume`.
 - A row appears only once public. COT describes Tuesday and is known from Friday 15:30 US Eastern (or the stamp, if later; later in holiday
   weeks). FINRA volume for a day is known from 12:00 UTC the next calendar day. Always pass `--as-of`.
-- `show-derived`: a [derived series](../../docs/reference/invariants/data-context.md#derived-series-and-the-one-join) on daily bars.
+- `show-derived`: a [derived series](../../docs/reference/invariants/data-derived.md#derived-series-and-the-one-join) on daily bars.
 
 **What it cannot tell you**
 

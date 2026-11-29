@@ -4,14 +4,14 @@ name: CI
 # docs/reference/checks.md (a unit test fails when a job is missing from that table).
 
 on:
-  push:
-    branches: [main]
   pull_request:
     # `ready_for_review` starts the full run when a draft is marked ready.
     types: [opened, synchronize, reopened, ready_for_review]
   # The merge queue: GitHub builds the commit that would land (the change on top of main and of the
-  # changes queued before it) and runs this workflow on it. Every job runs, as on a push to main, so
-  # the full suite passes BEFORE a change reaches main.
+  # changes queued before it) and runs this workflow on it. The full suite runs, so it passes BEFORE
+  # a change reaches main; the path jobs run only when their files changed, as on a pull request.
+  # A push to main does not run it again: the queue ran this commit, and nightly.yml runs the whole
+  # suite on main every night.
   merge_group:
 
 concurrency:
@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The comparison base: the pull request's base commit, or the previous main on a push.
-  ALPHA_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+  # The comparison base: the pull request's base commit, or main under the merge queue's commit.
+  ALPHA_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
 
 jobs:
   changes:
@@ -39,10 +39,8 @@ jobs:
           fetch-depth: 0
       - name: Select conditional jobs
         id: select
-        env:
-          ALL: ${{ github.event_name != 'pull_request' && '--all' || '' }}
-        # Standard library only; push to main, the merge queue and an unknown base select every path job.
-        run: python3 scripts/gate.py changes $ALL | tee -a "$GITHUB_OUTPUT"
+        # Standard library only; on every event an unknown base selects every path job.
+        run: python3 scripts/gate.py changes | tee -a "$GITHUB_OUTPUT"
 
   static:
     # Lock, lint, import contracts, the one mypy run, harness wiring, semgrep, OpenAPI, wheels.
@@ -65,7 +63,7 @@ jobs:
     # The pull-request check (owner decision 2026-11-22): the tests mapped from the changed files,
     # which always include the bias guards, the quick oracles and the acceptance tests. Lint, types
     # and import rules run once, in the static job (owner decision 2026-11-28). The full suite
-    # below runs on main after the merge. A pull request used to start nine jobs; about ten open
+    # below runs in the merge queue. A pull request used to start nine jobs; about ten open
     # at once filled the 20-job limit and each waited an hour.
     if: github.event_name == 'pull_request' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
@@ -81,18 +79,19 @@ jobs:
         run: uv run python scripts/gate.py check --tests-only
 
   tests:
-    name: tests (${{ matrix.shard }}/6)
-    # Every root test except `network` and `slow_oracle`, split by file into six shards.
-    # Runs on main after each merge, not on a pull request (see `quick`). A failure here means a
-    # merged change broke something the mapped tests did not cover: fix or revert it at once.
+    name: tests (${{ matrix.shard }}/10)
+    # Every root test except `network` and `slow_oracle`, split by file into ten shards.
+    # fail-fast: one failing shard cancels the others; `ci-ok` still fails (cancelled is not success).
+    # Runs in the merge queue, not on a pull request (see `quick`). A failure here means the
+    # change broke something the mapped tests did not cover: it leaves the queue and does not land.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # 40, not 25: with many runs active a shard that needs 23 minutes was cancelled and repeated.
     timeout-minutes: 40
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v6.0.3
         with:
@@ -105,7 +104,7 @@ jobs:
       - name: Shared test shard
         run: >-
           uv run --no-project --python 3.12 python scripts/gate.py component backend-tests
-          --shard ${{ matrix.shard }}/6
+          --shard ${{ matrix.shard }}/10
       - name: Name this shard's coverage data
         run: mv .coverage ".coverage.shard-${{ matrix.shard }}"
       - uses: actions/upload-artifact@v4
@@ -136,7 +135,7 @@ jobs:
         env:
           DIFF_BASE: ${{ github.event.pull_request.base.sha }}
         run: >-
-          uv run python scripts/gate.py coverage --shards 6 ${DIFF_BASE:+--base "$DIFF_BASE"}
+          uv run python scripts/gate.py coverage --shards 10 ${DIFF_BASE:+--base "$DIFF_BASE"}
           --summary "$GITHUB_STEP_SUMMARY"
       - name: Per-file test times (refresh scripts/gate_test_durations.json from this artifact)
         if: always()
@@ -167,11 +166,9 @@ jobs:
 
   frontend:
     # Lint, build, unit tests, API freshness, and the browser journeys at one viewport.
-    # On a pull request only when the web app changed; always on main.
+    # Only when the web app changed, on a pull request and in the merge queue.
     needs: changes
-    if: >-
-      github.event.pull_request.draft != true
-      && (github.event_name != 'pull_request' || needs.changes.outputs.web == 'true')
+    if: needs.changes.outputs.web == 'true' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -255,7 +252,7 @@ jobs:
           CONDITIONAL: >-
             {"quant": "quant", "qlib-worker": "qlib", "literature-worker": "literature", "afml-worker": "afml",
              "frontend": "web"}
-          # Jobs that do not run for this event: the full suite on a pull request, `quick` on main.
+          # Jobs that do not run for this event: the full suite on a pull request, `quick` in the queue.
           NOT_FOR_EVENT: ${{ github.event_name == 'pull_request' && '["tests","coverage"]' || '["quick"]' }}
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'

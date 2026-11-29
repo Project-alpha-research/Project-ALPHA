@@ -17,12 +17,13 @@ Pull requests merge on the one required check, `ci-ok`. Times are wall time on G
 standard runners, measured on pull request #134 (run 43482233439, 2026-11-13) unless marked otherwise.
 `tests/unit/test_checks_reference.py` fails when a CI job or a pytest marker is missing here.
 A DRAFT pull request runs only `changes` and `static`, and its `ci-ok` fails on purpose with a message. The full run starts when the pull
-request is marked ready (`gh pr ready <number>`). Nothing merges without a green `ci-ok`.
+request is marked ready (`gh pr ready <number>`).
 
-Tiers: **PR** runs on every pull request and every push to main. **main** runs on every push to
-main, after the merge, and not on a pull request (owner decision 2026-11-22: a pull request runs
-the light `quick` job; a failure on main is fixed or reverted at once). **PR (paths)** runs on a pull
-request only when its paths (or the workflow and gate files) change, and always on main.
+Tiers: **PR** runs on every pull request and in the merge queue. **main** runs in the merge queue,
+on the commit that will land, and not on a pull request (owner decision 2026-11-22: a pull request runs
+the light `quick` job). A push to main runs no CI: the queue already ran that commit, and the nightly
+`backend-tests-full` job runs the whole suite on main again. **PR, when their files changed**
+is PR, but only when the job's files, workflow or gate changed.
 **PR (quant)** runs when quant-tier source changes ([engineering § Quant tier](invariants/engineering.md#quant-tier)).
 **Nightly** and **Weekly** run on main on a schedule. **Local** cannot run on GitHub.
 
@@ -37,11 +38,11 @@ request only when its paths (or the workflow and gate files) change, and always 
 | `static`: context coupling (also last in `gate.py check`) | a deleted or renamed file still named by an unchanged context page | PR | not measured here |
 | `static`: mypy, one strict run over packages, apps, tests and harness scripts | type errors | PR | 45 s |
 | `static`: harness lint and doctor | a removed deny rule, unwired hook, lowered coverage floor or `-x` in CI | PR | 0.2 s |
-| `static`: semgrep over the whole repo, plus its rule contracts | wall clock, unseeded RNG, negative shifts, silent except, canonical JSON copies | PR | 13 s |
+| `static`: semgrep over the whole repo, plus its rule contracts | wall clock, unseeded RNG, negative shifts, silent except, one-home copies | PR | 13 s |
 | `static`: OpenAPI freshness and authority | a web route changed without regenerating `openapi.json`, or an unsafe operation | PR | 3 s |
 | `static`: wheel build and wheel smoke | a package that no longer builds or imports, or a web wheel without its SPA | PR | 5 s |
 | `quick` job: `gate.py check --tests-only` (mapped tests only; `static` runs lint, types) | a failure near the change; guards, quick oracles | PR | ~7 min |
-| `tests` job, six shards: all root tests but `network`, `slow_oracle` | any unit, integration, smoke or acceptance failure | main | 4.5-5.7 min each |
+| `tests` job, ten shards: all root tests but `network`, `slow_oracle` | any unit, integration, smoke or acceptance failure | main | ~3-4 min each |
 | `bias_guard` marker (inside `tests`) | look-ahead: output before the cutoff changes when later data is poisoned | PR | in `tests` |
 | `oracle` marker (inside `tests`) | wrong statistics: metamorphic and differential checks fail | PR | in `tests` |
 | `tests/acceptance` (inside `tests`, no marker) | the gauntlet, threshold and execution contracts break | PR | in `tests` |
@@ -53,12 +54,12 @@ request only when its paths (or the workflow and gate files) change, and always 
 | `coverage`: whole-suite line coverage | nothing (reported in the job summary, never gated) | PR | in `coverage` |
 | `quant` job: `slow_oracle` marker | a statistic that no longer recovers known truth | PR (quant) | not measured here |
 | mutation gate (local `backend` run; weekly sweep) | weak tests (kill rate < 0.90), or a module not measured | Weekly | ~21 min per module |
-| `frontend` job: lint, build with types, unit tests with coverage | TypeScript, lint and component failures | PR (paths) | 22 s (job 9.6 min) |
+| `frontend` job: lint, build with types, unit tests with coverage | TypeScript, lint, component failures | PR, when their files changed | 22 s (job 9.6 min) |
 | `frontend`: API client freshness | `src/api/generated.ts` out of date with `openapi.json` | PR | in `frontend` |
 | `frontend`: browser journeys at the reference viewport (plus reference-only ones) | broken Workstation screens and flows, real backend | PR | 8.6 min |
-| `qlib-worker` job | the isolated Qlib worker's lint, types or tests | PR (paths) | 5.7 min |
-| `literature-worker` job | the literature worker's lint, types or tests | PR (paths) | 0.5 min |
-| `afml-worker` job | AFML worker lint, types, parity, look-ahead; root checks over it (`AFML_ROOT_TESTS`) | PR (paths) | ~3 min |
+| `qlib-worker` job | the isolated Qlib worker's lint, types or tests | PR, when their files changed | 5.7 min |
+| `literature-worker` job | the literature worker's lint, types or tests | PR, when their files changed | 0.5 min |
+| `afml-worker` job | AFML worker lint, types, parity, look-ahead; root checks over it (`AFML_ROOT_TESTS`) | PR, when their files changed | ~3 min |
 | `ci-ok` job | any job failing or cancelled; a skip counts only when `changes` said so | PR | 4 s |
 | `harness-nightly` job: semgrep, determinism double-run, raise-site coverage | results that change with hash seed or time zone | Nightly | 13.4 min |
 | `backend-tests-full` job: all root tests but `network`, `slow_oracle`, unsharded | any test a merge broke (main's full check) | Nightly | ~70 min |

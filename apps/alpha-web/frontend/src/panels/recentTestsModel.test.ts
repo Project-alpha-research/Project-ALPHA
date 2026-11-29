@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  filterChoices, filterRuns, formatDay, formatSharpe, nextSort, NO_FILTER, plainError, readingCell, OLDER_RUN_LINK, sortRuns, sparkPath, type RecentRun,
+  filterChoices, filterRuns, formatDay, formatSharpe, nextSort, NO_FILTER, plainError, readingCell, OLDER_RUN_LINK, skippedNote, sortRuns, sparkPath, type RecentRun,
 } from './recentTestsModel'
 
 function run(id: string, extra: Partial<RecentRun> = {}): RecentRun {
@@ -51,5 +51,15 @@ describe('reading cell', () => {
     expect(readingCell(run('a'))).toEqual({ words: 'some evidence', link: null })
     expect(readingCell(run('b', { evidence: null }))).toEqual({ words: null, link: OLDER_RUN_LINK })
     expect(OLDER_RUN_LINK).toBe('older run: open the report')
+  })
+})
+
+describe('skipped note', () => {
+  it('says nothing when every stored test was read', () => {
+    expect(skippedNote(0)).toBeNull()
+  })
+  it('names how many stored tests were left out', () => {
+    expect(skippedNote(2)).toBe('2 stored tests could not be read and are not listed.')
+    expect(skippedNote(1)).toBe('1 stored test could not be read and is not listed.')
   })
 })

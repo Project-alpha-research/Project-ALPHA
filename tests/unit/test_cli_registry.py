@@ -13,7 +13,7 @@ import pytest
 import alpha_cli.main as entry
 
 # Modules the product starts with `python -m`.
-MODULE_TARGETS = ("alpha_cli.main", "alpha_cli.native_supervisor", "alpha_cli.assistant_worker")
+MODULE_TARGETS = ("alpha_cli.main", "alpha_cli.assistant_worker")
 
 
 @pytest.mark.parametrize(

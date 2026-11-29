@@ -13,6 +13,7 @@ import numpy as np
 import polars as pl
 import pytest
 
+from alpha_cli import _rdagent_freeze as freezer
 from alpha_cli import _rdagent_identity as identity
 from alpha_cli import _rdagent_judge as judge
 from alpha_cli import _rdagent_judge_replay as judge_replay
@@ -69,8 +70,8 @@ def freeze_panel(
         spec["identity_breaks"] = breaks
     universe = root / "universe.json"
     universe.write_text(json.dumps(spec))
-    with patch.object(judge, "configured_crypto_bulk_store", return_value=Store()):
-        receipt = judge.freeze(root / "control", root / "panel", universe)
+    with patch.object(freezer, "configured_crypto_bulk_store", return_value=Store()):
+        receipt = freezer.freeze(root / "control", root / "panel", universe)
     return receipt, pl.read_parquet(root / "panel/panel.parquet")
 
 

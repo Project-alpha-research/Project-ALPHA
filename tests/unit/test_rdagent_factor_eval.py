@@ -17,6 +17,7 @@ from typer.testing import CliRunner
 
 from alpha_cli import _factor_eval_screen as factor_screen
 from alpha_cli import _factor_eval_series
+from alpha_cli import _rdagent_freeze as freezer
 from alpha_cli import _rdagent_judge as judge
 from alpha_cli import _rdagent_judge_replay as judge_replay
 from alpha_cli import rdagent_factor_eval as ev
@@ -578,7 +579,7 @@ def _publish(
 
 
 def _freeze(tmp_path: Path, store: CryptoBulkStore) -> dict[str, Any]:
-    with patch.object(judge, "configured_crypto_bulk_store", lambda _: store):
+    with patch.object(freezer, "configured_crypto_bulk_store", lambda _: store):
         return ev.freeze(tmp_path / "control", tmp_path / "out")
 
 

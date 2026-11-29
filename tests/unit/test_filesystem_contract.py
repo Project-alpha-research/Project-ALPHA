@@ -624,6 +624,30 @@ def test_identity_files_send_the_reader_to_the_root_context(rel: str) -> None:
     assert CONTEXT in targets, f"{rel} must link to the root {CONTEXT} (the routing table)"
 
 
+def test_each_never_break_rule_names_its_test() -> None:
+    """Each "Never break these" bullet names a test; test_context_names_exist checks it exists."""
+    section = _text(IDENTITY).split("## Never break these", 1)[1].split("\n## ", 1)[0]
+    bullets = [b for b in section.split("\n- ")[1:] if b.strip()]
+    assert len(bullets) >= 11, f"{IDENTITY}: expected the never-break bullets, found {len(bullets)}"
+    missing = [
+        b.splitlines()[0] for b in bullets if not re.search(r"\(tests?: `tests/[^`]+\.py`", b)
+    ]
+    assert not missing, f"{IDENTITY}: name the test that fails when the rule breaks:\n" + "\n".join(
+        missing
+    )
+
+
+IDENTITY_MAX_BYTES = 4_232  # shrink-only: lower it when CLAUDE.md shrinks; the aim is 3,200
+
+
+def test_identity_file_does_not_grow() -> None:
+    size = len(_text(IDENTITY).encode("utf-8"))
+    assert size <= IDENTITY_MAX_BYTES, (
+        f"{IDENTITY} is {size:,} bytes, over {IDENTITY_MAX_BYTES:,}. Cut text that CONTEXT.md, the "
+        "session hook or the owning page already says; never cut a rule."
+    )
+
+
 def test_research_integrity_rules_stay_stated_in_their_home() -> None:
     """The rules CLAUDE.md summarises must not silently disappear from their one home."""
     home = "docs/reference/invariants/research-integrity.md"

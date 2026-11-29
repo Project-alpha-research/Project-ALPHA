@@ -42,6 +42,19 @@ RULES = (
         "packages/alpha-core/src/alpha_core/fingerprint.py",
         "alpha-one-home-canonical-json",
     ),
+    OneHomeRule(
+        "alpha-one-home-file-hash",
+        rf"""hashlib\.file_digest\(|hashlib\.sha256\({_ARGS}\.read_bytes\(\s*\)\s*,?\s*\)"""
+        rf"""|iter\(\s*lambda\s*:{_ARGS}\.read\({_ARGS}\)\s*,\s*b(?:""|'')\s*\)""",
+        "packages/alpha-core/src/alpha_core/fingerprint.py",
+        "alpha-one-home-file-hash",
+    ),
+    OneHomeRule(
+        "alpha-one-home-atomic-write",
+        r"\bos\.(?:replace|rename)\(|\b(?i:tmp|temp|temporary)\w*\.replace\(\s*[^,()\s][^,()]*\)",
+        "packages/alpha-core/src/alpha_core/atomic.py",
+        "alpha-one-home-atomic-write",
+    ),
 )
 
 
@@ -100,6 +113,28 @@ def test_canonical_json_marker_matches_a_copy_only() -> None:
     assert marker.search('json.dumps(\n    x,\n    separators=(",", ":"),\n    sort_keys=True,\n)')
     assert not marker.search("json.dumps(x, sort_keys=True, indent=2)")
     assert not marker.search('json.dumps(x, separators=(",", ":"))\nsorted(y, sort_keys=True)')
+
+
+def test_file_hash_marker_matches_a_whole_file_hash_only() -> None:
+    marker = re.compile(RULES[1].marker)
+    assert marker.search("hashlib.sha256(path.read_bytes()).hexdigest()")
+    assert marker.search('hashlib.sha256(\n    (WORKER / ("a" if x else "b")).read_bytes()\n)')
+    assert marker.search('hashlib.file_digest(stream, "sha256")')
+    assert marker.search('iter(lambda: handle.read(1024 * 1024), b"")')
+    assert not marker.search("hashlib.sha256(data).hexdigest()")
+    assert not marker.search("hashlib.sha256(path.read_bytes() + salt)")
+    assert not marker.search("raw = path.read_bytes()\nhashlib.sha256(raw)")
+
+
+def test_atomic_write_marker_matches_a_rename_only() -> None:
+    marker = re.compile(RULES[2].marker)
+    assert marker.search("os.replace(tmp, path)")
+    assert marker.search("os.rename(staging, output_dir)")
+    assert marker.search("temporary.replace(path)")
+    assert marker.search("tmp_path.replace(\n    folder / name\n)")
+    assert not marker.search('template.replace("{run_id}", run_id)')
+    assert not marker.search("staged.replace(path)")
+    assert not marker.search("text.replace(a, b)")
 
 
 @pytest.mark.parametrize("rule", RULES, ids=lambda rule: rule.rule_id)

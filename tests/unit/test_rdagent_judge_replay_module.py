@@ -91,7 +91,6 @@ def test_judge_keeps_shared_names() -> None:
         "matrix",
         "SPREAD_REASON",
         "EXPLORATION",
-        "freeze",
         "lineage",
         "screen",
         "screen_at_clock",

@@ -32,6 +32,7 @@ from alpha_cli._rdagent_clocks import (
     trial_clocks,
 )
 from alpha_cli._rdagent_costs import costs_text, judge_costs, other_cost_note, other_cost_rows
+from alpha_cli._rdagent_freeze import freeze as freeze
 from alpha_cli._rdagent_judge import (
     ANNUAL_DAYS as ANNUAL_DAYS,
 )
@@ -89,9 +90,6 @@ from alpha_cli._rdagent_judge import (
 )
 from alpha_cli._rdagent_judge import (
     exclusive as exclusive,
-)
-from alpha_cli._rdagent_judge import (
-    freeze as freeze,
 )
 from alpha_cli._rdagent_judge import (
     matrix as matrix,
@@ -212,6 +210,7 @@ def _inputs(
     fingerprint = sha(
         Path(__file__).read_bytes()
         + Path(__file__).with_name("_rdagent_judge.py").read_bytes()
+        + Path(__file__).with_name("_rdagent_freeze.py").read_bytes()
         + Path(__file__).with_name("_rdagent_judge_replay.py").read_bytes()
         + Path(__file__).with_name("_rdagent_membership.py").read_bytes()
         + Path(__file__).with_name("_rdagent_identity.py").read_bytes()

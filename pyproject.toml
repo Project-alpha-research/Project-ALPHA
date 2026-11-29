@@ -101,9 +101,8 @@ select = [
 "packages/alpha-data/src/alpha_data/snapshot.py" = ["RUF100"]
 "packages/alpha-data/src/alpha_data/adapters/tiingo_adapter.py" = ["RUF100"]
 # Recorded blind catches in files that may not carry a noqa comment: gate.py counts every noqa in
-# alpha-validation/src, and native_supervisor.py bytes are bound into the daily-rule approval digest.
+# alpha-validation/src.
 "packages/alpha-validation/src/alpha_validation/regimes.py" = ["BLE001"]
-"apps/alpha-cli/src/alpha_cli/native_supervisor.py" = ["BLE001", "S101"]
 ".claude/statusline.py" = ["BLE001"]
 # Recorded asserts (S101) in files that may not carry a noqa comment: hash-bound research code,
 # a protected harness file, and CLI bytes bound into approval digests. This list may only shrink.
@@ -329,19 +328,18 @@ source_modules = [
     "alpha_cli.job_capacity",
 ]
 forbidden_modules = [
-    "alpha_cli.native_supervisor",
-    "alpha_cli._native_fixture_store", "alpha_cli._native_daily_rule_artifacts",
+    "alpha_cli._native_daily_rule_artifacts",
     "alpha_cli._native_daily_rule_container", "alpha_cli._native_daily_rule_projection",
-    "alpha_cli._native_daily_rule_restore", "alpha_cli._native_daily_rule_history",
+    "alpha_cli._native_daily_rule_history",
     "alpha_cli._native_loop_admission", "alpha_cli._native_rule_artifacts",
     "alpha_cli._native_rule_projection",
     "alpha_cli._native_rule_environment", "alpha_cli._native_rule_authority",
-    "alpha_cli._native_stock_launch", "alpha_cli.native_stock_fixture",
     "alpha_cli._native_rule_protocol", "alpha_cli._native_daily_rule_protocol",
     "alpha_cli._native_daily_rule_study", "alpha_cli._native_rule_study",
     "alpha_cli._native_rule_economics", "alpha_cli._native_daily_rule_identity",
     "alpha_cli.owner_auth", "alpha_cli.research_cmds",
-    "alpha_cli._research_cmd_parts", "alpha_cli.research_intake", "alpha_cli.research_execution",
+    "alpha_cli._research_cmd_parts", "alpha_cli.research_stage_completion",
+    "alpha_cli.research_intake", "alpha_cli.research_execution",
     "alpha_cli.research_execution_digest", "alpha_cli.research_diagnostic_cmds",
     "alpha_cli.research_dossier", "alpha_cli.research_suggestions",
     "alpha_cli.research_study_status", "alpha_cli.research_workflow_contract",
@@ -421,7 +419,7 @@ source_modules = [
     "alpha_cli._ml_replay", "alpha_cli._native_tearsheet", "alpha_cli._optim",
     "alpha_cli._portfolio", "alpha_cli._progress", "alpha_cli._propfirm",
     "alpha_cli._rdagent_checks", "alpha_cli._rdagent_clocks", "alpha_cli._rdagent_costs",
-    "alpha_cli._rdagent_identity", "alpha_cli._rdagent_judge", "alpha_cli._rdagent_ledger",
+    "alpha_cli._rdagent_freeze", "alpha_cli._rdagent_identity", "alpha_cli._rdagent_judge", "alpha_cli._rdagent_ledger",
     "alpha_cli._rdagent_membership", "alpha_cli._rdagent_stability", "alpha_cli._rdagent_stats",
     "alpha_cli._rdagent_twins", "alpha_cli._rdagent_universe", "alpha_cli._runner",
     "alpha_cli._schemas", "alpha_cli._screen_trials", "alpha_cli._seeds",

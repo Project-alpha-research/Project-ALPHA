@@ -95,3 +95,21 @@ def test_a_run_without_numbers_has_no_word_so_the_table_links_to_the_report(
     )
     item = _client(tmp_path, monkeypatch).get("/api/recent-runs").json()["items"][0]
     assert item["evidence"] is None
+
+
+def test_an_unreadable_run_is_counted_as_skipped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    good, bad = tmp_path / "good", tmp_path / "bad"
+    for home in (good, bad):
+        _run(home, "1" * 16, sharpe=0.3, word="some evidence", mtime=1_000, bars=5)
+        _run(home, "2" * 16, sharpe=0.1, word="some evidence", mtime=2_000, bars=5)
+    # The index still lists the run, but its stored equity curve cannot be read as numbers.
+    pl.DataFrame(
+        {"ts": [datetime(2020, 1, 1, tzinfo=UTC)], "equity": ["not a number"]}
+    ).write_parquet(bad / "runs" / ("2" * 16) / "equity_curve.parquet")
+    body = _client(good, monkeypatch).get("/api/recent-runs").json()
+    assert body["skipped"] == 0 and len(body["items"]) == 2
+    body = _client(bad, monkeypatch).get("/api/recent-runs").json()
+    assert body["total"] == 2 and body["skipped"] == 1
+    assert [item["run_id"] for item in body["items"]] == ["1" * 16]

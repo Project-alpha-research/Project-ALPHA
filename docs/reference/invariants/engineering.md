@@ -130,13 +130,13 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## One home per helper
 
-- A shared helper has one module. Canonical JSON (sorted keys, compact separators) lives in
-  `packages/alpha-core/src/alpha_core/fingerprint.py`. A new copy in `packages`, `apps` or
-  `scripts` fails semgrep rule `alpha-one-home-canonical-json`.
-- The files that held a copy when a rule was added are recorded lines in `.semgrep/alpha.yml`,
-  between the rule's `one-home exclusions` markers. The list may only shrink.
-- To remove a copy, delete the copy and its exclusion line in one pull request. A listed file that
-  holds no copy fails. Enforced by `tests/unit/test_semgrep_one_home.py`.
+- One module per shared helper; a new copy in `packages`, `apps` or `scripts` fails its rule.
+  `alpha_core.fingerprint`: canonical JSON (`alpha-one-home-canonical-json`), file hashing
+  (`alpha-one-home-file-hash`). `alpha_core.atomic`: temp file and rename
+  (`alpha-one-home-atomic-write`: `os.replace`, `os.rename`, `tmp.replace(dest)`).
+- Files with a copy when a rule was added are listed between its `one-home exclusions` markers
+  in `.semgrep/alpha.yml`; the list only shrinks. Delete a copy with its line; a
+  listed file with no copy fails (`tests/unit/test_semgrep_one_home.py`).
 
 ## Code size
 
@@ -169,12 +169,13 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 - Loop: edit, then `uv run python scripts/gate.py check` (ruff, import contracts, mypy,
   the tests mapped from changed files, then context coupling), then commit, push, open a draft pull request.
-- CI on the pull request is the merge gate; the orchestrating session merges on green
+- CI on the pull request is the merge gate. The full suite runs in the merge queue and nightly,
+  not again on a push to main. The orchestrating session merges on green
   (merge commits only; owner's delegation, 2026-11-14). A commit needs only a
   `type(scope): summary` message. Model review is advisory.
   [ADR-0039](../../adr/0039-ci-is-the-merge-gate.md)
 - One CI job locally: `uv run python scripts/gate.py component NAME` (`backend` is the whole
-  backend; CI runs it as `backend-static`, `backend-tests --shard I/6` and `backend-quant`;
+  backend; CI runs it as `backend-static`, `backend-tests --shard I/10` and `backend-quant`;
   also `frontend`, `frontend-full`, `literature`, `qlib`, `afml`). Every check: [checks](../checks.md).
 - Step by step, with focused checks and owned test processes: [development loop](../../operations/development-loop.md).
 - CI passing changes no application authority: owner actions, approvals and promotion are unchanged by it.

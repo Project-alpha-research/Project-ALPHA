@@ -15,7 +15,6 @@ import pytest
 import tests.unit.test_research_control_store as fixtures
 from alpha_cli.control_store import ControlStore, _d1_native_budget
 from alpha_core import DataError
-from tests.unit.test_native_rule_authority import _in_deep_research
 from tests.unit.test_research_control_store import (
     PROJECT_ID,
     START,
@@ -318,25 +317,6 @@ def test_native_reservation_rejects_an_approved_fractional_exposure_budget(
     _native_d1_job(store, contract_id, job_id=JOB, reserve=False)
     before = _snapshot(case)
     with pytest.raises(DataError, match="integer exposure budgets"):
-        _reserve(case)
-    assert _snapshot(case) == before
-    assert _reservation_count(store) == 0
-
-
-def test_fixed_rule_study_reservation_admits_only_its_first_trial(tmp_path: Path) -> None:
-    contract_id = _in_deep_research(tmp_path)
-    store = ControlStore(tmp_path)
-    case = ApprovedCase(store, contract_id, {})
-    _native_d1_job(
-        store,
-        contract_id,
-        job_id=JOB,
-        attempt_number=2,
-        reserve=False,
-        started_at=START + timedelta(minutes=12),
-    )
-    before = _snapshot(case)
-    with pytest.raises(DataError, match="fixed rule study permits exactly one trial"):
         _reserve(case)
     assert _snapshot(case) == before
     assert _reservation_count(store) == 0

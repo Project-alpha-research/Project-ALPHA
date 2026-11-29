@@ -321,9 +321,6 @@ source_modules = [
 ]
 forbidden_modules = [
     "alpha_cli._native_rule_environment",
-    "alpha_cli._native_rule_protocol", "alpha_cli._native_daily_rule_protocol",
-    "alpha_cli._native_daily_rule_study", "alpha_cli._native_rule_study",
-    "alpha_cli._native_rule_economics", "alpha_cli._native_daily_rule_identity",
     "alpha_cli.owner_auth", "alpha_cli.research_cmds",
     "alpha_cli._research_cmd_parts", "alpha_cli.research_stage_completion",
     "alpha_cli.research_intake", "alpha_cli.research_execution",

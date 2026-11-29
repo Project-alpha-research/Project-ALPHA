@@ -13,7 +13,6 @@ from alpha_cli import _native_rule_environment, research_cmds
 from alpha_cli.control_store import ControlStore
 from alpha_cli.main import app
 from alpha_core import DataError
-from tests.unit.test_native_daily_rule_admission import _contract
 from tests.unit.test_research_control_store import PROJECT_ID
 
 REMOVED_NATIVE_MODULES = (
@@ -25,13 +24,13 @@ REMOVED_NATIVE_MODULES = (
     "alpha_cli._native_daily_rule_container",
     "alpha_cli._native_daily_rule_history",
     "alpha_cli._native_rule_authority",
+    "alpha_cli._native_rule_protocol",
+    "alpha_cli._native_daily_rule_protocol",
+    "alpha_cli._native_rule_study",
+    "alpha_cli._native_daily_rule_study",
+    "alpha_cli._native_rule_economics",
+    "alpha_cli._native_daily_rule_identity",
 )
-
-
-def test_daily_d0_pilot_is_refused(tmp_path: Path) -> None:
-    payload = _contract(tmp_path)
-    with pytest.raises(DataError, match="daily rule lane is retired"):
-        research_cmds._validate_registered_d0_contract(payload)
 
 
 @pytest.mark.parametrize("crowding", [False, True])
@@ -94,3 +93,15 @@ def test_daily_binding_and_native_readers_are_gone() -> None:
     for name in ("DAILY_GUARD_FILES", "rule_implementation_fingerprints"):
         assert not hasattr(_native_rule_environment, name), name
     assert callable(_native_rule_environment.measure_rule_environment)
+
+
+@pytest.mark.parametrize(
+    "schema", ["FrozenRulePositionsPlanV1", "FrozenRuleCostedPlanV1", "FrozenDailyRulePlanV1"]
+)
+def test_rule_plan_schemas_have_no_branch_of_their_own(schema: str) -> None:
+    from alpha_cli.control_store import _daily_control_limit
+    from alpha_cli.research_analysis_plan import validate_analysis_plan
+
+    with pytest.raises(DataError, match="requires schema ResearchAnalysisPlanV1"):
+        validate_analysis_plan({"schema": schema}, max_grid_cells=1)
+    assert _daily_control_limit({"analysis_plan": {"schema": schema}}) == 65_536

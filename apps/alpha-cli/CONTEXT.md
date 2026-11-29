@@ -19,7 +19,7 @@ It must never grant authority the owner did not give, and never route live capit
 | [command line research](../../docs/reference/invariants/cli-research.md) | — | research cases, D0/D1/D2 runs (being removed) |
 | [command line control store](../../docs/reference/invariants/cli-control-store.md) | — | the SQLite control store, migrations, owner receipts, jobs |
 | [command line runs](../../docs/reference/invariants/cli-runs.md) | — | backtest, validate, rule tests, tools, suites, nightly run |
-| [command line native](../../docs/reference/invariants/cli-native.md) | — | native fixtures and rule jobs, RD-Agent loops, `native_*` |
+| [command line native](../../docs/reference/invariants/cli-native.md) | — | starting RD-Agent loops, the model replay bench |
 | [what this part is for](../../docs/reference/project/components/command-line.md) | — | why it exists; before you keep, shelve or remove it |
 | [invariants router](../../docs/reference/invariants/README.md) | Command line | other areas: setups, data, ml, paper, assistant, follow |
 | [toolbox](../../docs/reference/project/components/toolbox.md) | — | `alpha tool`: adding a test; the honesty rules |

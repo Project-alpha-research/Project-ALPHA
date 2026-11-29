@@ -837,14 +837,7 @@ def research_case_revision(summary: Mapping[str, object]) -> str:
 
 
 def _daily_control_limit(payload: Mapping[str, object]) -> int:
-    """Expand storage only for a fully validated registered daily study; all others stay 64 KiB."""
-    from alpha_cli._native_daily_rule_identity import contract_is_daily
-
-    if contract_is_daily(payload):
-        from alpha_cli._native_daily_rule_protocol import validate_daily_contract
-
-        validate_daily_contract(payload)
-        return 16 * 1024 * 1024
+    """Every research contract payload is held to 64 KiB."""
     return 65_536
 
 
@@ -1924,19 +1917,6 @@ def _confirmation_classification(evidence: Mapping[str, object]) -> str:
 
 
 def _research_d2_topology(payload: Mapping[str, object]) -> tuple[dict[str, object], str]:
-    from alpha_cli._native_daily_rule_identity import contract_is_daily
-
-    if contract_is_daily(payload):
-        from alpha_cli._native_daily_rule_protocol import daily_topology, study_from_contract
-
-        daily_protocol = payload.get("protocol")
-        assert isinstance(daily_protocol, Mapping)
-        expected = daily_topology(study_from_contract(payload))
-        if daily_protocol.get("evidence_topology") != expected:
-            raise DataError("daily discovery topology cannot allocate protected samples")
-        daily_d2 = expected["D2"]
-        assert isinstance(daily_d2, dict)
-        return daily_d2, str(daily_d2["boundary_hash"])
     protocol = payload.get("protocol")
     if not isinstance(protocol, dict):
         raise DataError("research contract approval requires a protocol object")
@@ -2477,12 +2457,7 @@ class ControlStore:
         }:
             raise DataError("research contract requires an exact boundary_authority declaration")
         boundary_kind = boundary_authority.get("kind")
-        from alpha_cli._native_daily_rule_identity import contract_is_daily
-
-        daily = contract_is_daily(payload)
-        if boundary_kind not in {"synthetic_acceptance_fixture", "empirical_dataset"} and not (
-            daily and boundary_kind == "exploratory_reconstructed_discovery_history"
-        ):
+        if boundary_kind not in {"synthetic_acceptance_fixture", "empirical_dataset"}:
             raise DataError("research contract has an unsupported boundary authority kind")
         real_market_evidence = boundary_authority.get("real_market_evidence")
         empirical_confirmation = boundary_authority.get("empirical_confirmation_authorized")
@@ -2493,13 +2468,6 @@ class ControlStore:
         expected_authority = (
             (False, False) if boundary_kind == "synthetic_acceptance_fixture" else (True, True)
         )
-        if daily:
-            from alpha_cli._native_daily_rule_protocol import study_from_contract
-
-            expected_authority = (
-                study_from_contract(payload).data_origin == "captured_provider_history",
-                False,
-            )
         if (real_market_evidence, empirical_confirmation) != expected_authority:
             raise DataError("research contract boundary authority flags conflict with its kind")
         if row["scope"] == "confirmation" and not empirical_confirmation:
@@ -2509,7 +2477,7 @@ class ControlStore:
         if d2.get("state") != "sealed" or not isinstance(d3, dict) or d3.get("state") != "sealed":
             raise DataError("research contract approval requires sealed D2 and D3 topology")
         d3_share = d3.get("share")
-        if not daily and (
+        if (
             isinstance(d3_share, bool)
             or not isinstance(d3_share, int | float)
             or not math.isfinite(float(d3_share))
@@ -2598,18 +2566,6 @@ class ControlStore:
         data_hash = hashes.get("data")
         if data_hash is not None:
             _research_fingerprint(data_hash, "research contract data hash")
-        from alpha_cli._native_rule_protocol import is_rule_contract, validate_rule_contract
-
-        if is_rule_contract(payload):
-            validate_rule_contract(payload)
-            if row["scope"] != "exploration":
-                raise DataError("fixed rule protocol cannot authorize confirmation")
-        elif isinstance(analysis_plan, Mapping) and analysis_plan.get("schema") in {
-            "FrozenRulePositionsPlanV1",
-            "FrozenRuleCostedPlanV1",
-            "FrozenDailyRulePlanV1",
-        }:
-            raise DataError("fixed rule plan requires its registered operator")
         parent_id = row["parent_contract_id"]
         if row["scope"] == "exploration" and isinstance(parent_id, str):
             prior_decision = connection.execute(
@@ -3027,26 +2983,6 @@ class ControlStore:
             "deep_research": "research_deep",
             "sealed_confirmation": "research_confirm",
         }.get(phase)
-        from alpha_cli._native_rule_protocol import is_rule_contract, validate_rule_contract
-
-        if is_rule_contract(contract_payload):
-            validate_rule_contract(contract_payload)
-            expected_command = {
-                "pilot": "research_rule_pilot_v1",
-                "deep_research": "research_rule_native_v1",
-            }.get(phase)
-            if expected_command is None:
-                raise DataError("fixed rule protocol has no confirmation command")
-            from alpha_cli._native_rule_protocol import contract_is_costed
-
-            if phase == "deep_research" and contract_is_costed(contract_payload):
-                expected_command = "research_rule_costed_native_v1"
-            from alpha_cli._native_daily_rule_protocol import contract_is_daily
-
-            if phase == "deep_research" and contract_is_daily(contract_payload):
-                expected_command = "research_daily_rule_native_v1"
-            if phase == "pilot" and contract_is_daily(contract_payload):
-                expected_command = "research_daily_rule_pilot_v1"
         expected: dict[str, object] = {
             "command": expected_command,
             "kind": "research",
@@ -3064,23 +3000,6 @@ class ControlStore:
             "source_fingerprint": contract_hash,
             "execution_fingerprint": config_fingerprint,
         }
-        if is_rule_contract(contract_payload):
-            from alpha_cli._native_daily_rule_protocol import contract_is_daily, study_from_contract
-
-            daily = contract_is_daily(contract_payload)
-            captured = (
-                daily
-                and study_from_contract(contract_payload).data_origin == "captured_provider_history"
-            )
-            expected.update(
-                {
-                    "synthetic": not captured,
-                    "real_market_evidence": captured if phase == "deep_research" else False,
-                    "scientific_acceptance": "not_admitted",
-                }
-            )
-            if daily and phase == "pilot":
-                expected["synthetic"] = True
         if phase == "pilot":
             protocol = contract_payload.get("protocol")
             operator = None if not isinstance(protocol, Mapping) else protocol.get("d0_operator")
@@ -5913,19 +5832,6 @@ class ControlStore:
             approved_payload: dict[str, object] | None = None
             if clean_decision == "approve":
                 approved_payload = self._validate_research_contract_for_approval(connection, row)
-                from alpha_cli._native_rule_protocol import (
-                    is_rule_contract,
-                    require_rule_confirmation,
-                )
-
-                if is_rule_contract(approved_payload):
-                    require_rule_confirmation(
-                        connection,
-                        project_id,
-                        contract_id,
-                        clean_actor,
-                        self._research_case_revision_locked(connection, project_id),
-                    )
                 # New exploration approvals use resolved family parameters. This policy
                 # must not run in shared validators used by historical launch/admission.
                 # Confirmation and the separate crypto plan retain their contracts.
@@ -6692,25 +6598,6 @@ class ControlStore:
                     raise DataError("native D1 job replay changed its reserved invocation identity")
                 return self._research_reservation_view(prior)
 
-            from alpha_cli._native_rule_protocol import is_rule_contract
-
-            if is_rule_contract(payload):
-                from alpha_cli._native_daily_rule_protocol import contract_is_daily
-
-                if attempt_number != 1:
-                    raise DataError("fixed rule study permits exactly one trial")
-                prior_studies = connection.execute(
-                    """SELECT c.payload_json FROM research_launch_reservations r
-                    JOIN research_contracts c ON c.contract_id=r.contract_id
-                    WHERE r.phase='deep_research'"""
-                ).fetchall()
-                if any(
-                    is_rule_contract(json.loads(row["payload_json"]))
-                    and contract_is_daily(json.loads(row["payload_json"]))
-                    == contract_is_daily(payload)
-                    for row in prior_studies
-                ):
-                    raise DataError("fixed rule study already consumed its one trial exposure")
             count_row = connection.execute(
                 """SELECT COUNT(*) AS count FROM research_launch_reservations
                 WHERE project_id = ? AND contract_id = ? AND phase = 'deep_research'

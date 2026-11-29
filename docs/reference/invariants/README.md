@@ -10,11 +10,13 @@ sources:
 | [engineering.md](engineering.md), [documentation.md](documentation.md) | coding rules; rules for docs/ | writing code; changing a document |
 | [testing.md](testing.md) | test layout, markers, tiers, sweeps | adding or moving tests |
 | [core.md](core.md) | alpha_core: domain values, errors, settings | editing alpha-core |
-| [data.md](data.md), [data-freeze-before-replace.md](data-freeze-before-replace.md) | alpha_data: storage, snapshots, pull freeze | editing alpha-data |
+| [data.md](data.md), [data-ingest.md](data-ingest.md) | alpha_data: storage, universes, receipts, snapshots, adapters | editing alpha-data |
+| [data-freeze-before-replace.md](data-freeze-before-replace.md) | alpha_data: pull freeze | editing alpha-data |
 | [data-crypto.md](data-crypto.md) | alpha_data crypto: storage, identity, offline Bybit context | editing crypto storage or identity |
-| [data-context.md](data-context.md) | alpha_data context: macro series, SEC filings, derivatives | editing context data |
-| [data-options.md](data-options.md), [data-free-sources.md](data-free-sources.md) | options store; free data limits | options data, free sources |
-| [data-bar-timeframes.md](data-bar-timeframes.md) | bars of any timeframe in the store | touching bar timeframes |
+| [data-context.md](data-context.md), [data-derived.md](data-derived.md), [data-osap.md](data-osap.md) | macro, SEC, derivatives; derived; OSAP | context data |
+| [data-options.md](data-options.md), [data-options-iv.md](data-options-iv.md), [data-options-tree.md](data-options-tree.md) | options; IV; CRR tree | options |
+| [data-free-sources.md](data-free-sources.md) | free data limits | free sources |
+| [data-bar-timeframes.md](data-bar-timeframes.md), [data-calendar.md](data-calendar.md) | bars of any timeframe; calendar range | touching bar timeframes |
 | [crypto-providers.md](crypto-providers.md) | crypto provider modules and coverage profiles | editing crypto providers |
 | [patterns.md](patterns.md) | alpha_patterns: pattern geometry, indicators | editing alpha-patterns |
 | [strategies.md](strategies.md) | alpha_strategies: signals, sizing, rule specs | editing alpha-strategies |

@@ -66,6 +66,8 @@ questions the flags raise, on one recorded rule test. They are entries of the
 ruptures, write no new statistics, log every attempt, and label what they cannot avoid:
 `hindsight`, `parameters-fit-in-sample`, `benchmark-is-same-asset`, `non-default-params`.
 
+Path-risk simulation has its own page, [Monte Carlo](monte-carlo.md). Triage card 5 (risk numbers):
+KEEP under the owner's delegation ([capability map](../../../roadmap/capabilities.toml)).
 See the capabilities below on `uv run python scripts/status.py`.
 
 ## Where it lives
@@ -85,8 +87,7 @@ See the capabilities below on `uv run python scripts/status.py`.
 
 ## Decisions and open questions
 
-- Triage card 5 (risk numbers): KEEP, 2026-11-14 under the owner's delegation ([capability map](../../../roadmap/capabilities.toml)).
-- Path-risk simulation has its own page, [Monte Carlo](monte-carlo.md); the investigation tools are in the [toolbox](toolbox.md).
+- Decisions: [by topic](../decisions-by-topic.md#the-project-and-its-purpose), from the [owner decisions log](../owner-decisions.md).
 
 ## Never
 

@@ -16,12 +16,20 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS = ROOT / "docs/reference/project/components"
 CURRENT_TRUTH_PAGES = (
+    "afml-worker.md",
     "ai-assistants.md",
     "data-layer.md",
+    "delivery-and-agent-tooling.md",
     "forecasting.md",
     "monte-carlo.md",
     "options-data.md",
+    "paper-and-live.md",
+    "qlib.md",
     "rd-agent.md",
+    "setup-lab.md",
+    "strategies-and-signals.md",
+    "toolbox.md",
+    "validation-and-evidence.md",
     "web-workstation.md",
 )
 SECTION = "## Decisions and open questions"

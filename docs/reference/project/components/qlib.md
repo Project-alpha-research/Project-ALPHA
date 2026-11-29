@@ -44,6 +44,9 @@ See the capabilities below on `uv run python scripts/status.py`. On the Dell the
 install (`workers/qlib/.venv`) has `pyqlib` 0.9.7 installed. A fresh checkout or worktree has no
 such install until the worker is set up there, and its tests then use a stand-in. Qlib is not yet
 used in any real research path ([order of work](../owner-decisions-4.md#2026-11-18-working-order-golden-paths-1-and-2-reach-the-screen-first)).
+Triage under the owner's delegation ([capability map](../../../roadmap/capabilities.toml)): card 11 KEEP;
+cards 10, A and F SHELVE, code kept and labelled. The groundwork for RD-Agent driving Qlib is kept,
+shelved until it is wired in.
 
 ## Where it lives
 
@@ -64,18 +67,13 @@ used in any real research path ([order of work](../owner-decisions-4.md#2026-11-
 
 ## Decisions and open questions
 
-- Triage, 2026-11-14 under the owner's delegation
-  ([capability map](../../../roadmap/capabilities.toml)): card 11 KEEP; cards 10, A and F SHELVE, code kept
-  and labelled.
-- Decided: Qlib and Nautilus are engines ALPHA installs and calls, like RD-Agent; their unfinished
-  parts are kept or shelved, not deleted. Not every experiment needs Qlib
-  ([log](../owner-decisions.md#2026-11-14-the-architecture-in-one-line)).
-- Decided: the groundwork for RD-Agent driving Qlib is kept, shelved until it is wired in
-  ([log](../owner-decisions.md#2026-11-14-agents-merge-and-decide-routine-matters)).
-
+- Decisions: [by topic](../decisions-by-topic.md#tools-kronos-monte-carlo), from the [owner decisions log](../owner-decisions.md).
 
 ## Never
 
+- Never delete Qlib's unfinished parts: like RD-Agent and Nautilus it is an engine ALPHA installs and
+  calls, and its unfinished parts are kept or shelved; not every experiment needs Qlib
+  ([log](../owner-decisions.md#2026-11-14-the-architecture-in-one-line)).
 - Never make Qlib a dependency of the main ALPHA install, and never copy its repository into ALPHA.
 - Never treat Qlib's own reports as the result; ALPHA's replay is.
 - The worker rules: [Qlib worker](../../invariants/workers.md#qlib-worker) and

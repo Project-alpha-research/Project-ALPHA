@@ -51,18 +51,20 @@ describe('evidence panels stylesheet split', () => {
     expect(panels).toContain('@media (max-width: 900px)')
   })
 
-  it('main.tsx loads evidencePanels.css directly after index.css', () => {
+  it('main.tsx loads evidencePanels.css directly after index.css and workstationDesks.css', () => {
     const lines = read(mainPath).split('\n').map((line) => line.trim())
     const at = lines.findIndex((line) => /^import ['"]\.\/index\.css['"];?$/.test(line))
     expect(at).toBeGreaterThanOrEqual(0)
-    expect(lines[at + 1]).toMatch(/^import ['"]\.\/evidencePanels\.css['"];?$/)
+    expect(lines[at + 1]).toMatch(/^import ['"]\.\/workstationDesks\.css['"];?$/)
+    expect(lines[at + 2]).toMatch(/^import ['"]\.\/evidencePanels\.css['"];?$/)
   })
 
-  it('the e2e harness page loads evidencePanels.css directly after index.css', () => {
+  it('the e2e harness page loads evidencePanels.css directly after index.css and workstationDesks.css', () => {
     const lines = read(harnessPath).split('\n').map((line) => line.trim())
     const at = lines.findIndex((line) => /^import ['"]\.\.\/src\/index\.css['"];?$/.test(line))
     expect(at).toBeGreaterThanOrEqual(0)
-    expect(lines[at + 1]).toMatch(/^import ['"]\.\.\/src\/evidencePanels\.css['"];?$/)
+    expect(lines[at + 1]).toMatch(/^import ['"]\.\.\/src\/workstationDesks\.css['"];?$/)
+    expect(lines[at + 2]).toMatch(/^import ['"]\.\.\/src\/evidencePanels\.css['"];?$/)
   })
 
   it('index.css keeps the three palette blocks', () => {

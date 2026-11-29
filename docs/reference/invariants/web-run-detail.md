@@ -7,7 +7,8 @@ sources:
 
 # Web run detail invariants
 
-How the run detail, RD-Agent journey and Setup Lab panels bind to the selected run. The other frontend rules are in [web-frontend.md](web-frontend.md).
+The run detail chart, reading and gates rules. How the run detail, RD-Agent journey and Setup Lab panels bind to the selected run is in
+[web-run-detail-binding.md](web-run-detail-binding.md#run-detail-binding). The other frontend rules are in [web-frontend.md](web-frontend.md).
 
 ## Interactive rule-test chart
 

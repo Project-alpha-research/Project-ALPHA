@@ -22,8 +22,8 @@ sources:
 # Command line follow invariants
 
 Rules for `alpha follow`. A tested idea is followed on paper as new bars arrive. Options are in the
-`uv run python scripts/commands_reference.py`. F1: the frozen record and the journal. F2: `follow update` for a followed
-rule test (below). F3: `follow today` and the nightly steps N4 and N0 (below).
+`uv run python scripts/commands_reference.py`. F1: the frozen record and the journal. F2: [`follow update` for a followed
+rule test](cli-follow-writes.md). F3: [`follow today` and the nightly steps N4 and N0](cli-follow-checks.md).
 A followed setup trade is updated like a rule test (below). A setup find or a factor cannot be updated. Every screen says "paper".
 
 ## Separation (the integrity rule)

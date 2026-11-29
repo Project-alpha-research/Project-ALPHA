@@ -22,7 +22,7 @@ It runs `alpha` as a subprocess for every action. Reads and the job-lease reserv
 | [research integrity](../../docs/reference/invariants/research-integrity.md) | Owner authority | always |
 | [web API invariants](../../docs/reference/invariants/web-api.md) | Calling the CLI | always |
 | [web API reads and writes](../../docs/reference/invariants/web-api-reads.md) | Reads and writes | changing what the backend reads or writes |
-| [web run detail](../../docs/reference/invariants/web-run-detail.md) | Run detail binding | changing the run detail, journey or Setup Lab panels |
+| [web run detail](../../docs/reference/invariants/web-run-detail-binding.md) | Run detail binding | changing the run detail, journey or Setup Lab panels |
 | [web API invariants](../../docs/reference/invariants/web-api.md) | — | adding a route or changing the API contract |
 | [web frontend invariants](../../docs/reference/invariants/web-frontend.md) | — | changing a panel, chart or the browser app |
 | [what this part is for](../../docs/reference/project/components/web-workstation.md) | — | why it exists; before you keep, shelve or remove it |

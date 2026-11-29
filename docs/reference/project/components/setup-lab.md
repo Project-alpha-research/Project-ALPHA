@@ -35,7 +35,7 @@ look at it, measure it, then trade it with declared exits. It is a way of workin
   ([setup causality](../../invariants/study.md#setup-causality)).
 - A condition may read a context series (positioning or short volume) declared in a `[context]` table. The find
   then counts the days the condition was true and its separate spells, and the screen shows the plain label
-  `short-context-history` under three years of such data ([rules](../../invariants/cli-setups.md#setup-context)).
+  `short-context-history` under three years of such data ([rules](../../invariants/cli-setups-context.md#setup-context)).
 - `alpha setup find <spec>` records every match and counts separate occurrences (days within ten bars of
   each other are one). It draws contact sheets that stop at the entry open: nothing after entry is computed
   or drawn until the outcome is asked for.

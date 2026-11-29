@@ -21,7 +21,7 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 | | [research-integrity.md § Immutable, hash-bound artefacts][r3] | |
 | | [ARCHITECTURE.md § Runtime data-directory layout][r4] | Never rewrite an old run |
 | Change a Workstation screen | [web-frontend.md § Adding a panel][w1], [web-api.md § Adding a route][w2] | |
-| | [web-run-detail.md § Run detail binding][w3] | |
+| | [web-run-detail-binding.md § Run detail binding][w3] | |
 | | [alpha-web README.md § Change loop][w4] | Run the change loop; never commit the static bundle |
 | Change a statistic (quant tier) | [engineering.md § Quant tier][q1], [§ Hash-bound source bytes][q2] | |
 | | [validation.md § Oracles and tolerances][q3] | Oracle first; no cosmetic edits |
@@ -48,7 +48,7 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 [r4]: ../../ARCHITECTURE.md#runtime-data-directory-layout
 [w1]: ../invariants/web-frontend.md#adding-a-panel
 [w2]: ../invariants/web-api.md#adding-a-route
-[w3]: ../invariants/web-run-detail.md#run-detail-binding
+[w3]: ../invariants/web-run-detail-binding.md#run-detail-binding
 [w4]: ../../../apps/alpha-web/README.md#change-loop
 [q1]: ../invariants/engineering.md#quant-tier
 [q2]: ../invariants/engineering.md#hash-bound-source-bytes

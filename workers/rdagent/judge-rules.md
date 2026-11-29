@@ -2,6 +2,7 @@
 owner: rd-agent worker
 sources:
   - workers/rdagent/alpha_factor_judge.py
+  - workers/rdagent/alpha_factor_runner.py
   - workers/rdagent/alpha_factor_data.py
   - apps/alpha-cli/src/alpha_cli/_rdagent_membership.py
   - apps/alpha-cli/src/alpha_cli/_rdagent_judge.py

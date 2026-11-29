@@ -36,7 +36,9 @@ append-only records, and relative links.
 - Retrospectives are `docs/operations/retrospectives/YYYY-MM-DD-<slug>.md` with a `## Watch-outs` section.
 - Pages are kept true by structure, not by stamps. Anything code can derive is generated on demand and
   never stored (the command list, the status page, the roadmap index: see
-  [docs/README.md § Generated files](../../README.md#generated-files)). A prose page holds only purpose,
+  [docs/README.md § Generated files](../../README.md#generated-files)). The one allowed stored copy of a
+  derived list is a block a page holds between `<!-- generated: fs.py map <workspace> --block -->` and
+  `<!-- end generated -->`, because a test keeps it equal to the code. A prose page holds only purpose,
   reasoning and limits. Two checks keep context pages true. `tests/unit/test_context_names_exist.py` fails
   when a page names a file, command or test that does not exist. The context coupling step of `gate.py check`
   (scripts/check_context_coupling.py) fails when a change deletes or renames a file that a page names and does
@@ -68,20 +70,6 @@ roadmap. Documents describe the code; they never grant authority.
   `tests/unit/test_filesystem_contract.py`: front matter `owner`, `sources`; at most 40 lines and 2,560 bytes for a
   workspace `CONTEXT.md` and 200 lines for a reference file; no line over 160 characters; no paragraph
   repeated across files.
-
-## Roadmap index
-
-- `docs/roadmap/README.md` is three lines of routing, written by hand. The index of backlog items and
-  refactors is not stored: print it with `uv run python scripts/roadmap_index.py`
-  (`tests/unit/test_roadmap_index.py` checks the generator and the item templates).
-- A wanted feature with no plan is `docs/roadmap/backlog/<slug>.md` with `**Status:**` `Idea` or `Scoped` and
-  `**Rough size:**` `S`, `M`, `L` or `XL` within its first 8 lines. Remove it when the work lands.
-- A backlog note also has `## Problem / why`, `## What "done" looks like` and `## Dependencies`.
-  Every `alpha` command is named by a capability, and every component page has a `- **Plan:**` line
-  linking the roadmap; `tests/unit/test_filesystem_completeness.py` enforces both.
-- Health-plan items not yet done are listed once, in `docs/roadmap/health-plan.md`.
-- A staged refactor is `docs/roadmap/refactors/<slug>.md` with `**Risk:**` `L`, `M` or `H` within its first
-  8 lines. Copy an existing file's template.
 
 ## Generated files
 

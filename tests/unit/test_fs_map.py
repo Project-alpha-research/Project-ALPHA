@@ -51,6 +51,41 @@ def test_find_needs_every_word_in_path_or_description(
 
 def test_unknown_workspace_is_an_error(tmp_path: Path) -> None:
     assert fs.main(["--root", str(tmp_path), "map", "apps/none"]) == 2
+    assert fs.main(["--root", str(tmp_path), "map", "apps/none", "--block"]) == 2
+
+
+def test_block_lists_sorted_module_paths_and_tests_named_for_a_module_stem(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _fake_workspace(tmp_path)
+    for rel in (
+        "tests/unit/test_beta.py",
+        "tests/unit/test_alpha_rules.py",
+        "tests/integration/test_alpha.py",
+        "tests/unit/test_alphabet.py",  # stem followed by neither "_" nor ".py"
+        "tests/unit/alpha_helper.py",  # not a test file
+        "tests/holdout/test_alpha.py",  # the guarded path is never read
+    ):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("X = 1\n")
+    assert fs.main(["--root", str(tmp_path), "map", "apps/demo", "--block"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "<!-- generated: fs.py map apps/demo --block -->",
+        "- Code:",
+        "  `apps/demo/frontend/src/Panel.tsx`",
+        "  `apps/demo/src/demo/alpha.py`",
+        "  `apps/demo/src/demo/sub/beta.py`",
+        "- Tests:",
+        "  `tests/integration/test_alpha.py`",
+        "  `tests/unit/test_alpha_rules.py`",
+        "  `tests/unit/test_beta.py`",
+        "<!-- end generated -->",
+    ]
+
+
+def test_block_without_tests_says_none(tmp_path: Path) -> None:
+    _fake_workspace(tmp_path)
+    assert "- Tests: none" in fs_map.code_block(tmp_path, "apps/demo").splitlines()
 
 
 def test_every_alpha_cli_module_has_a_description() -> None:

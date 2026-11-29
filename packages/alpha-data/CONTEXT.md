@@ -26,6 +26,7 @@ A read must never see data that was not knowable at the cutoff.
 | [bar timeframes](../../docs/reference/invariants/data-bar-timeframes.md) | — | changing bar timeframes, intraday stores or intraday quality |
 | [what this part is for](../../docs/reference/project/components/data-layer.md) | — | why it exists; before you keep, shelve or remove it |
 | [data invariants](../../docs/reference/invariants/data.md) | Code map | finding a module or its tests |
+| [data ingest invariants](../../docs/reference/invariants/data-ingest.md) | Adding an adapter | adding a data source |
 
 ## How to change it
 

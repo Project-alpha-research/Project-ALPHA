@@ -26,7 +26,8 @@ A backtest shows one history. The same strategy could have been luckier or much 
 separately from proof of an edge: a favourable fan of paths never shows that an edge exists
 ([ADR-0029](../../../adr/0029-four-family-monte-carlo-validation.md)). The reason for four, from that ADR: each
 changes a different assumption, so one vote would hide failure modes. The owner's own reason for wanting all four
-is not recorded beyond the 2026-11-14 note on Kronos and the 2026-11-18 order to keep them as tools.
+is not recorded beyond the note on [what Kronos is for](../owner-decisions.md#2026-11-14-what-kronos-is-for) and the
+order to [keep them as tools](../owner-decisions-5.md#2026-11-18-kronos-the-four-monte-carlos-lookalike-and-pattern-tools-are-rd-agents-toolbox).
 
 ## Its job in the research loop
 
@@ -52,9 +53,9 @@ Each family gets its own grade and is never majority-voted; a warning pauses unt
 ## What is real today
 
 `alpha monte-carlo classical --from-run <run>` publishes the three classical families together and was checked
-against an independent recomputation on 2026-11-14. `alpha monte-carlo kronos` ran with the real model on
-2026-11-23 (default 8 paths per batch). A negative volume from the model is set to zero and counted in the output
-(owner decision, 2026-11-23).
+against an independent recomputation. `alpha monte-carlo kronos` has run with the real model
+(default 8 paths per batch). A negative volume from the model is set to zero and counted in the output
+(an owner decision).
 The Workstation groups the path figures under
 `monte_carlo` (ADR-0029); Kronos Studio shows forecast runs. See the capability on `uv run python scripts/status.py` and the
 [path-risk card](../../../../research/tools/path-risk.md).
@@ -75,14 +76,13 @@ The resampling card explains how to compare the toolbox drawdowns with the class
 
 ## Decisions and open questions
 
-- Decided 2026-11-14: Kronos powers one Monte Carlo method; its output needs validation
-  ([log](../owner-decisions.md#2026-11-14-what-kronos-is-for)).
-- Decided 2026-11-18: the four methods are RD-Agent's tools, never slimming targets
-  ([log](../owner-decisions-5.md#2026-11-18-kronos-the-four-monte-carlos-lookalike-and-pattern-tools-are-rd-agents-toolbox)).
+- Decisions: [by topic](../decisions-by-topic.md#tools-kronos-monte-carlo), from the [owner decisions log](../owner-decisions.md).
 - Open: a regime entry once a check can read stored equity with market closes; Kronos in the toolbox; a real-model Kronos run on the Mac.
 
 ## Never
 
 - Never present path risk as proof of an edge, or majority-vote the families.
-- Never remove or slim a family. The owner called all four "never slimming targets" (2026-11-18); one that nothing reaches yet is owed wiring, not deletion.
+- Never remove or slim a family. The owner called all four "never slimming targets"
+  ([log](../owner-decisions-5.md#2026-11-18-kronos-the-four-monte-carlos-lookalike-and-pattern-tools-are-rd-agents-toolbox));
+  one that nothing reaches yet is owed wiring, not deletion.
 - The rules: [validation invariants](../../invariants/validation.md).

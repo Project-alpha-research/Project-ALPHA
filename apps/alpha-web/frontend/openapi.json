@@ -16054,7 +16054,8 @@
         "properties": {
           "run_ids": {
             "items": {
-              "$ref": "#/components/schemas/RunId"
+              "pattern": "^[0-9a-f]{16}$",
+              "type": "string"
             },
             "maxItems": 8,
             "minItems": 2,
@@ -16082,7 +16083,8 @@
           },
           "run_ids": {
             "items": {
-              "$ref": "#/components/schemas/RunId"
+              "pattern": "^[0-9a-f]{16}$",
+              "type": "string"
             },
             "maxItems": 8,
             "minItems": 2,
@@ -16136,7 +16138,9 @@
             "title": "Passed"
           },
           "run_id": {
-            "$ref": "#/components/schemas/RunId"
+            "pattern": "^[0-9a-f]{16}$",
+            "title": "Run Id",
+            "type": "string"
           },
           "snapshot_hash": {
             "anyOf": [
@@ -16367,10 +16371,6 @@
         ],
         "title": "RunDetail",
         "type": "object"
-      },
-      "RunId": {
-        "pattern": "^[0-9a-f]{16}$",
-        "type": "string"
       },
       "RunList": {
         "additionalProperties": false,

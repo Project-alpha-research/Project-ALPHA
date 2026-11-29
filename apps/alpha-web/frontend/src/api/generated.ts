@@ -7137,14 +7137,14 @@ export interface components {
         /** RunComparisonRequest */
         RunComparisonRequest: {
             /** Run Ids */
-            run_ids: components["schemas"]["RunId"][];
+            run_ids: string[];
         };
         /** RunComparisonResponse */
         RunComparisonResponse: {
             /** Rows */
             rows: components["schemas"]["RunComparisonRow"][];
             /** Run Ids */
-            run_ids: components["schemas"]["RunId"][];
+            run_ids: string[];
             /** Same Snapshot Hash */
             same_snapshot_hash: boolean;
         };
@@ -7156,7 +7156,8 @@ export interface components {
             metrics: components["schemas"]["RunMetric"][];
             /** Passed */
             passed: boolean | null;
-            run_id: components["schemas"]["RunId"];
+            /** Run Id */
+            run_id: string;
             /** Snapshot Hash */
             snapshot_hash: string | null;
             /** Snapshot Id */
@@ -7219,7 +7220,6 @@ export interface components {
             /** Run Id */
             run_id: string;
         };
-        RunId: string;
         /** RunList */
         RunList: {
             /** Items */

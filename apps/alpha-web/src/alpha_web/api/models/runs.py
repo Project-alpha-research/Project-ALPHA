@@ -123,7 +123,7 @@ class JobDetail(JobSummary):
     lines: list[str]
 
 
-type RunId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{16}$")]
+RunId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{16}$")]
 
 
 class RunComparisonRequest(StrictModel):

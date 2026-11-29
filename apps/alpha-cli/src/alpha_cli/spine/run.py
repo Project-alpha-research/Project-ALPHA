@@ -535,7 +535,7 @@ def run_idea(
         except SpineError:
             raise
         except (
-            Exception
+            Exception  # noqa: BLE001
         ) as exc:  # Each asset failure is reported explicitly; other assets continue.
             result["error"] = f"{type(exc).__name__}: {exc}"
             prepared.append(None)
@@ -552,7 +552,7 @@ def run_idea(
                 if exc.payload["code"] == "LEDGER_UNREADABLE":
                     raise
                 result["error"] = f"{type(exc).__name__}: {exc}"
-            except Exception as exc:  # Preserve the failed attempt as well as successful results.
+            except Exception as exc:  # noqa: BLE001  # Preserve the failed attempt as well as successful results.
                 result["error"] = f"{type(exc).__name__}: {exc}"
         if result["error"] is not None:
             result["labels"].append("error")

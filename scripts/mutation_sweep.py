@@ -194,7 +194,7 @@ def print_fragment_diagnostics(record: dict[str, Any], output: Path) -> None:
     """
     try:
         _print_fragment_diagnostics(record, output)
-    except Exception as exc:  # diagnostics must never mask the measured result
+    except Exception as exc:  # diagnostics must never mask the measured result  # noqa: BLE001
         print(f"[mutation-sweep] diagnostics unavailable: {exc!r}", file=sys.stderr)
 
 

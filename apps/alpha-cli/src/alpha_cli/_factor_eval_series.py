@@ -192,7 +192,7 @@ def _write_series(
                 payload = buffer.getvalue()
                 _series_file(folder / name, payload)
                 files.append({"name": name, "sha256": sha(payload)})
-        except Exception as error:  # Series must not change evaluation outcomes.
+        except Exception as error:  # Series must not change evaluation outcomes.  # noqa: BLE001
             row["series_note"] = f"{type(error).__name__}: {error}"
         if files:
             factors.append({"code_sha256": digest, "files": files})
@@ -217,7 +217,7 @@ def _record_series(
         relative, digest, written = _write_series(
             run, iteration, rows, series, signals, outcome, days, symbols
         )
-    except Exception as error:  # Evidence failures are recorded, never scoring failures.
+    except Exception as error:  # noqa: BLE001  # Evidence failures are recorded, never scoring failures.
         return f"{type(error).__name__}: {error}"
     inputs["series_sha256"] = digest
     for row in rows:

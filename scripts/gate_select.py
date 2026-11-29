@@ -222,7 +222,7 @@ def select(root: Path, changed: list[str] | None) -> Selection:
     if modules:
         try:
             near, missing = graph_distances(root, modules)
-        except Exception as error:  # grimp, import and syntax errors alike
+        except Exception as error:  # noqa: BLE001  # grimp, import and syntax errors alike
             notes.append(f"grimp could not build the import graph ({error!r}); used a text search")
             missing = modules
         searched += missing

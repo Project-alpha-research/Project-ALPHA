@@ -2416,7 +2416,7 @@ def test_concurrent_v4_migrators_have_one_winner_and_one_backup(tmp_path: Path) 
         try:
             barrier.wait(timeout=5)
             ControlStore(tmp_path).list_projects()
-        except BaseException as exc:  # pragma: no cover - assertion reports any race failure
+        except BaseException as exc:  # noqa: BLE001  # pragma: no cover - assertion reports any race failure
             errors.append(exc)
 
     threads = [threading.Thread(target=migrate) for _ in range(2)]
@@ -2799,7 +2799,7 @@ def test_schema_v1_backup_and_migration_hold_one_writer_lock(
     def migrate() -> None:
         try:
             ControlStore(tmp_path).list_projects()
-        except BaseException as exc:  # pragma: no cover - asserted below for thread handoff.
+        except BaseException as exc:  # noqa: BLE001  # pragma: no cover - asserted below for thread handoff.
             cause = exc.__cause__
             exc.add_note(
                 f"SQLite code={getattr(cause, 'sqlite_errorcode', None)} "
@@ -2827,7 +2827,7 @@ def test_schema_v1_backup_and_migration_hold_one_writer_lock(
 
             connection.set_authorizer(observe_transaction)
             control_store_module._migrate_schema_v1(connection, database)
-        except BaseException as exc:  # pragma: no cover - asserted below for thread handoff.
+        except BaseException as exc:  # noqa: BLE001  # pragma: no cover - asserted below for thread handoff.
             exc.add_note(
                 f"SQLite code={getattr(exc, 'sqlite_errorcode', None)} "
                 f"name={getattr(exc, 'sqlite_errorname', None)}"
@@ -2910,7 +2910,7 @@ def test_open_waits_for_busy_wal_negotiation_after_serialized_migration(
             writer.execute("BEGIN IMMEDIATE")
             writer_ready.set()
             assert busy_observed.wait(timeout=5)
-        except BaseException as exc:
+        except BaseException as exc:  # noqa: BLE001
             writer_errors.append(exc)
         finally:
             writer.rollback()

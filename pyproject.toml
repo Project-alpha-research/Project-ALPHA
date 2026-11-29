@@ -77,7 +77,7 @@ extend-exclude = [
 select = [
     "E", "F", "I", "B", "UP", "SIM", "RUF100",
     "DTZ001", "DTZ002", "DTZ003", "DTZ004", "DTZ005", "DTZ006", "DTZ007", "DTZ011", "DTZ012",
-    "TID251",
+    "TID251", "BLE001",
 ]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
@@ -100,6 +100,11 @@ select = [
 "packages/alpha-data/src/alpha_data/pipeline.py" = ["RUF100"]
 "packages/alpha-data/src/alpha_data/snapshot.py" = ["RUF100"]
 "packages/alpha-data/src/alpha_data/adapters/tiingo_adapter.py" = ["RUF100"]
+# Recorded blind catches in files that may not carry a noqa comment: gate.py counts every noqa in
+# alpha-validation/src, and native_supervisor.py bytes are bound into the daily-rule approval digest.
+"packages/alpha-validation/src/alpha_validation/regimes.py" = ["BLE001"]
+"apps/alpha-cli/src/alpha_cli/native_supervisor.py" = ["BLE001"]
+".claude/statusline.py" = ["BLE001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["alpha_core", "alpha_patterns", "alpha_data", "alpha_strategies", "alpha_backtest", "alpha_validation", "alpha_forecast", "alpha_research", "alpha_study", "alpha_cli", "alpha_mcp", "alpha_web"]

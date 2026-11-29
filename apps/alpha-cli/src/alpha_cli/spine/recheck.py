@@ -304,7 +304,7 @@ def recheck_idea(
                     result = earlier
         except SpineError:
             raise
-        except Exception as exc:  # one asset's failure is reported; the others continue
+        except Exception as exc:  # noqa: BLE001  # one asset's failure is reported; the others continue
             result["error"] = f"{type(exc).__name__}: {exc}"
             result["recheck"] = _nothing(result["error"])
         found = result["recheck"]

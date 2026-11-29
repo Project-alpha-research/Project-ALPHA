@@ -41,11 +41,12 @@ sources:
 | [cli-setups.md](cli-setups.md), [cli-idea-file.md](cli-idea-file.md) | `alpha setup`; `alpha idea file` | `alpha setup`, `alpha idea file` |
 | [cli-research.md](cli-research.md) | governed Research Case commands | `alpha research` |
 | [cli-control-store.md](cli-control-store.md) | SQLite control plane, receipts, jobs, holdouts | control store, jobs, confirmations |
-| [cli-trial-ledger.md](cli-trial-ledger.md) | one trial ledger over spine and RD-Agent | `alpha ledger` |
-| [cli-toolbox.md](cli-toolbox.md) | toolbox catalogue: adding a check, honesty rules | `alpha tool`, adding a check |
+| [cli-trial-ledger.md](cli-trial-ledger.md), [cli-trial-count.md](cli-trial-count.md) | one trial ledger; counting tries | `alpha ledger` |
+| [cli-toolbox.md](cli-toolbox.md), [cli-checks.md](cli-checks.md) | adding a check, honesty; registered checks | `alpha tool` |
 | [cli-investigation-tools.md](cli-investigation-tools.md) | follow-up questions on one rule test | investigating a recorded rule test |
-| [cli-rule-readings.md](cli-rule-readings.md), [cli-cost-classes.md](cli-cost-classes.md) | readings; costs by class | `alpha test` text, costs line |
-| [cli-results-check.md](cli-results-check.md), [cli-rule-context-gate.md](cli-rule-context-gate.md) | checks; context gate | `alpha results`, `--plan` |
+| [cli-rule-readings.md](cli-rule-readings.md), [cli-rule-report.md](cli-rule-report.md) | readings; owner rules, recheck, report | `alpha test` text |
+| [cli-results-check.md](cli-results-check.md), [cli-results-correlate.md](cli-results-correlate.md) | checks; correlations | `alpha results` |
+| [cli-cost-classes.md](cli-cost-classes.md), [cli-rule-context-gate.md](cli-rule-context-gate.md) | costs by class; context gate | costs line, `--plan` |
 | [cli-crypto-data.md](cli-crypto-data.md) | `alpha data`, crypto data house | `alpha data`, `alpha crypto-data` |
 | [cli-ml.md](cli-ml.md) | Qlib exchange, Kronos composition | `alpha ml`, `alpha forecast` |
 | [cli-native.md](cli-native.md) | native upstream lanes: RD-Agent loop, rule studies | native loops, costed rule studies |

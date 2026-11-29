@@ -59,7 +59,7 @@ The Workstation report shows a rule test's stored checks.
 
 ## What is real today
 
-The catalogue holds 112 entries in 15 families (`alpha tool list`). The [toolbox rules](../../invariants/cli-toolbox.md#registered-checks)
+The catalogue holds 112 entries in 15 families (`alpha tool list`). The [toolbox rules](../../invariants/cli-checks.md#registered-checks)
 list what they constrain. `alpha tool` lists, finds, describes and runs them, and records the owner's plan before a look
 (`declare`). Every attempt is logged and stored answers are reused. Two predeclared sets exist (`sets.py`): `market-context`
 and `rdagent-post-judge`, which runs two fixed checks after each judged RD-Agent idea and never changes the verdict. Not built:

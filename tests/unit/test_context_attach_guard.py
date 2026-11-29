@@ -11,6 +11,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from tests.unit._product_sources import product_python_files
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path("packages/alpha-data/src/alpha_data")
 ATTACH = DATA / "context/attach.py"
@@ -100,8 +102,7 @@ def names_join_asof(source: str) -> bool:
 
 
 def source_files() -> list[Path]:
-    roots = [*ROOT.glob("packages/*/src"), *ROOT.glob("apps/*/src"), ROOT / "workers"]
-    return [p for r in roots for p in r.rglob("*.py") if ".venv" not in p.parts]
+    return product_python_files(ROOT)
 
 
 def test_only_attach_the_stores_and_listed_readers_name_a_context_table_reader() -> None:

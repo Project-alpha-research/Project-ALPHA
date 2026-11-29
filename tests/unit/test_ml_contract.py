@@ -880,3 +880,8 @@ def test_protocol_descriptors_pin_exact_parquet_fields() -> None:
     assert [column["name"] for column in ensemble_schema["columns"]] == (
         ENSEMBLE_DIAGNOSTIC_COLUMNS
     )
+
+
+def test_an_empty_exchange_folder_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(MLContractError):
+        validate_result_bundle(tmp_path)

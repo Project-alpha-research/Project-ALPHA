@@ -301,7 +301,7 @@ def test_fake_script_first_match_and_read_once(
         )
     )
     monkeypatch.setenv("ALPHA_GATEWAY_FAKE_SCRIPT", str(script))
-    chat = gateway.FakeChat()
+    chat = gateway.chat_impl.FakeChat()
     script.unlink()
     assert chat.complete({}, "prompt", "instruction", "", None).text == "first"
     assert json.loads(chat.complete({}, "unmatched", "", "", None).text)["fake"]

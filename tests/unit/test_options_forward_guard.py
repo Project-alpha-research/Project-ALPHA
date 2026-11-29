@@ -10,6 +10,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from tests.unit._product_sources import product_python_files
+
 ROOT = Path(__file__).resolve().parents[2]
 FORWARD_NAME = "forward_chain_as_of"
 STORE = Path("packages/alpha-data/src/alpha_data/options/store.py")
@@ -32,8 +34,7 @@ def names_forward_reader(source: str) -> bool:
 
 
 def source_files() -> list[Path]:
-    roots = [*ROOT.glob("packages/*/src"), *ROOT.glob("apps/*/src"), ROOT / "workers"]
-    return [p for r in roots for p in r.rglob("*.py") if ".venv" not in p.parts]
+    return product_python_files(ROOT)
 
 
 def test_only_the_store_and_listed_forward_homes_name_the_forward_reader() -> None:

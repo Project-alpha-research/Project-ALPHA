@@ -10,6 +10,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from tests.unit._product_sources import product_python_files
+
 ROOT = Path(__file__).resolve().parents[2]
 LIBRARY = "exchange_calendars"
 HOME = Path("packages/alpha-data/src/alpha_data/sessions.py")
@@ -44,8 +46,7 @@ def reaches_library(source: str) -> bool:
 
 
 def source_files() -> list[Path]:
-    roots = [*ROOT.glob("packages/*/src"), *ROOT.glob("apps/*/src"), ROOT / "workers"]
-    return [p for r in roots for p in r.rglob("*.py") if ".venv" not in p.parts]
+    return product_python_files(ROOT)
 
 
 def test_only_the_session_home_reaches_the_calendar_library() -> None:

@@ -7,7 +7,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from .model_gateway import ChatResult
+    from .gateway_chat import ChatResult
 
 TOKEN_FIELDS = ("prompt_tokens", "cached_tokens", "completion_tokens", "reasoning_tokens")
 EXTRA_FIELDS = ("provider", "id", "cache_write_tokens", "cache_discount", "charged_usd")

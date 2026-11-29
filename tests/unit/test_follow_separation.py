@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.unit._product_sources import product_python_files
+
 ROOT = Path(__file__).resolve().parents[2]
 CLI = "apps/alpha-cli/src/alpha_cli/"
 # Each reader is here on purpose, with the one reason it may touch the follow store.
@@ -62,14 +64,12 @@ MUST_SCAN = (
 
 
 def sources() -> dict[str, str]:
-    roots = [*ROOT.glob("apps/*/src"), *ROOT.glob("packages/*/src"), ROOT / "workers"]
     found: dict[str, str] = {}
-    for root in roots:
-        for path in root.rglob("*.py"):
-            parts = path.relative_to(ROOT).parts
-            if any(p in {".venv", "__pycache__", "tests"} for p in parts):
-                continue
-            found[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
+    for path in product_python_files(ROOT):
+        parts = path.relative_to(ROOT).parts
+        if any(p in {".venv", "__pycache__", "tests"} for p in parts):
+            continue
+        found[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
     return found
 
 

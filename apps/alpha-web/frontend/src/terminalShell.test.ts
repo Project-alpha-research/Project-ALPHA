@@ -40,11 +40,12 @@ describe('terminal shell stylesheet split', () => {
     expect(read(indexPath)).not.toContain(MARKER)
   })
 
-  it('main.tsx loads terminalShell.css directly after figureReport.css, which follows index.css', () => {
+  it('main.tsx loads terminalShell.css directly after figureReport.css, which follows index.css and evidencePanels.css', () => {
     const lines = read(mainPath).split('\n').map((line) => line.trim())
     const at = lines.findIndex((line) => /^import ['"]\.\/figureReport\.css['"];?$/.test(line))
-    expect(at).toBeGreaterThanOrEqual(1)
-    expect(lines[at - 1]).toMatch(/^import ['"]\.\/index\.css['"];?$/)
+    expect(at).toBeGreaterThanOrEqual(2)
+    expect(lines[at - 2]).toMatch(/^import ['"]\.\/index\.css['"];?$/)
+    expect(lines[at - 1]).toMatch(/^import ['"]\.\/evidencePanels\.css['"];?$/)
     expect(lines[at + 1]).toMatch(/^import ['"]\.\/terminalShell\.css['"];?$/)
   })
 

@@ -17,6 +17,7 @@ import pytest
 
 from tests.unit._rdagent_support import coder_parts
 from tests.unit.test_rdagent_factor_launch import launch, loop_calls
+from workers.rdagent import gateway_chat
 from workers.rdagent import model_gateway as gw
 
 
@@ -56,8 +57,8 @@ def rows(model: gw.Gateway) -> list[dict[str, Any]]:
 
 def test_sixty_paid_calls_plus_local_embeddings(model: gw.Gateway) -> None:
     class PaidChat:
-        def complete(self, *args: Any) -> gw.ChatResult:
-            return gw.ChatResult("ok", "paid", usd=0.01)
+        def complete(self, *args: Any) -> gateway_chat.ChatResult:
+            return gateway_chat.ChatResult("ok", "paid", usd=0.01)
 
     model.chat_backend = PaidChat()
     for _ in range(60):
@@ -243,8 +244,8 @@ def test_receipt_uses_reserved_counts_even_without_call_logs(
 
 def test_paid_chat_cannot_claim_exemption_through_api_fields(model: gw.Gateway) -> None:
     class PaidChat:
-        def complete(self, *args: Any) -> gw.ChatResult:
-            return gw.ChatResult("ok", "alpha-embed", usd=0.01)
+        def complete(self, *args: Any) -> gateway_chat.ChatResult:
+            return gateway_chat.ChatResult("ok", "alpha-embed", usd=0.01)
 
     model.settings.chat_route = "api"
     model.settings.api_price_in_per_mtok = 1
@@ -260,11 +261,11 @@ def test_timeout_retry_stays_counted_after_local_embeddings(model: gw.Gateway) -
     class TimeoutThenReply:
         calls = 0
 
-        def complete(self, *args: Any) -> gw.ChatResult:
+        def complete(self, *args: Any) -> gateway_chat.ChatResult:
             self.calls += 1
             if self.calls == 1:
                 raise gw.GatewayError(504, "provider_timeout", "deadline reached")
-            return gw.ChatResult("ok", "paid", usd=0.01)
+            return gateway_chat.ChatResult("ok", "paid", usd=0.01)
 
     for _ in range(59):
         model.budget.reserve(0)

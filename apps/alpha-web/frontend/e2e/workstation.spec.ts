@@ -1,9 +1,11 @@
 import {
-  registerReferenceTests,
   registerLifecycleTests,
   registerWorkstationFeatureTests,
-  registerWorkstationTests,
 } from './support/workstationHarness'
+import {
+  registerReferenceTests,
+  registerWorkstationTests,
+} from './support/workstationSuites'
 
 registerWorkstationTests()
 registerWorkstationFeatureTests()

@@ -37,8 +37,10 @@ append-only records, and relative links.
 - Pages are kept true by structure, not by stamps. Anything code can derive is generated on demand and
   never stored (the command list, the status page, the roadmap index: see
   [docs/README.md § Generated files](../../README.md#generated-files)). A prose page holds only purpose,
-  reasoning and limits. A weekly sweep re-reads the pages against the code and fixes drift; a feature pull
-  request fixes text it knows is wrong, and nothing else.
+  reasoning and limits. Two checks keep context pages true. `tests/unit/test_context_names_exist.py` fails
+  when a page names a file, command or test that does not exist. The context coupling step of `gate.py check`
+  (scripts/check_context_coupling.py) fails when a change deletes or renames a file that a page names and does
+  not change that page. A feature pull request fixes text it knows is wrong, and nothing else.
 - When work lands, any page that listed it as queued, open or not built is updated in the same pull request (search for the feature's name).
 - Caps are split triggers, not targets. Near a cap, split by heading into a sibling file, or summarise and link. Never drop words
   to fit. CONTEXT files hold routing only, so they have nothing to cram.

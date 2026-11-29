@@ -50,49 +50,29 @@ project-wide rule is [research integrity § Models and isolated workers](researc
 
 - Engineering approval of a synthetic rule never establishes market evidence (`_native_rule_protocol.py`). Real
   discovery through this lane is blocked before any data is read.
-- Synthetic position artifacts (`_native_rule_artifacts.py`) are distinct from statistical research evidence.
 - `ml_native_plan.py` and `ml_refit.py` produce inert diagnostics or metadata with no
   admission, registration or fit authority.
 
-## Launch identity
+## Daily rule contracts
 
-- `NativeLaunch` refuses a study without its typed `RuleAuthority`, a study that differs from the exact owner-approved
-  request, an unknown mode, or a symlinked or unresolved source (`_native_loop_admission.py`).
-- A launch measures its source and mode into a fingerprint; a child command needs a reservation and unchanged launch
-  bytes. Enforced by `tests/unit/test_native_launch_fingerprint_contracts.py` and
-  `tests/unit/test_native_public_contracts.py`.
-- A daily launch must equal `study_from_contract(approved)` and its measured implementation fingerprints must equal the
-  approved `hashes`; inputs are reopened and re-checked before launch.
+- The daily rule lane is retired. `alpha research run pilot` refuses a daily contract before any effect
+  (`research_cmds.py::_validate_registered_d0_contract`).
 - Daily rule contracts require exactly five variant exposures (three D0, two execution), five loop steps, and zero model
   calls, tokens and tool calls (`_native_daily_rule_protocol.validate_daily_contract`).
 
 ## Approval fingerprints
 
-- Rule approvals bind `rule_implementation_fingerprints` (`_native_rule_environment.py`): worker files, the worker
-  requirements lock, the measured isolated runtime, the probe evaluator, and the data or query hash. The `code` and
-  `evaluator` hashes bind code structure, not bytes ([ADR-0045](../../adr/0045-approvals-bind-code-structure.md),
-  `_structural_digest.py`); locks, the measured runtime and non-Python files stay bound by bytes.
-- For daily studies the `code` hash also covers `DAILY_GUARD_FILES`: every `_native_daily_rule_*` guard,
-  `_native_loop_admission.py`, `_native_rule_*` modules,
-  `control_store.py`, `_control_json.py`, `owner_auth.py`, `_artifacts.py`, `artifact_contract.py`, `durable_lease.py`,
-  `research_analysis_plan.py`, `crypto_price_snapshot_query.py`, `crypto_bulk_store.py`,
-  `_control_schema.py`, `_native_daily_rule_history.py`, `_ml_observation_store.py`, `job_capacity.py`,
-  `job_rows.py`, `job_store.py`, `home_db.py`, `paper_resources.py`, `run_store.py`, `run_context.py`, `_native_tearsheet.py`, `research_readiness.py`,
-  `research_runtime.py`, the package `__init__.py`, and the
-  worker `daily_container_entry.py` ([ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)).
-- Every `alpha_cli` import in a bound file, at module level or inside a function, must reach a bound file or a reviewed
-  exemption whose import never executes on a daily path (`tests/unit/test_daily_guard_boundary.py::REVIEWED_OUTSIDE`);
-  a new import of an unbound module fails that test. `alpha_research`, `alpha_validation` and `research_cmds.py` are not
-  bound by daily approvals (open owner decision).
-- A comment, formatting or unread-docstring edit to those files keeps an approval valid; any change to what they do
-  invalidates every existing daily rule approval, so say so in the change description. Rule approvals made before
-  ADR-0045 no longer verify and must be re-drafted and re-approved by the owner. See also
-  [engineering § Hash-bound source bytes](engineering.md#hash-bound-source-bytes).
+- No rule approval binds an `alpha_cli` file. The daily approval binding (`DAILY_GUARD_FILES`,
+  `rule_implementation_fingerprints`) is gone; the ADRs that made it are history
+  ([ADR-0045](../../adr/0045-approvals-bind-code-structure.md),
+  [ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)).
+- `measure_rule_environment` (`_native_rule_environment.py`) measures the two qualified rule runtimes;
+  `scripts/setup_rdagent.sh` and `scripts/cloud_setup.sh` call it.
 - A rule contract (daily or synthetic) runs only with the owner's review plus one consumed local-confirmation receipt
   for that exact contract and actor (`_native_rule_protocol.require_rule_confirmation`). Only the Workstation's local
   confirmation creates that receipt, so a bare `alpha research approve exploration` of a rule contract is refused
   before any review or phase change (`ControlStore.review_research_contract`); the owner approves it in the Workstation.
-- Symlinked guard files, runtime roots, metadata or packages, and stray bytecode in the runtime, fail closed.
+- Symlinked runtime roots, metadata or packages, and stray bytecode in the runtime, fail closed.
 - The measured runtime also pins the root `uv.lock` and the source bytes of the packages in its profile; changing
   either fails the measurement.
 
@@ -100,12 +80,8 @@ project-wide rule is [research integrity § Models and isolated workers](researc
 
 - Stale-heartbeat reconciliation skips jobs with a native claim: lease age proves no process ended, so capacity and the
   reservation stay held until the owner records cleanup.
-- The daily rule container (`_native_daily_rule_container.py`) gets no Docker socket, credentials, shell, checkout parent
-  or mutable package path, and needs supported Linux resource enforcement.
 
 ## Results and inspection
 
-- Results are validated from the same bounded receipt bytes observed after child cleanup (`NativeLaunch.verify_result`),
-  capped at `MAX_NATIVE_RECEIPT_BYTES`.
 - Never start a replacement job, borrow a reservation or reset counters from inspection output; reconcile through the
   original owner process. Cross-owner restart continuation does not exist.

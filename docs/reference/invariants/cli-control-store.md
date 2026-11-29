@@ -136,6 +136,5 @@ workspaces. [ADR-0014](../../adr/0014-cli-owned-development-control-plane.md)
 
 ## Approval-bound bytes
 
-- `control_store.py`, `_control_json.py`, `owner_auth.py` and `durable_lease.py` are in the daily native rule approval
-  fingerprint. Any byte edit invalidates existing daily rule approvals; see
+- No rule approval binds `control_store.py`, `_control_json.py`, `owner_auth.py` or `durable_lease.py` any more; see
   [command line native § Approval fingerprints](cli-native.md#approval-fingerprints).

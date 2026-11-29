@@ -63,8 +63,8 @@ this file holds the command-line specifics.
   invalidates it. An approval made before ADR-0045 (scheme 1, exact bytes) still verifies only against identical bytes
   (`_approved_code_scheme`) until the owner re-approves. Editing `_structural_digest.py` itself invalidates every scheme-2 approval.
 - `dependency_lock` is the repository `uv.lock` bytes, so a lock change has the same effect.
-- Daily native rule contracts use a different fingerprint (`_native_rule_environment.rule_implementation_fingerprints`);
-  see [command line native § Approval fingerprints](cli-native.md#approval-fingerprints).
+- A daily native rule contract cannot run a pilot: the daily lane is retired; see
+  [command line native § Approval fingerprints](cli-native.md#approval-fingerprints).
 - General rule: [engineering § Hash-bound source bytes](engineering.md#hash-bound-source-bytes).
 
 ## Mechanical evidence

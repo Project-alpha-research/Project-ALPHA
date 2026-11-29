@@ -646,10 +646,10 @@ def _is_crypto_crowding_contract(payload: Mapping[str, object]) -> bool:
 
 
 def _validate_registered_d0_contract(payload: Mapping[str, object]) -> dict[str, object]:
-    from alpha_cli._native_daily_rule_protocol import contract_is_daily, validate_daily_contract
+    from alpha_cli._native_daily_rule_protocol import contract_is_daily
 
     if contract_is_daily(payload):
-        return validate_daily_contract(payload)
+        raise DataError("the daily rule lane is retired; a daily contract cannot run a D0 pilot")
     return (
         validate_crypto_d0_contract(payload)
         if _is_crypto_crowding_contract(payload)
@@ -658,12 +658,6 @@ def _validate_registered_d0_contract(payload: Mapping[str, object]) -> dict[str,
 
 
 def _registered_d0_execution_fingerprint(payload: Mapping[str, object]) -> str:
-    from alpha_cli._native_daily_rule_protocol import contract_is_daily
-
-    if contract_is_daily(payload):
-        from alpha_cli._native_rule_artifacts import d0_fingerprint
-
-        return d0_fingerprint(payload)
     return (
         crypto_d0_execution_fingerprint(payload)
         if _is_crypto_crowding_contract(payload)
@@ -694,18 +688,6 @@ def _run_registered_d0_pilot(
     contract_id: str,
     contract: Mapping[str, object],
 ) -> dict[str, Any]:
-    from alpha_cli._native_daily_rule_protocol import contract_is_daily
-
-    if contract_is_daily(contract):
-        from alpha_cli._native_rule_artifacts import d0_fingerprint, publish_rule_run
-
-        return publish_rule_run(
-            data_dir,
-            project_id=project_id,
-            contract_id=contract_id,
-            contract=contract,
-            execution_fingerprint=d0_fingerprint(contract),
-        )
     if _is_crypto_crowding_contract(contract):
         return run_crypto_crowding_pilot(
             data_dir,
@@ -2139,17 +2121,7 @@ def run_research(
                 "synthetic pilot stopped after the initial attempt and two safe retries; owner "
                 "revision or disposition is required"
             )
-        from alpha_cli._native_daily_rule_protocol import contract_is_daily, study_from_contract
-
-        if contract_is_daily(payload):
-            from alpha_cli._native_rule_environment import rule_implementation_fingerprints
-
-            drifted = payload.get("hashes") != rule_implementation_fingerprints(
-                True, daily_study=study_from_contract(payload)
-            )
-        else:
-            drifted = _implementation_drifted(payload.get("hashes"))
-        if drifted:
+        if _implementation_drifted(payload.get("hashes")):
             raise DataError(
                 "approved research implementation fingerprints no longer match the executable "
                 "code, dependency lock, evaluator, or environment; create and approve a revised "

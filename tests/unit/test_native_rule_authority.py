@@ -18,7 +18,7 @@ from tests.unit.test_research_control_store import PROJECT_ID
 
 @pytest.fixture
 def configured_rule_source() -> Path:
-    from alpha_cli._native_loop_admission import WORKER
+    from alpha_cli._native_rule_environment import WORKER
 
     configured = os.environ.get("ALPHA_RDAGENT_SOURCE")
     if configured is None:
@@ -187,99 +187,8 @@ def _approve(
         owner_auth.verify_local_confirmation(**confirm)
 
 
-def _pilot(
-    tmp_path: Path,
-    fingerprints: dict[str, str | None] | None = None,
-    *,
-    costed: bool = False,
-    project_id: str = PROJECT_ID,
-) -> None:
-    from datetime import timedelta
-
-    from alpha_cli._native_rule_artifacts import d0_fingerprint, publish_rule_run
-    from alpha_cli.control_store import ControlStore
-    from tests.unit.test_research_control_store import START, _d0_acceptance_ref
-
-    _approve(tmp_path, fingerprints, costed=costed, project_id=project_id)
-    store = ControlStore(tmp_path)
-    cid = str(store.research_case_summary(project_id)["active_contract_id"])
-    payload = cast(dict[str, object], store.get_research_contract(cid)["payload"])
-    store.transition_research_phase(
-        project_id,
-        to_phase="pilot",
-        contract_id=cid,
-        actor="owner:local-confirmation",
-        reason="Approved synthetic fixture",
-        next_action="Run D0",
-        responsibility="codex",
-        at=START + timedelta(minutes=7),
-    )
-    store.transition_research_execution(
-        project_id,
-        to_state="queued",
-        contract_id=cid,
-        actor="synthetic-test-agent",
-        reason="Queue D0",
-        next_action="Run D0",
-        responsibility="codex",
-        at=START + timedelta(minutes=8),
-    )
-    fingerprint = d0_fingerprint(payload)
-    reservation = store.reserve_d0_research_launch(
-        project_id, cid, config_fingerprint=fingerprint, at=START + timedelta(minutes=9)
-    )
-    manifest = publish_rule_run(
-        tmp_path,
-        project_id=project_id,
-        contract_id=cid,
-        contract=payload,
-        execution_fingerprint=fingerprint,
-    )
-    assert set(manifest["artifacts"]) == {"baseline.json", "control.json", "d0_acceptance.json"}
-    store.record_research_attempt(
-        project_id,
-        cid,
-        kind="d0-synthetic-pilot",
-        status="completed",
-        config_fingerprint=fingerprint,
-        budget_used={},
-        run_id=manifest["run_id"],
-        details={
-            "attempt_number": 1,
-            "evidence_zone": "D0",
-            "d0_acceptance_ref": _d0_acceptance_ref(tmp_path, manifest["run_id"]),
-        },
-        launch_reservation_id=str(reservation["reservation_id"]),
-        at=START + timedelta(minutes=10),
-    )
-    store.transition_research_execution(
-        project_id,
-        to_state="idle",
-        contract_id=cid,
-        actor="synthetic-test-agent",
-        reason="D0 finished",
-        next_action="Reserve native trial",
-        responsibility="codex",
-        at=START + timedelta(minutes=10, seconds=1),
-    )
-    store.transition_research_phase(
-        project_id,
-        to_phase="deep_research",
-        contract_id=cid,
-        actor="synthetic-test-agent",
-        reason="Verified D0 mechanics",
-        next_action="Reserve one synthetic native trial",
-        responsibility="codex",
-        at=START + timedelta(minutes=11),
-    )
-
-
 def test_rule_approval_requires_real_consumed_confirmation(tmp_path: Path) -> None:
     _approve(tmp_path)
-
-
-def test_rule_d0_uses_immutable_position_artifacts(tmp_path: Path) -> None:
-    _pilot(tmp_path)
 
 
 @pytest.mark.parametrize(
@@ -333,97 +242,11 @@ def test_real_discovery_is_blocked_without_reading_data() -> None:
     assert "owner_frozen_contract" in cast(list[str], result["missing_fields"])
 
 
-def test_reapproved_renamed_project_cannot_reset_trial_exposure(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from datetime import timedelta
-
-    import tests.unit.test_research_control_store as fixtures
-    from tests.unit.test_research_control_store import START, _native_d1_job
-
-    first_job = "99aa3c1e-854b-4c96-b91f-f023820f2851"
-    second_job = "26fa5abb-a18f-40d0-bef5-05cb0573160a"
-    second_project = "ad1357e3-4ddc-42fa-968a-aedc503324bb"
-    root = tmp_path
-    _pilot(root)
-    store = ControlStore(root)
-    cid = str(store.research_case_summary(PROJECT_ID)["active_contract_id"])
-    _, reservation = _native_d1_job(
-        store, cid, job_id=first_job, started_at=START + timedelta(minutes=12)
-    )
-    assert store.get_job(first_job)["job_id"] == first_job
-    with store._transaction(write=False) as connection:
-        assert not connection.execute(
-            "SELECT 1 FROM job_events WHERE job_id=? AND event_type LIKE 'native_%'",
-            (first_job,),
-        ).fetchall()
-    before = store.research_case_summary(PROJECT_ID)["elapsed_budget"]
-    store.record_research_attempt(
-        PROJECT_ID,
-        cid,
-        kind="d1-deep-research",
-        status="failed",
-        config_fingerprint=str(reservation["config_fingerprint"]),
-        budget_used={},
-        error="Synthetic inert proposal stopped before any process claim",
-        details={"attempt_number": 1, "evidence_zone": "D1"},
-        launch_reservation_id=str(reservation["reservation_id"]),
-        at=START + timedelta(minutes=13),
-    )
-    store.set_job_status(
-        first_job,
-        "failed",
-        terminal_error="Synthetic no-process failure",
-        at=START + timedelta(minutes=13),
-    )
-    store.transition_research_execution(
-        PROJECT_ID,
-        to_state="failed",
-        contract_id=cid,
-        actor="system",
-        reason="Inert synthetic trial failed",
-        next_action="Inspect retained charge",
-        responsibility="owner",
-        blocker="No process was started",
-        recovery="No retry allowed",
-        at=START + timedelta(minutes=14),
-    )
-    assert store.heavyweight_job_capacity()["active_count"] == 0
-    assert store.research_case_summary(PROJECT_ID)["elapsed_budget"] == before
-    _pilot(root, project_id=second_project)
-    second_cid = str(store.research_case_summary(second_project)["active_contract_id"])
-    assert second_cid != cid
-    with monkeypatch.context() as scoped:
-        # Select the second synthetic project in the existing inert-job fixture helper.
-        scoped.setattr(fixtures, "PROJECT_ID", second_project)
-        with pytest.raises(DataError, match="one trial exposure"):
-            _native_d1_job(
-                store, second_cid, job_id=second_job, started_at=START + timedelta(minutes=12)
-            )
-    with store._transaction(write=False) as connection:
-        assert not connection.execute(
-            "SELECT 1 FROM job_events WHERE job_id=? AND event_type LIKE 'native_%'",
-            (second_job,),
-        ).fetchall()
-    assert store.get_job(second_job)["job_id"] == second_job
-    assert not (root / f"payload-{first_job}").exists()
-    assert not (root / f"payload-{second_job}").exists()
-    with store._transaction(write=False) as connection:
-        assert (
-            connection.execute(
-                "SELECT COUNT(*) FROM research_launch_reservations WHERE phase='deep_research'"
-            ).fetchone()[0]
-            == 1
-        )
-
-
 @pytest.mark.parametrize("costed", [False, True])
 def test_qualified_installed_bytes_are_rechecked_before_admission(
     monkeypatch: pytest.MonkeyPatch, costed: bool, configured_rule_source: Path
 ) -> None:
-    from alpha_cli._native_loop_admission import WORKER
-    from alpha_cli._native_rule_environment import measure_rule_environment
+    from alpha_cli._native_rule_environment import WORKER, measure_rule_environment
 
     runtime = WORKER / (".venv-economics-qualified" if costed else ".venv-rule-qualified")
     target = runtime / "lib/python3.12/site-packages/alpha_strategies/rules.py"
@@ -450,67 +273,3 @@ def test_runtime_inventory_rejects_cache_and_symlink(tmp_path: Path) -> None:
     with pytest.raises(DataError, match="package symlink"):
         _files(tmp_path)
 
-
-@pytest.mark.parametrize(
-    "mutation",
-    [
-        "source",
-        "created_at",
-        "adapter_version",
-        "parser_version",
-        "snapshot_id",
-        "schema_version",
-        "empty_symbols",
-        "extra_symbol",
-        "missing_provenance",
-        "extra_actions",
-        "provenance_source",
-        "provenance_adapter_version",
-        "provenance_parser_version",
-        "provenance_schema_version",
-    ],
-)
-def test_costed_snapshot_rejects_rehashed_lineage_without_repair(
-    tmp_path: Path, mutation: str
-) -> None:
-    import json
-
-    from alpha_cli._native_rule_projection import _snapshot
-    from alpha_cli._native_rule_protocol import canonical
-
-    snapshot_id, expected_hash = _snapshot(tmp_path)
-    snapshot = tmp_path / "snapshots" / snapshot_id
-    manifest_path = snapshot / "manifest.json"
-    original = manifest_path.read_bytes()
-    manifest = json.loads(original)
-    entry = manifest["symbols"]["RULES"]
-    provenance_path = snapshot / entry["provenance_file"]
-    original_provenance = provenance_path.read_bytes()
-    if mutation.startswith("provenance_"):
-        field = mutation.removeprefix("provenance_")
-        provenance = json.loads(original_provenance)
-        provenance[field] = 2 if field == "schema_version" else "unadmitted"
-        provenance_path.write_text(canonical(provenance))
-        entry["provenance_sha256"] = hashlib.sha256(provenance_path.read_bytes()).hexdigest()
-    elif mutation == "empty_symbols":
-        manifest["symbols"] = {}
-    elif mutation == "extra_symbol":
-        manifest["symbols"]["UNADMITTED"] = dict(entry)
-    elif mutation == "missing_provenance":
-        del entry["provenance_file"], entry["provenance_sha256"]
-    elif mutation == "extra_actions":
-        entry["actions_file"] = entry["bars_file"]
-        entry["actions_sha256"] = entry["bars_sha256"]
-    else:
-        manifest[mutation] = 2 if mutation == "schema_version" else "unadmitted"
-    manifest_path.write_text(canonical(manifest))
-    changed_manifest = manifest_path.read_bytes()
-    changed_provenance = provenance_path.read_bytes()
-    for create in (False, True):
-        with pytest.raises(DataError, match="costed synthetic snapshot"):
-            _snapshot(tmp_path, create=create)
-        assert manifest_path.read_bytes() == changed_manifest
-        assert provenance_path.read_bytes() == changed_provenance
-    manifest_path.write_bytes(original)
-    provenance_path.write_bytes(original_provenance)
-    assert _snapshot(tmp_path, create=False) == (snapshot_id, expected_hash)

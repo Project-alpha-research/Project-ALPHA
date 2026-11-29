@@ -12,25 +12,14 @@ import json
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
 from alpha_cli import _native_rule_environment
-from alpha_cli._native_loop_admission import (
-    MAX_NATIVE_RECEIPT_BYTES,
-    SOURCE_SHA256,
-    WORKER,
-    WORKER_FILES,
-    NativeLaunch,
-    measure_native_proposal,
-)
-from alpha_cli._native_rule_authority import RuleAuthority
 from alpha_cli._native_rule_environment import measure_rule_environment
-from alpha_cli._native_rule_protocol import selected_study
 from alpha_core import DataError
 
-JOB = "4c657d82-fc1a-44d8-b49b-bfdcfe93c52c"
 POSITIONS = ("alpha-core", "alpha-patterns", "alpha-strategies")
 COSTED = (*POSITIONS, "alpha-backtest", "alpha-data")
 
@@ -225,134 +214,3 @@ def test_positions_profile_is_refused_as_costed(
     with pytest.raises(DataError, match="unknown fixed rule import profile"):
         measure_rule_environment(costed=True)
 
-
-@pytest.fixture
-def unpinned_source(tmp_path: Path) -> Path:
-    source = (tmp_path / "native-source").resolve()
-    source.mkdir()
-    return source
-
-
-def test_launch_constructor_refuses_unbound_or_mistyped_studies(unpinned_source: Path) -> None:
-    study = selected_study(False)
-    with pytest.raises(DataError, match="native scientific study blocked"):
-        NativeLaunch(unpinned_source, "INCONCLUSIVE", study=study)
-    imposter = cast(RuleAuthority, object())
-    with pytest.raises(DataError, match="rule launch requires its exact typed study and authority"):
-        NativeLaunch(unpinned_source, "INCONCLUSIVE", study=study, authority=imposter)
-
-
-def test_launch_constructor_refuses_unknown_modes_and_unresolved_sources(
-    unpinned_source: Path,
-) -> None:
-    with pytest.raises(DataError, match="invalid fixed native fixture source/mode"):
-        NativeLaunch(unpinned_source, "APPROVED")
-    alias = unpinned_source.parent / "alias"
-    alias.symlink_to(unpinned_source, target_is_directory=True)
-    with pytest.raises(DataError, match="invalid fixed native fixture source/mode"):
-        NativeLaunch(alias, "INCONCLUSIVE")
-    with pytest.raises(DataError, match="invalid fixed native fixture source/mode"):
-        NativeLaunch(unpinned_source / ".." / unpinned_source.name, "INCONCLUSIVE")
-    # A valid mode on an unpinned source is still refused: the constructor measures the pin.
-    with pytest.raises(DataError, match="fixed native fixture requires pinned source"):
-        NativeLaunch(unpinned_source, "INCONCLUSIVE")
-
-
-def test_native_proposal_measurement_verifies_the_pinned_source(unpinned_source: Path) -> None:
-    with pytest.raises(DataError, match="fixed native fixture requires pinned source"):
-        measure_native_proposal(unpinned_source, "INCONCLUSIVE")
-    module = unpinned_source / "rdagent" / "__init__.py"
-    _write(module, b"# synthetic, not the pinned tree\n")
-    with pytest.raises(DataError, match="pinned native source tree mismatch"):
-        measure_native_proposal(unpinned_source, "INCONCLUSIVE")
-    (unpinned_source / "rdagent" / "link.py").symlink_to(module)
-    with pytest.raises(DataError, match="native source symlinks are unsupported"):
-        measure_native_proposal(unpinned_source, "INCONCLUSIVE")
-
-
-def _unadmitted_launch(source: Path) -> NativeLaunch:
-    """Only for verify_result/command's own guards; the real constructor enforces the pin."""
-    launch = NativeLaunch.__new__(NativeLaunch)
-    fields = {"source": source, "mode": "INCONCLUSIVE", "study": None, "authority": None}
-    for name, value in {**fields, "fingerprint": "0" * 64}.items():
-        object.__setattr__(launch, name, value)
-    return launch
-
-
-ADMISSION: dict[str, object] = {"schema": "SyntheticNativeAdmissionV1", "job_id": JOB}
-
-
-def _mapped_receipt() -> dict[str, object]:
-    """Every field the synthetic mapping checks, as the verifier would expect it."""
-    return {
-        "admission": ADMISSION,
-        "scientific_acceptance": "not_admitted",
-        "authority": "none",
-        "synthetic": True,
-        "source_tree_sha256": SOURCE_SHA256,
-        "binding_sha256": _sha(_canonical(ADMISSION)),
-        "imported_worker_sha256": {
-            name.removesuffix(".py"): _sha((WORKER / name).read_bytes())
-            for name in WORKER_FILES
-            if name.endswith(".py") and name != "fixture_entry.py"
-        },
-        "checks": {
-            "events": ["direct_exp_gen", "coding", "running", "feedback", "record"],
-            "label": "INCONCLUSIVE",
-            "metrics": [["net_return", -0.125, "fraction"], ["cost", 0.03125, "fraction"]],
-        },
-        "checkpoint_binding_verified": True,
-    }
-
-
-def test_result_publication_must_be_a_bounded_regular_receipt(
-    tmp_path: Path, unpinned_source: Path
-) -> None:
-    launch = _unadmitted_launch(unpinned_source)
-    work = tmp_path / "work"
-    work.mkdir()
-    with pytest.raises(DataError, match="publication missing or invalid"):
-        launch.verify_result(work, ADMISSION)
-    elsewhere = tmp_path / "elsewhere.json"
-    elsewhere.write_text(json.dumps(_mapped_receipt()))
-    (work / "receipt.json").symlink_to(elsewhere)
-    with pytest.raises(DataError, match="publication missing or invalid"):
-        launch.verify_result(work, ADMISSION)
-    (work / "receipt.json").unlink()
-    (work / "receipt.json").write_bytes(b" " * (MAX_NATIVE_RECEIPT_BYTES + 1))
-    with pytest.raises(DataError, match="exceeds fixed receipt limit"):
-        launch.verify_result(work, ADMISSION)
-
-
-@pytest.mark.parametrize(
-    "field,value",
-    [
-        ("admission", {**ADMISSION, "job_id": "another"}),
-        ("checks", {"events": ["direct_exp_gen"], "label": "SUPPORTED", "metrics": []}),
-        ("scientific_acceptance", "admitted"),
-        ("binding_sha256", "0" * 64),
-    ],
-)
-def test_result_mapping_refuses_each_changed_field(
-    tmp_path: Path, unpinned_source: Path, field: str, value: object
-) -> None:
-    launch = _unadmitted_launch(unpinned_source)
-    receipt = tmp_path / "receipt.json"
-    receipt.write_text(json.dumps(_mapped_receipt()))
-    # The faithful mapping reaches the final launch re-measurement, which refuses this unpinned
-    # source; a single changed field is refused earlier, by the mapping check itself.
-    with pytest.raises(DataError, match="fixed native fixture requires pinned source"):
-        launch.verify_result(tmp_path, ADMISSION)
-    receipt.write_text(json.dumps({**_mapped_receipt(), field: value}))
-    with pytest.raises(DataError, match="changed its admitted identity or exact mapping"):
-        launch.verify_result(tmp_path, ADMISSION)
-
-
-def test_child_command_requires_a_reservation_and_unchanged_launch_bytes(
-    unpinned_source: Path,
-) -> None:
-    launch = _unadmitted_launch(unpinned_source)
-    with pytest.raises(DataError, match="native child requires its committed reservation"):
-        launch.command(None)
-    with pytest.raises(DataError, match="fixed native fixture requires pinned source"):
-        launch.command(ADMISSION)

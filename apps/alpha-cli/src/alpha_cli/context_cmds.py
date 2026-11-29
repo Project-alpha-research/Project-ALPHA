@@ -161,7 +161,7 @@ def show(
     _bounds(lower, upper)
     if view not in {"known", "first", "latest"}:
         raise typer.BadParameter("--view must be known, first or latest")
-    assert cutoff is not None
+    assert cutoff is not None  # noqa: S101
     try:
         df = load_series(series_id, data_dir=AlphaSettings().data_dir)
         df = (
@@ -218,9 +218,9 @@ def window(
     """
     lower, upper = _date(start), _date(end)
     _bounds(lower, upper)
-    assert lower is not None and upper is not None
+    assert lower is not None and upper is not None  # noqa: S101
     cutoff = _date(as_of, upper)
-    assert cutoff is not None
+    assert cutoff is not None  # noqa: S101
     data_dir = AlphaSettings().data_dir
     rows = []
     try:

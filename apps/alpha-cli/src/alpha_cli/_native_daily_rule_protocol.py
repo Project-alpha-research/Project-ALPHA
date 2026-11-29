@@ -242,7 +242,7 @@ def validate_daily_contract(contract: Mapping[str, object]) -> dict[str, object]
     ):
         raise DataError("daily rule budget/profile/query differs from frozen study bounds")
     plan = contract["analysis_plan"]
-    assert isinstance(plan, Mapping)
+    assert isinstance(plan, Mapping)  # noqa: S101
     validate_daily_plan(plan, max_grid_cells=variants)
     return daily_operator(study)
 
@@ -263,7 +263,7 @@ def daily_position_payload(study: DailyRuleStudyV1) -> dict[str, object]:
     """Pure deterministic signal projection; confers neither admission nor acceptance."""
     request = daily_worker_request(study)
     bars = request["bars"]
-    assert isinstance(bars, list)
+    assert isinstance(bars, list)  # noqa: S101
     spec = rule_spec_from_json(study.rules_spec)
     baseline = [
         rule_signal(

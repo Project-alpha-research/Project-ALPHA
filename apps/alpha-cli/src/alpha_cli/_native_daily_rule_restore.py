@@ -120,7 +120,7 @@ def restore_daily_rule_evidence(root: Path, reference_root: Path, job_id: str) -
     if not isinstance(selectors, dict):
         raise DataError("daily reference projection selectors are invalid")
     roles = selectors["roles"]
-    assert isinstance(roles, dict)
+    assert isinstance(roles, dict)  # noqa: S101
     run_ids = [run_id, *(str(roles[role]["run_id"]) for role in ("baseline", "control"))]
     files: list[tuple[str, bytes]] = []
 
@@ -139,7 +139,7 @@ def restore_daily_rule_evidence(root: Path, reference_root: Path, job_id: str) -
         selected_dir = _safe_file(reference_root, "runs/" + selected_id)
         selected_manifest = _artifacts.read_manifest(selected_dir)
         artifacts = selected_manifest["artifacts"]
-        assert isinstance(artifacts, dict)
+        assert isinstance(artifacts, dict)  # noqa: S101
         for name in [*artifacts, "manifest.json"]:
             relative = "runs/" + selected_id + "/" + name
             include(relative)

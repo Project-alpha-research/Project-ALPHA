@@ -96,7 +96,7 @@ def _relationship(record: dict[str, object], name: str, network: str) -> str:
     if not isinstance(relationships, dict) or not isinstance(relationships.get(name), dict):
         raise DataError("GeckoTerminal pool relationships are invalid")
     relation = relationships[name]
-    assert isinstance(relation, dict)
+    assert isinstance(relation, dict)  # noqa: S101
     data = relation.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("id"), str):
         raise DataError("GeckoTerminal pool relationship identity is invalid")
@@ -116,7 +116,7 @@ def parse_top_pools(payload: bytes, *, network: str) -> pl.DataFrame:
         raise DataError("GeckoTerminal pool data is invalid")
     rows: list[dict[str, object]] = []
     for record in data:
-        assert isinstance(record, dict)
+        assert isinstance(record, dict)  # noqa: S101
         attributes = record.get("attributes")
         if record.get("type") != "pool" or not isinstance(attributes, dict):
             raise DataError("GeckoTerminal pool record is invalid")
@@ -173,7 +173,7 @@ def parse_pool_ohlcv(payload: bytes, *, network: str, pool_address: str) -> pl.D
     if not isinstance(data, dict) or not isinstance(data.get("attributes"), dict):
         raise DataError("GeckoTerminal OHLCV data is invalid")
     attributes = data["attributes"]
-    assert isinstance(attributes, dict)
+    assert isinstance(attributes, dict)  # noqa: S101
     values = attributes.get("ohlcv_list")
     if not isinstance(values, list):
         raise DataError("GeckoTerminal OHLCV list is invalid")
@@ -184,7 +184,7 @@ def parse_pool_ohlcv(payload: bytes, *, network: str, pool_address: str) -> pl.D
     ):
         raise DataError("GeckoTerminal OHLCV token identity is invalid")
     base, quote = meta["base"], meta["quote"]
-    assert isinstance(base, dict) and isinstance(quote, dict)
+    assert isinstance(base, dict) and isinstance(quote, dict)  # noqa: S101
     base_address, quote_address = base.get("address"), quote.get("address")
     if not isinstance(base_address, str) or not isinstance(quote_address, str):
         raise DataError("GeckoTerminal OHLCV contract identity is invalid")
@@ -232,7 +232,7 @@ def parse_pool_trades(payload: bytes, *, network: str, pool_address: str) -> pl.
         raise DataError("GeckoTerminal trade data is invalid")
     rows: list[dict[str, object]] = []
     for provider_rank, record in enumerate(data):
-        assert isinstance(record, dict)
+        assert isinstance(record, dict)  # noqa: S101
         attributes = record.get("attributes")
         trade_id = record.get("id")
         if record.get("type") != "trade" or not isinstance(attributes, dict):

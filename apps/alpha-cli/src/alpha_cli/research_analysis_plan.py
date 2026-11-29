@@ -214,7 +214,7 @@ def validate_analysis_plan(plan: Mapping[str, object], *, max_grid_cells: int) -
         {**structural, "schema": ANALYSIS_PLAN_SCHEMA}, max_grid_cells=max_grid_cells
     )
     original_entries = plan["families"]
-    assert isinstance(original_entries, list)
+    assert isinstance(original_entries, list)  # noqa: S101
     for entry, original in zip(legacy["families"], original_entries, strict=True):
         family = str(entry["family"])
         descriptor = ANALYSIS_FAMILIES[family]

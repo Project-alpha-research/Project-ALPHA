@@ -60,7 +60,7 @@ def sup_f(inputs: Inputs, params: dict[str, Any], rng: Generator | None) -> Resu
         return unavailable(
             SUPF_KEYS, "Returns do not vary or fit a break exactly, so no test applies."
         )
-    assert rng is not None
+    assert rng is not None  # noqa: S101
     beaten = 0
     for start in range(0, sims, CHUNK):
         draws = rng.standard_normal((min(CHUNK, sims - start), n))

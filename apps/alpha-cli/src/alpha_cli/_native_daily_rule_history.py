@@ -86,7 +86,7 @@ def read_history(store: ControlStore, *, limit: int, offset: int) -> dict[str, o
             FROM classified""",
             parameters,
         ).fetchone()
-        assert row is not None
+        assert row is not None  # noqa: S101
         counts = {
             name: int(row[name])
             for name in ("contract_count", "daily_contract_count", "unclassified_contract_count")
@@ -103,7 +103,7 @@ def read_history(store: ControlStore, *, limit: int, offset: int) -> dict[str, o
                 ON c.contract_id=r.contract_id AND c.project_id=r.project_id""",
             parameters,
         ).fetchone()
-        assert row is not None
+        assert row is not None  # noqa: S101
         counts.update(
             {
                 name: int(row[name])

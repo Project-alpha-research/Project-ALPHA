@@ -24,7 +24,7 @@ from alpha_data.store import ParquetStore
 def _snapshot(data_dir: Path, *, create: bool = True) -> tuple[str, str]:
     study = fixed_costed_study().to_dict()
     rows = study["bars"]
-    assert isinstance(rows, list)
+    assert isinstance(rows, list)  # noqa: S101
     frame = pl.DataFrame(
         {
             "ts": [datetime.fromisoformat(row[0]) for row in rows],

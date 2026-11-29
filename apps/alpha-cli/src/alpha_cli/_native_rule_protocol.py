@@ -174,7 +174,7 @@ def position_payload(costed: bool = False) -> dict[str, object]:
     if costed:
         document = fixed_costed_study().to_dict()
         rows = document["bars"]
-        assert isinstance(rows, list)
+        assert isinstance(rows, list)  # noqa: S101
         actual = [
             [
                 rule_signal(

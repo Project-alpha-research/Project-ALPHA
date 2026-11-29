@@ -1930,12 +1930,12 @@ def _research_d2_topology(payload: Mapping[str, object]) -> tuple[dict[str, obje
         from alpha_cli._native_daily_rule_protocol import daily_topology, study_from_contract
 
         daily_protocol = payload.get("protocol")
-        assert isinstance(daily_protocol, Mapping)
+        assert isinstance(daily_protocol, Mapping)  # noqa: S101
         expected = daily_topology(study_from_contract(payload))
         if daily_protocol.get("evidence_topology") != expected:
             raise DataError("daily discovery topology cannot allocate protected samples")
         daily_d2 = expected["D2"]
-        assert isinstance(daily_d2, dict)
+        assert isinstance(daily_d2, dict)  # noqa: S101
         return daily_d2, str(daily_d2["boundary_hash"])
     protocol = payload.get("protocol")
     if not isinstance(protocol, dict):

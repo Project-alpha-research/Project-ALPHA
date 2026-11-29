@@ -80,6 +80,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 - A handler names the error it expects (ruff `BLE001`). A blind `except Exception` needs a
   `# noqa: BLE001` with a reason. The recorded list (noqa comments and `per-file-ignores`) may only shrink.
+- Product code has no `assert` (ruff `S101`): it uses a real check and raises a named error.
+  `assert` stays in tests. The recorded list of old asserts may only shrink.
 
 ## Hash-bound source bytes
 

@@ -337,7 +337,7 @@ def parse_binance_exchange_info(
             or not _provider_symbol(quote_asset)
         ):
             raise DataError("Binance exchange-info symbol is malformed")
-        assert isinstance(symbol, str)
+        assert isinstance(symbol, str)  # noqa: S101
         if symbol in seen:
             raise DataError("Binance exchange-info contains duplicate symbols")
         seen.add(symbol)

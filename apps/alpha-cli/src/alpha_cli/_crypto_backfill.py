@@ -450,7 +450,7 @@ def run_backfill(
                     "completed backfill windows require evidence verification before resume"
                 )
             entry = ledger.entry(key)
-            assert entry is not None
+            assert entry is not None  # noqa: S101
             ledger._check_owner()
             verify_completed(symbol, window, entry)
             verified.add(key)
@@ -473,7 +473,7 @@ def run_backfill(
                 return
             if ledger.state(key) == "split":
                 halves = split_window(window)
-                assert halves is not None  # validated by the all-window preflight
+                assert halves is not None  # validated by the all-window preflight  # noqa: S101
                 for half in halves:
                     _acquire_window(symbol, base, quote_asset, half)
                 return
@@ -494,7 +494,7 @@ def run_backfill(
                 result = acquire(*args, **parameters)
             except DataError as exc:
                 if provider == "binance" and _awaits_publication(window, now, exc):
-                    assert window.period is not None
+                    assert window.period is not None  # noqa: S101
                     awaiting_publication.append(window.period)
                     if log is not None:
                         log(f"not published yet {key}")

@@ -73,7 +73,7 @@ def publish_rule_run(
         # Pure validation before the first artifact write; publication order is unchanged.
         economics = validate_costed_result(native_receipt.get("economics"))
     fixture = operator["fixture"]
-    assert isinstance(fixture, dict)
+    assert isinstance(fixture, dict)  # noqa: S101
     dataset_hash = (
         fixture["definition_fingerprint"] if native_receipt is None else study_data_hash(costed)
     )

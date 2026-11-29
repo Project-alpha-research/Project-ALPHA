@@ -399,7 +399,7 @@ def claim(store: ControlStore, job_id: str, owner: object) -> dict[str, object]:
     if owner.root != store._data_dir:
         raise DataError("native owner belongs to another synthetic store")
     if owner.native is not None and _is_daily_study(owner.native.study):
-        assert owner.native.authority is not None
+        assert owner.native.authority is not None  # noqa: S101
         owner.native.authority.reopen_daily_inputs()
     fields = owner.claim_fields()
     with store._transaction(write=True) as connection:
@@ -474,7 +474,7 @@ def claim(store: ControlStore, job_id: str, owner: object) -> dict[str, object]:
                 ):
                     raise DataError("rule study differs from approved request")
                 review = ControlStore._latest_research_review(connection, authority.contract_id)
-                assert review is not None
+                assert review is not None  # noqa: S101
                 receipt_id = require_rule_confirmation(
                     connection, authority.project_id, authority.contract_id, str(review["actor"])
                 )
@@ -497,7 +497,7 @@ def claim(store: ControlStore, job_id: str, owner: object) -> dict[str, object]:
                 }
             daily = _is_daily_study(owner.native.study)
             if daily:
-                assert _is_daily_study(owner.native.study)
+                assert _is_daily_study(owner.native.study)  # noqa: S101
                 if owner.seconds > owner.native.study.resources.max_wall_seconds:
                     raise DataError("daily owner deadline exceeds frozen resources")
                 rule_extra["query_sha256"] = owner.native.study.query_sha256

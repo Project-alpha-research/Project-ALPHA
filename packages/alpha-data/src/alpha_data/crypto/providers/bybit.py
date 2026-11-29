@@ -235,14 +235,14 @@ def parse_instruments(
     if category not in _CATEGORIES:
         raise DataError("Bybit requested category is invalid")
     fetched_at = _timestamp(fetched_at_ms, "fetch")
-    assert fetched_at is not None
+    assert fetched_at is not None  # noqa: S101
     result, _ = _result_object(payload)
     _category(result.get("category"), category)
     rows: list[dict[str, object]] = []
     for record in _record_list(result):
         symbol = _text(record, "symbol")
         base_coin = _text(record, "baseCoin")
-        assert symbol is not None and base_coin is not None
+        assert symbol is not None and base_coin is not None  # noqa: S101
         launch_ms = _integer(record, "launchTime", optional=category == "spot")
         delivery_ms = _integer(record, "deliveryTime", optional=True)
         if category != "spot" and launch_ms is None:
@@ -266,7 +266,7 @@ def parse_instruments(
         option_kind: str | None = None
         if category == "option":
             quote_coin = _text(record, "quoteCoin")
-            assert quote_coin is not None
+            assert quote_coin is not None  # noqa: S101
             expiry_code, strike_price, option_kind = _option_identity(symbol, base_coin, quote_coin)
             provider_kind = _text(record, "optionsType")
             if provider_kind is None or provider_kind.casefold() != option_kind:
@@ -308,7 +308,7 @@ def parse_funding_history(payload: bytes) -> pl.DataFrame:
     for record in _record_list(result):
         timestamp_ms = _integer(record, "fundingRateTimestamp")
         funding_rate = _number(record, "fundingRate")
-        assert timestamp_ms is not None and funding_rate is not None
+        assert timestamp_ms is not None and funding_rate is not None  # noqa: S101
         rows.append(
             {
                 "timestamp": _timestamp(timestamp_ms, "funding"),
@@ -376,7 +376,7 @@ def parse_open_interest(payload: bytes) -> tuple[pl.DataFrame, str | None]:
         timestamp_ms = _integer(record, "timestamp")
         value = _number(record, "openInterest")
         single = _number(record, "singleOpenInterest", optional=True)
-        assert timestamp_ms is not None and value is not None
+        assert timestamp_ms is not None and value is not None  # noqa: S101
         if value < 0 or (single is not None and (single < 0 or single > value)):
             raise DataError("Bybit open interest is outside valid bounds")
         rows.append(
@@ -404,7 +404,7 @@ def parse_long_short_ratio(
         timestamp_ms = _integer(record, "timestamp")
         buy = _number(record, "buyRatio")
         sell = _number(record, "sellRatio")
-        assert timestamp_ms is not None and buy is not None and sell is not None
+        assert timestamp_ms is not None and buy is not None and sell is not None  # noqa: S101
         if (
             not 0 <= buy <= 1
             or not 0 <= sell <= 1
@@ -448,12 +448,12 @@ def parse_price_klines(payload: bytes, *, family: PriceFamily) -> pl.DataFrame:
         high = _number(record, "2")
         low = _number(record, "3")
         close = _number(record, "4")
-        assert None not in (timestamp_ms, open_price, high, low, close)
-        assert isinstance(timestamp_ms, int)
-        assert isinstance(open_price, float)
-        assert isinstance(high, float)
-        assert isinstance(low, float)
-        assert isinstance(close, float)
+        assert None not in (timestamp_ms, open_price, high, low, close)  # noqa: S101
+        assert isinstance(timestamp_ms, int)  # noqa: S101
+        assert isinstance(open_price, float)  # noqa: S101
+        assert isinstance(high, float)  # noqa: S101
+        assert isinstance(low, float)  # noqa: S101
+        assert isinstance(close, float)  # noqa: S101
         if family != "premium" and not (
             low <= min(open_price, close) and high >= max(open_price, close) and high >= low
         ):
@@ -553,7 +553,7 @@ def parse_historical_volatility(
         timestamp_ms = _integer(record, "time")
         period = _integer(record, "period")
         value = _number(record, "value")
-        assert timestamp_ms is not None and period is not None and value is not None
+        assert timestamp_ms is not None and period is not None and value is not None  # noqa: S101
         if timestamp_ms % 3_600_000 != 0 or period <= 0 or value < 0:
             raise DataError("Bybit historical volatility violates hourly numeric bounds")
         rows.append(
@@ -573,7 +573,7 @@ def parse_option_tickers(payload: bytes, *, fetched_at_ms: int) -> tuple[pl.Data
     result, response_time = _result_object(payload)
     _category(result.get("category"), "option")
     fetched_at = _timestamp(fetched_at_ms, "fetch")
-    assert fetched_at is not None
+    assert fetched_at is not None  # noqa: S101
     if response_time is not None and response_time > fetched_at_ms + 60_000:
         raise DataError("Bybit option response time is later than the fetch clock")
     server_lag_ms = None if response_time is None else fetched_at_ms - response_time
@@ -637,7 +637,7 @@ def parse_recent_trades(payload: bytes, *, fetched_at_ms: int) -> pl.DataFrame:
     result, response_time = _result_object(payload)
     category = _category(result.get("category"))
     fetched_at = _timestamp(fetched_at_ms, "fetch")
-    assert fetched_at is not None
+    assert fetched_at is not None  # noqa: S101
     if response_time is not None and response_time > fetched_at_ms + 60_000:
         raise DataError("Bybit recent-trade response is later than the fetch clock")
     rows: list[dict[str, object]] = []
@@ -650,8 +650,8 @@ def parse_recent_trades(payload: bytes, *, fetched_at_ms: int) -> pl.DataFrame:
         side = _text(record, "side")
         is_block = record.get("isBlockTrade", False)
         is_rpi = record.get("isRPITrade", False)
-        assert trade_id is not None and symbol is not None
-        assert price is not None and size is not None and timestamp_ms is not None
+        assert trade_id is not None and symbol is not None  # noqa: S101
+        assert price is not None and size is not None and timestamp_ms is not None  # noqa: S101
         if timestamp_ms > fetched_at_ms + 60_000:
             raise DataError("Bybit recent trade is later than the fetch clock")
         if price <= 0 or size <= 0:
@@ -696,12 +696,12 @@ def parse_orderbook_snapshot(
     update_id = _integer(result, "u")
     cross_sequence = _integer(result, "seq")
     engine_ms = _integer(result, "cts", optional=True)
-    assert symbol is not None and generated_ms is not None
-    assert update_id is not None and cross_sequence is not None
+    assert symbol is not None and generated_ms is not None  # noqa: S101
+    assert update_id is not None and cross_sequence is not None  # noqa: S101
     generated_at = _timestamp(generated_ms, "orderbook generation")
     fetched_at = _timestamp(fetched_at_ms, "fetch")
     engine_at = _timestamp(engine_ms, "orderbook engine")
-    assert generated_at is not None and fetched_at is not None
+    assert generated_at is not None and fetched_at is not None  # noqa: S101
     if generated_ms > fetched_at_ms + 60_000 or (
         response_time is not None and response_time > fetched_at_ms + 60_000
     ):
@@ -721,7 +721,7 @@ def parse_orderbook_snapshot(
             record = {"price": raw[0], "size": raw[1]}
             price = _number(record, "price")
             size = _number(record, "size")
-            assert price is not None and size is not None
+            assert price is not None and size is not None  # noqa: S101
             if price <= 0 or size <= 0:
                 raise DataError("Bybit orderbook price and size must be positive")
             prices[side].append(price)

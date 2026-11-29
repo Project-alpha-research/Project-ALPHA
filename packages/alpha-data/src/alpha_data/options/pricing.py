@@ -113,7 +113,7 @@ class OptionInputs:
     def forward(self) -> float:
         if self.kind == "forward":
             return self.underlying
-        assert self.dividend_yield is not None
+        assert self.dividend_yield is not None  # noqa: S101
         return self.underlying * math.exp((self.rate - self.dividend_yield) * self.years)
 
     @property
@@ -194,7 +194,7 @@ def greeks(inp: OptionInputs, vol: float) -> ModelGreeks:
     sqrt_t = math.sqrt(t)
     value = d * phi * (fwd * _cdf(phi * d1) - inp.strike * _cdf(phi * d2))
     if inp.kind == "spot":
-        assert inp.dividend_yield is not None
+        assert inp.dividend_yield is not None  # noqa: S101
         scale = math.exp(-inp.dividend_yield * t)  # dF/dS discounted
         drift = inp.rate - inp.dividend_yield
         rho = phi * inp.strike * t * d * _cdf(phi * d2)

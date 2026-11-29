@@ -390,7 +390,7 @@ def _actions(
                     prior = actions.get((ex_date, action_type))
                     if prior is not None:
                         # Two distinct records (e.g. regular plus special) on one ex-date: sum.
-                        assert prior.amount is not None
+                        assert prior.amount is not None  # noqa: S101
                         if (prior.record_date, prior.pay_date) != (record, pay):
                             raise DataError(
                                 f"Alpaca dividends on {ex_date} disagree on record or pay date"

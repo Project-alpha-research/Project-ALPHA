@@ -94,7 +94,7 @@ def _check_split_discontinuity(
 
 def _row_date(row: dict[str, object]) -> date:
     ts = row["ts"]
-    assert isinstance(ts, datetime)  # rows are built locally; ts is always a datetime
+    assert isinstance(ts, datetime)  # rows are built locally; ts is always a datetime  # noqa: S101
     return ts.date()
 
 

@@ -60,8 +60,10 @@ above passes. They are unproven as behaviour: no test yet shows that an AI follo
 honest. The report and answer skills now require `alpha results check` before an answer is sent. The
 checker checks tagged numbers, labels and flag contradictions; `alpha partner selftest` exercises 25
 planted answers without a model. Its installed smoke check passes, and no lesson has been recorded.
-Since 2026-11-18 the report skill and `CLAUDE.md` also set a writing style for text the owner reads:
+The report skill and `CLAUDE.md` also set a writing style for text the owner reads
+([log](../owner-decisions-5.md#2026-11-18-text-the-owner-reads-follows-simplified-technical-english)):
 answer first, short sentences, one idea in each, one name for one thing. No test enforces it yet.
+The owner retired the in-app AI (Codex Bench, investigations, Standalone Sandbox).
 The research-case protocol library (`.agents/skills/alpha-research-protocols/`) is still loaded
 by the program; the tool server does not load it. For the rest see the capabilities below on
 `uv run python scripts/status.py`.
@@ -83,14 +85,7 @@ by the program; the tool server does not load it. For the rest see the capabilit
 
 ## Decisions and open questions
 
-- 2026-11-15: the AI must be a research partner, taught a method and not a script
-  ([log](../owner-decisions-3.md#2026-11-15-the-ai-must-be-a-research-partner-not-an-instruction-follower));
-  all communication with the AI is through Claude or ChatGPT
-  ([log](../owner-decisions-3.md#2026-11-15-what-production-grade-means)). Earlier entries are in
-  the [owner decisions log](../owner-decisions.md).
-- 2026-11-15: the in-product assistant panel is removed once the investigation trail screen
-  exists; 2026-11-21: the owner retired the in-app AI (Codex Bench, investigations, Standalone Sandbox)
-  ([log](../owner-decisions-3.md#2026-11-15-five-scope-answers), answer 3).
+- Decisions: [by topic](../decisions-by-topic.md#the-project-and-its-purpose), from the [owner decisions log](../owner-decisions.md).
 
 ## Never
 

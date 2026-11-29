@@ -9,7 +9,7 @@ sources:
 
 Kronos is an open-source "foundation model" for price charts: given recent bars, it draws many
 possible future price paths. ALPHA wraps it so its forecasts can be studied and tested like any
-other experiment. The owner decided on 2026-11-14 that Kronos is "a flexible research and exploration
+other experiment. The owner decided that Kronos is "a flexible research and exploration
 tool" and that its "forecasts and scenarios still need validation before we rely on them for decisions"
 ([entry](../owner-decisions.md#2026-11-14-what-kronos-is-for)).
 
@@ -41,6 +41,7 @@ risk study. Its paths are also one family of the path-risk simulation in
 See the capability below on `uv run python scripts/status.py`. The command is `alpha forecast run`; the
 Workstation screen is Kronos Studio (View → Forecast, `apps/alpha-web/frontend/src/panels/KronosStudio.tsx`),
 which reads stored forecast runs. Its paths also feed the Kronos family of [Monte Carlo](monte-carlo.md).
+Not built: no RD-Agent or [toolbox](toolbox.md) entry calls it yet.
 
 Leakage is labelled, not blocked. Each forecast run records which input bars fall on or before the assumed pretraining cutoff (default 2025-08-02, a
 stand-in for the undisclosed real date) in a `pretrain` block with the overlap dates. `alpha forecast run` prints a warning on overlap, and `alpha
@@ -62,18 +63,12 @@ forecast eval` splits its skill scores before and after the cutoff. The Kronos M
 
 ## Decisions and open questions
 
-- Decided 2026-11-14: Kronos is a flexible research and exploration tool. It generates market paths
-  for one Monte Carlo method and is open for forecast exploration; it is not tied to signals or risk
-  yet, and its output needs validation before any decision relies on it
-  ([log](../owner-decisions.md#2026-11-14-what-kronos-is-for)).
-- Decided 2026-11-18: Kronos is part of the project and is to be built in as one of RD-Agent's tools,
-  never removed when slimming ([log](../owner-decisions-5.md#2026-11-18-kronos-the-four-monte-carlos-lookalike-and-pattern-tools-are-rd-agents-toolbox)).
-  Kronos Studio (the Workstation forecast screen) stays: a slimming audit had listed it for removal and the owner said to keep Kronos. Not built: no
-  RD-Agent or [toolbox](toolbox.md) entry calls it yet.
+- Decisions: [by topic](../decisions-by-topic.md#tools-kronos-monte-carlo), from the [owner decisions log](../owner-decisions.md).
 - Open: no machine is recorded as holding the real model files, so the real model has run only on a stand-in.
 
 ## Never
 
 - Never hide training-period overlap; leakage is labelled, never silent.
 - Never import the model's heavy libraries outside this package.
+- Never remove Kronos or Kronos Studio when slimming; until RD-Agent can call it, it is owed wiring.
 - The rules: [forecast invariants](../../invariants/forecast.md).

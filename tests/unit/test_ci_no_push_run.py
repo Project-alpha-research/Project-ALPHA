@@ -38,7 +38,7 @@ def test_the_merge_queue_still_runs_the_full_suite() -> None:
     condition = str(tests["if"])
     # The only gate is "not a pull request", so a merge_group event runs every shard.
     assert condition.replace(" ", "") == "github.event_name!='pull_request'"
-    assert tests["strategy"]["matrix"]["shard"] == [1, 2, 3, 4, 5, 6]
+    assert tests["strategy"]["matrix"]["shard"] == list(range(1, 11))
 
 
 def test_ci_ok_always_runs_and_needs_the_suite_and_coverage() -> None:

@@ -19,10 +19,11 @@ standard runners, measured on pull request #134 (run 43482233439, 2026-11-13) un
 A DRAFT pull request runs only `changes` and `static`, and its `ci-ok` fails on purpose with a message. The full run starts when the pull
 request is marked ready (`gh pr ready <number>`). Nothing merges without a green `ci-ok`.
 
-Tiers: **PR** runs on every pull request and every push to main. **main** runs on every push to
-main, after the merge, and not on a pull request (owner decision 2026-11-22: a pull request runs
-the light `quick` job; a failure on main is fixed or reverted at once). **PR (paths)** runs on a pull
-request only when its paths (or the workflow and gate files) change, and always on main.
+Tiers: **PR** runs on every pull request and in the merge queue. **main** runs in the merge queue,
+on the commit that will land, and not on a pull request (owner decision 2026-11-22: a pull request runs
+the light `quick` job). A push to main runs no CI: the queue already ran that commit, and the nightly
+`backend-tests-full` job runs the whole suite on main again. **PR (paths)** runs on a pull
+request only when its paths (or the workflow and gate files) change, and always in the merge queue.
 **PR (quant)** runs when quant-tier source changes ([engineering § Quant tier](invariants/engineering.md#quant-tier)).
 **Nightly** and **Weekly** run on main on a schedule. **Local** cannot run on GitHub.
 

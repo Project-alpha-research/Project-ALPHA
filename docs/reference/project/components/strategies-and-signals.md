@@ -25,8 +25,7 @@ standing with RD-Agent's, judged by the same ledger and statistics
 ## Its job in the research loop
 
 Step 4 of the [research loop](../overview.md#the-research-loop): a rule is the experiment that
-[Nautilus](nautilus.md) backtests. RD-Agent's daily rule study (see [RD-Agent](rd-agent.md)) runs
-one of these rules.
+[Nautilus](nautilus.md) backtests.
 
 ## Intended design
 

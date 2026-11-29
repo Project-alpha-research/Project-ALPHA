@@ -2,6 +2,7 @@
 owner: rd-agent worker
 sources:
   - workers/rdagent/discussion.py
+  - workers/rdagent/discussion_prompts.py
   - apps/alpha-cli/src/alpha_cli/rdagent_discussion.py
 ---
 

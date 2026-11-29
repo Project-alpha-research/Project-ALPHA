@@ -61,6 +61,7 @@ Rules for the pinned RD-Agent worker in `workers/rdagent/`. The other workers ar
 - Gateway embedding backends and accounting live in `gateway_embeddings.py`: local by default, or an explicitly priced provider model. Both share the
   2,000-attempt guard; paid embeddings spend money but no chat calls. Paid memory inputs batch by 32, with per-request receipts. Model-bound memory uses a
   sidecar; `embedding_eval.py` checks retrieval. See the worker invariants for accounting and compatibility.
+- Gateway chat backends (the fake and the Codex CLI), with the Codex disabled-feature list, live in `gateway_chat.py`.
 - Chat cache/provider observations and receipt summaries live in `gateway_usage.py`; API sessions use the run id unless `--no-router-session` is set.
   Contracts: `test_rdagent_gateway_usage.py`.
 - RD-Agent reaches every model through ALPHA's local model gateway (`workers/rdagent/model_gateway.py`,

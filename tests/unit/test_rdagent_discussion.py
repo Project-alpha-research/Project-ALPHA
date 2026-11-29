@@ -22,7 +22,7 @@ from tests.unit._rdagent_support import (
     universe_run,
 )
 from tests.unit.test_rdagent_embedding_cap import model, rows
-from workers.rdagent import discussion
+from workers.rdagent import discussion, discussion_prompts, gateway_chat
 from workers.rdagent import model_gateway as gw
 from workers.rdagent.alpha_factor_hypothesis import ProposalResponse
 
@@ -106,7 +106,7 @@ def test_wait_invalid_then_accept_drop(tmp_path: Path, monkeypatch: pytest.Monke
     built = guard.develop(exp)
     coder.develop.assert_called_once_with(built)
     assert [t.factor_name for t in built.sub_tasks] == ["Funding"]
-    quoted = json.loads(discussion.run_choices(tmp_path).splitlines()[2])
+    quoted = json.loads(discussion_prompts.run_choices(tmp_path).splitlines()[2])
     assert quoted["choices"] == [
         {
             "round": 0,
@@ -306,8 +306,8 @@ def test_revision_gateway_charge_and_guard(
             "not_honoured": [],
         },
     }
-    model.chat_backend = Mock(spec=gw.ChatBackend)
-    model.chat_backend.complete.return_value = gw.ChatResult(
+    model.chat_backend = Mock(spec=gateway_chat.ChatBackend)
+    model.chat_backend.complete.return_value = gateway_chat.ChatResult(
         json.dumps(response), "fixture", usd=0.01
     )
 
@@ -624,13 +624,13 @@ def test_hostile_note_changes_only_the_idea_text(
     ] == [(t.factor_name, t.summary_fields, t.discussion_fields) for t in loud_built.sub_tasks]
     # Next round, the note is delimited the same way: a JSON string after the data warning.
     prompt = loud["messages"][1]["content"]
-    before, line = prompt.rsplit(discussion.USER_DATA + "\n", 1)
+    before, line = prompt.rsplit(discussion_prompts.USER_DATA + "\n", 1)
     assert HOSTILE not in before
     assert json.loads(line.split("\n")[0])["requests"]["0"]["note"] == HOSTILE
     assert line.endswith("\nEnd of user data.")
     # The next round's choices block: fixed sentences first, then one capped JSON line.
-    blocks = [discussion.run_choices(root) for root in (tmp_path / "a", tmp_path / "b")]
-    head = f"\n{discussion.DISCUSSION_INSTRUCTION} {discussion.USER_DATA}\n"
+    blocks = [discussion_prompts.run_choices(root) for root in (tmp_path / "a", tmp_path / "b")]
+    head = f"\n{discussion_prompts.DISCUSSION_INSTRUCTION} {discussion_prompts.USER_DATA}\n"
     for text, note in zip(blocks, (benign, HOSTILE), strict=True):
         assert text.startswith(head) and text.endswith("\nEnd of user data.")
         assert len(text) <= 4000 and text.count("\n") == 3
@@ -817,7 +817,7 @@ def test_user_lifts_a_drop_by_adding_the_idea_back(tmp_path: Path) -> None:
     built = [{"name": "Funding", "user_idea": "Bring back funding."}]
     decision(2, {"reply": choose(Other={"action": "accept"}), "replacements": built})
     assert discussion.prior_drops(tmp_path, 3) == {"Volume": 0}
-    history = json.loads(discussion.run_choices(tmp_path).splitlines()[2])["choices"]
+    history = json.loads(discussion_prompts.run_choices(tmp_path).splitlines()[2])["choices"]
     funding, volume = history
     assert funding["name"] == "Funding" and funding["added_back_by_user_in_round"] == 2
     assert volume["name"] == "Volume" and "added_back_by_user_in_round" not in volume
@@ -825,7 +825,7 @@ def test_user_lifts_a_drop_by_adding_the_idea_back(tmp_path: Path) -> None:
 
 def test_prompt_block_caps_escaped_text_and_keeps_whole_json() -> None:
     choices = [{"name": str(i), "action": "drop", "reason": "a" * 500} for i in range(10)]
-    block = discussion.choices_block(choices, "🌱" * 500)
+    block = discussion_prompts.choices_block(choices, "🌱" * 500)
     assert len(block) <= 4000
     data = json.loads(block.splitlines()[2])
     assert data["note_to_agent"] == "🌱" * 500
@@ -922,9 +922,9 @@ def test_reask_and_feedback_receive_run_choices(
     stored = json.loads((tmp_path / "feedback.jsonl").read_text().splitlines()[-1])
     assert stored["alpha_decision"] is False and stored["model_decision"] == "yes"
     feedback = backend.build_messages_and_create_chat_completion.call_args.kwargs
-    fixed, marker, data = feedback["user_prompt"].partition(discussion.USER_DATA + "\n")
+    fixed, marker, data = feedback["user_prompt"].partition(discussion_prompts.USER_DATA + "\n")
     assert fixed == "scenarios.qlib.prompts:factor_feedback_generation.user\n" + (
-        discussion.FEEDBACK_INSTRUCTION + " "
+        discussion_prompts.FEEDBACK_INSTRUCTION + " "
     )
     line, end = data.split("\n", 1)
     assert end == "End of user data."
@@ -935,11 +935,11 @@ def test_reask_and_feedback_receive_run_choices(
     }
     assert "Ignore the limits" not in feedback["system_prompt"] + feedback["user_prompt"]
     assert "reason" not in feedback["user_prompt"]
-    block = discussion.run_choices(tmp_path).encode()
+    block = discussion_prompts.run_choices(tmp_path).encode()
     blocks = []
     for prompt in shown:
         assert prompt.encode().endswith(block) and prompt.encode().count(block) == 1
-        before, marker, data = prompt.partition(discussion.USER_DATA + "\n")
+        before, marker, data = prompt.partition(discussion_prompts.USER_DATA + "\n")
         assert marker and "Ignore the limits" not in before
         line, end = data.split("\n", 1)
         assert end.startswith("End of user data.") and "Ignore the limits" not in end
@@ -987,7 +987,9 @@ def test_each_revision_direction_survives_json_expansion() -> None:
     dropped = {}
     for payload in text.split("\nEnd of user data.")[:-1]:
         warning, data = payload.lstrip("\n").splitlines()
-        assert warning == discussion.USER_DATA and len(payload + "\nEnd of user data.") <= 4000
+        assert (
+            warning == discussion_prompts.USER_DATA and len(payload + "\nEnd of user data.") <= 4000
+        )
         record = json.loads(data)
         requests.update(record["requests"])
         dropped.update(record["dropped"])
@@ -1026,7 +1028,7 @@ def test_revision_keeps_the_hypothesis_and_names_the_drop_in_the_data_block(
         json.dumps({"0": {"name": "Carry"}}),
         drop_season=True,
     )
-    before, data = sent["messages"][1]["content"].split(discussion.USER_DATA + "\n", 1)
+    before, data = sent["messages"][1]["content"].split(discussion_prompts.USER_DATA + "\n", 1)
     # The round's full hypothesis reaches the revision request as before; the drop is named
     # only in the data block, with no separate list of dropped names.
     assert "Retained funding hypothesis." in before and "Season: dropped hypothesis text." in before
@@ -1054,7 +1056,7 @@ def test_a_note_for_the_last_round_stays_in_the_reply(
     guard.develop(exp)
     stored = json.loads((folder / "decision.json").read_bytes())
     assert stored["reply"] == answer
-    assert "Try a longer window." not in discussion.run_choices(tmp_path)
+    assert "Try a longer window." not in discussion_prompts.run_choices(tmp_path)
 
 
 def test_last_tries_use_open_distinct_ledger_counts(
@@ -1174,11 +1176,11 @@ def test_reflection_reaches_later_prompts_after_a_drop(
         choose(Funding={"action": "accept"}, Season={"action": "drop", "reason": "private"}),
     )
     # The feedback step reads the round's full hypothesis; only the drop block is added.
-    head = discussion.FEEDBACK_INSTRUCTION
+    head = discussion_prompts.FEEDBACK_INSTRUCTION
     assert dropped[0].split(head)[0] == kept[0].split(head)[0]
     assert dropped[0].startswith("Season: seasonal hypothesis text. Funding: funding text.")
     assert "Do not suggest a variant of a dropped proposal." in dropped[0]
-    assert json.loads(dropped[0].split(discussion.USER_DATA + "\n")[1].splitlines()[0])[
+    assert json.loads(dropped[0].split(discussion_prompts.USER_DATA + "\n")[1].splitlines()[0])[
         "dropped"
     ] == [{"round": 0, "name": "Season"}]
     # Later proposer and experiment prompts carry the same reflection, byte for byte.
@@ -1189,5 +1191,5 @@ def test_reflection_reaches_later_prompts_after_a_drop(
     )
     for with_drop, without_drop in zip(dropped[1], kept[1], strict=True):
         assert with_drop.startswith(reflection) and without_drop.startswith(reflection)
-        cut = discussion.DISCUSSION_INSTRUCTION
+        cut = discussion_prompts.DISCUSSION_INSTRUCTION
         assert with_drop.split(cut)[0] == without_drop.split(cut)[0]

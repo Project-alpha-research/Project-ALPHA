@@ -5,6 +5,7 @@ name: Nightly quant rigor
 # at all four viewports (pull requests run one). The full mutation sweep moved to
 # `mutation-weekly.yml` (owner decision 2026-10-08): run serially it exceeded GitHub's 6-hour job
 # limit, and one job per module every night would exceed the private repository's Actions minutes.
+# `backend-tests-full` runs the whole root test suite unsharded on main: the full post-merge check.
 # docs/reference/checks.md lists every check and the tier it runs in.
 
 on:
@@ -49,6 +50,24 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Slow oracles
         run: uv run python scripts/run_owned_test.py -- uv run pytest -q -m slow_oracle
+
+  backend-tests-full:
+    # Every root test except `network` and `slow_oracle`, in one unsharded job on main. This is
+    # main's full post-merge check; it also refreshes main's uv and npm caches.
+    # About 8,047 s serial; with -n auto on a 4-vCPU runner about 70 min, so the limit is 150.
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6.0.3
+        with:
+          # Full history: tests and the gate read commits (documents pin them, gates diff them).
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          sync: "false"
+          bundle: "true"
+      - name: Whole root test suite
+        run: uv run --no-project --python 3.12 python scripts/gate.py component backend-tests
 
   frontend-full:
     # The browser journeys at all four viewports, plus everything the pull-request frontend job runs.

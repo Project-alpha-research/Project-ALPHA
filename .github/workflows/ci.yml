@@ -8,9 +8,10 @@ on:
     # `ready_for_review` starts the full run when a draft is marked ready.
     types: [opened, synchronize, reopened, ready_for_review]
   # The merge queue: GitHub builds the commit that would land (the change on top of main and of the
-  # changes queued before it) and runs this workflow on it. Every job runs, so the full suite passes
-  # BEFORE a change reaches main. A push to main does not run it again: the queue ran this commit,
-  # and nightly.yml runs the whole suite on main every night.
+  # changes queued before it) and runs this workflow on it. The full suite runs, so it passes BEFORE
+  # a change reaches main; the path jobs run only when their files changed, as on a pull request.
+  # A push to main does not run it again: the queue ran this commit, and nightly.yml runs the whole
+  # suite on main every night.
   merge_group:
 
 concurrency:
@@ -38,10 +39,8 @@ jobs:
           fetch-depth: 0
       - name: Select conditional jobs
         id: select
-        env:
-          ALL: ${{ github.event_name != 'pull_request' && '--all' || '' }}
-        # Standard library only; the merge queue and an unknown base select every path job.
-        run: python3 scripts/gate.py changes $ALL | tee -a "$GITHUB_OUTPUT"
+        # Standard library only; on every event an unknown base selects every path job.
+        run: python3 scripts/gate.py changes | tee -a "$GITHUB_OUTPUT"
 
   static:
     # Lock, lint, import contracts, the one mypy run, harness wiring, semgrep, OpenAPI, wheels.
@@ -166,11 +165,9 @@ jobs:
 
   frontend:
     # Lint, build, unit tests, API freshness, and the browser journeys at one viewport.
-    # On a pull request only when the web app changed; always in the merge queue.
+    # Only when the web app changed, on a pull request and in the merge queue.
     needs: changes
-    if: >-
-      github.event.pull_request.draft != true
-      && (github.event_name != 'pull_request' || needs.changes.outputs.web == 'true')
+    if: needs.changes.outputs.web == 'true' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

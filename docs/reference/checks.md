@@ -42,7 +42,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | `static`: OpenAPI freshness and authority | a web route changed without regenerating `openapi.json`, or an unsafe operation | PR | 3 s |
 | `static`: wheel build and wheel smoke | a package that no longer builds or imports, or a web wheel without its SPA | PR | 5 s |
 | `quick` job: `gate.py check --tests-only` (mapped tests only; `static` runs lint, types) | a failure near the change; guards, quick oracles | PR | ~7 min |
-| `tests` job, six shards: all root tests but `network`, `slow_oracle` | any unit, integration, smoke or acceptance failure | main | 4.5-5.7 min each |
+| `tests` job, ten shards: all root tests but `network`, `slow_oracle` | any unit, integration, smoke or acceptance failure | main | ~3-4 min each |
 | `bias_guard` marker (inside `tests`) | look-ahead: output before the cutoff changes when later data is poisoned | PR | in `tests` |
 | `oracle` marker (inside `tests`) | wrong statistics: metamorphic and differential checks fail | PR | in `tests` |
 | `tests/acceptance` (inside `tests`, no marker) | the gauntlet, threshold and execution contracts break | PR | in `tests` |

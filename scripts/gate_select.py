@@ -25,6 +25,7 @@ ALWAYS = (
     # Fast whole-repository rules. A change far from them can break them, so the import mapping
     # misses them; each one broke main after a merge. Together they take about ten seconds.
     "tests/unit/test_code_size.py",
+    "tests/unit/test_reference_page_budget.py",
     "tests/unit/test_reserved_date_one_home.py",
     "tests/unit/test_research_playbook.py",
     "tests/unit/test_filesystem_contract.py",

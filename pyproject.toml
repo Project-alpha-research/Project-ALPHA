@@ -101,9 +101,8 @@ select = [
 "packages/alpha-data/src/alpha_data/snapshot.py" = ["RUF100"]
 "packages/alpha-data/src/alpha_data/adapters/tiingo_adapter.py" = ["RUF100"]
 # Recorded blind catches in files that may not carry a noqa comment: gate.py counts every noqa in
-# alpha-validation/src, and native_supervisor.py bytes are bound into the daily-rule approval digest.
+# alpha-validation/src.
 "packages/alpha-validation/src/alpha_validation/regimes.py" = ["BLE001"]
-"apps/alpha-cli/src/alpha_cli/native_supervisor.py" = ["BLE001"]
 ".claude/statusline.py" = ["BLE001"]
 
 [tool.ruff.lint.isort]

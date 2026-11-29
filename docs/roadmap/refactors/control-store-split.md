@@ -35,12 +35,12 @@ DDL lives in `_control_schema.py`. 18 of its methods are over the 150-line limit
 | J attempts, decisions, early close, case summary | 867 | 6 (6) | B, C | M |
 | K context packets, notes, datasets, briefs, gate inputs | 1,309 | 25 (14) | B, C | F, N |
 | L strategy versions, experiments, stages, holdout, decision packets | 1,953 | 30 (14) | A, C, D, B | D, E, K |
-| M jobs, cancellation, native fixture, W09 | 680 | 28 (20) | A, C, B | G, H, J, L |
+| M jobs, cancellation, W09 | 651 | 23 (15) | A, C, B | G, H, J, L |
 | N evidence | 707 | 13 (4) | A, C | K once |
 | O owner enrolment and auth | 419 | 8 (8) | A, one I helper | none |
 
-The shared core is A, B and C (about 1,460 lines); O, F, N, E and the native-fixture part of M are
-nearly self-contained. The split pattern already exists: W09 delegates with a lazy import to
+The shared core is A, B and C (about 1,460 lines); O, F, N and E are nearly
+self-contained. The split pattern already exists: W09 delegates with a lazy import to
 `_ml_observation_store` (`record(self, ...)`).
 
 ## Why
@@ -95,7 +95,7 @@ the 34 waiting features, and its 18 oversized methods hold 3,599 of the 21,389 l
    six patch targets' tests to patch the new module in the same change (step 1's test fails until
    they do). Proof: migration tests from every version, the backup tests.
 4. **Self-contained areas, one per change, delegating like `record_w09_diagnostic`:** O owner auth,
-   F literature, N evidence, E Monte Carlo, M native fixture and W09. The facade keeps each public
+   F literature, N evidence, E Monte Carlo and W09. The facade keeps each public
    method as a one-line delegate with the same signature. Proof: the API snapshot, the area's tests,
    the ledger append-only tests for O.
 5. **The core-dependent areas last** (G, H, I, J, K, L), after A, B and C sit in

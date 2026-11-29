@@ -37,6 +37,10 @@ The owner's triage (November 2026) called getting real history the platform's ma
 ## What is real today
 
 See the capabilities below on `uv run python scripts/status.py`.
+The unused QuantPad code is removed; old records stay readable.
+Triage ([capability map](../../../roadmap/capabilities.toml)): cards 1, 3, 4 KEEP; card 2 (download bookkeeping) was
+shelved, then deleted. Card B (Bybit funding download modules) was shelved, then deleted (PR #261); funding context comes
+from the Binance importer and Bybit import.
 
 ### Daily data health
 `alpha data health` checks one stored daily series for adjustment, timestamp, gap and survivorship faults, and saves the report
@@ -91,12 +95,7 @@ Binance publishes monthly files days late, and Stooq no longer answers its bot c
 
 ## Decisions and open questions
 
-- The owner no longer uses QuantPad; the unused QuantPad code is removed and old records stay readable
-  ([log](../owner-decisions.md#2026-11-14-quantpad-no-longer-used)).
-- Triage 2026-11-14 ([capability map](../../../roadmap/capabilities.toml)): cards 1, 3, 4 KEEP; card 2 (download
-  bookkeeping) was shelved, then deleted 2026-11-21. Card B (Bybit funding download modules)
-  was shelved, then deleted 2026-11-18 (PR #261); funding context comes from the Binance importer and Bybit import.
-- [Data health request](../owner-decisions-5.md#2026-11-18-request-one-data-health-report): built for rule tests and setups.
+- Decisions: [by topic](../decisions-by-topic.md#data-and-health), from the [owner decisions log](../owner-decisions.md).
 
 ## Never
 

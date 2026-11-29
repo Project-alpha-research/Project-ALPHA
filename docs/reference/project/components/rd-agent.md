@@ -36,6 +36,7 @@ what counts as evidence; [the owner does](research-cases-and-approval.md).
 - A factor that passes everything is only a CANDIDATE: a lead for one owner-approved check on reserved data, never evidence.
   2024 onward stays locked away from the loop ([ADR-0049](../../../adr/0049-alpha-judges-rdagent-factors.md)).
 - Every try counts, failures included, and the proposer is shown what failed so it stops repeating it.
+- Free local embeddings are exempt from call caps ([measured](../rd-agent-detail.md)).
 - An AI model proposes the hypotheses. The owner prefers strong models through the ChatGPT subscription, with a cheap model on an API key as the
   fallback, without losing quality ([owner decisions](../owner-decisions.md#2026-11-14-rd-agents-ai-models)).
 
@@ -50,6 +51,13 @@ See the capabilities below on `uv run python scripts/status.py`, and
 [what is still made-up](../../../roadmap/rd-agent-in-alpha.md#what-is-still-made-up).
 Being uninstalled somewhere, or having skipped tests, means work is left, not that it should go.
 
+- 66 factors judged, no candidate; the spread check rejects most replay passes ([measured](../rd-agent-detail.md)).
+- Built: the optional proposal pause on the command line. Not built: the pause on the Workstation screen,
+  overriding an automatic refusal, honesty checks as labels.
+- The run view uses the approved journey layout. Panel fields: [run detail rules](../../invariants/web-run-detail-binding.md#workstation-recorded-fields).
+- Shown replays get the fixed [toolbox checks](toolbox.md) after the verdict. Kronos, [Monte Carlo](monte-carlo.md),
+  lookalike and pattern tools await wiring.
+
 ## Where it lives
 
 - **Workspaces:** `workers/rdagent`
@@ -61,29 +69,8 @@ Being uninstalled somewhere, or having skipped tests, means work is left, not th
 - **Plan:** [stage 9](../../../roadmap/production-scope-2.md#9-rd-agent-and-qlib-engines).
 
 ## Decisions and open questions
-- 2026-11-14: KEEP, owner ([log](../owner-decisions.md#2026-11-14-rd-agent-is-a-key-component)).
-- 2026-11-14: Codex route first; an API key is the fallback, capped near 50 US dollars a month
-  ([log](../owner-decisions.md#2026-11-14-api-spending-limit-for-rd-agents-models)).
-- 2026-11-14: accept losing the "temperature" setting on the Codex route
-  ([log](../owner-decisions-2.md#2026-11-14-accept-losing-temperature-on-the-codex-route-for-now)).
-- 2026-11-14: DeepSeek through OpenRouter allowed, caps unchanged ([details](../rd-agent-detail.md)).
-- 2026-11-14: first goal is one real loop through Codex ([log](../owner-decisions-2.md#2026-11-14-first-goal-one-real-rd-agent-loop)).
-- 2026-11-14: long studies use the Dell's disk ([log](../owner-decisions.md#2026-11-14-use-the-dells-disk-for-studies-for-now)).
-- 2026-11-14: the autonomous research team builds around RD-Agent ([log](../owner-decisions.md#2026-11-14-the-autonomous-research-team)).
-- 2026-11-16: 66 factors judged, no candidate; the spread check rejects most replay passes
-  ([measured](../rd-agent-detail.md)).
-- 2026-11-17: free local embeddings are exempt from call caps
-  ([measured](../rd-agent-detail.md)).
-- 2026-11-18: RD-Agent is a collaborator, never a black box
-  ([log](../owner-decisions-5.md#2026-11-18-the-agent-is-a-collaborator-never-a-black-box)). Built: the optional proposal pause on the command
-  line. Not built: the pause on the Workstation screen, overriding an automatic refusal, honesty checks as labels.
-- 2026-11-18: the run view uses the approved journey layout ([log](../owner-decisions-5.md#2026-11-18-the-idea-journey-layout-is-approved)).
-  Panel fields: [run detail rules](../../invariants/web-run-detail-binding.md#workstation-recorded-fields).
-- 2026-11-18: while ideas are throwaway tests a labelled stand-in user may answer pauses, never approvals
-  ([log](../owner-decisions-5.md#2026-11-18-stand-in-user-while-ideas-are-throwaway-tests)).
-- 2026-11-18: shown replays get the fixed [toolbox checks](toolbox.md) after the verdict; agent choice of checks is only a recommendation
-  ([log](../owner-decisions-5.md#2026-11-18-rd-agent-may-choose-tests-but-not-write-them-recommendation-not-yet-confirmed)). Kronos, [Monte
-  Carlo](monte-carlo.md), lookalike and pattern tools await wiring.
+
+- Decisions: [by topic](../decisions-by-topic.md#rd-agent), from the [owner decisions log](../owner-decisions.md).
 - Open: [the seven blockers](../../../roadmap/rd-agent-in-alpha.md#what-stands-between-today-and-rd-agent-researching-real-ideas);
   a backtest that sees the ideas; a decision record for its role.
 

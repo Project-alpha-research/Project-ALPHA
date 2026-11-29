@@ -27,9 +27,6 @@ from alpha_cli._native_rule_environment import (
 )
 from alpha_cli.control_store import ControlStore, research_case_revision
 from alpha_cli.crypto_price_snapshot_query import query_binance_daily_price_snapshot
-from alpha_cli.native_supervisor import (
-    prepare_daily_workspace,
-)
 from alpha_core import DataError
 from tests.unit.test_crypto_price_snapshot_query import _full_discovery_fixture
 from tests.unit.test_native_rule_authority import configured_rule_source as configured_rule_source
@@ -57,7 +54,6 @@ def _case(
     *,
     project_id: str = PROJECT_ID,
     study: DailyRuleStudyV1 | None = None,
-    prepare_workspace: bool = True,
 ) -> tuple[ControlStore, str, NativeLaunch]:
     """Genuine disposable storage/query + test owner ceremony, no invented authority rows."""
     import alpha_cli.crypto_bulk_store as backend
@@ -258,8 +254,6 @@ def _case(
         at=START,
     )
     authority = RuleAuthority(root, project_id, cid)
-    if prepare_workspace:
-        prepare_daily_workspace(authority)
     launch = NativeLaunch(source, "INCONCLUSIVE", study=study, authority=authority)
     return store, cid, launch
 

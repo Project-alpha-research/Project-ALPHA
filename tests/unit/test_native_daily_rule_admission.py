@@ -297,39 +297,6 @@ def test_large_daily_identity_requires_full_registered_validation(tmp_path: Path
         )
 
 
-def test_synthetic_owner_cannot_issue_daily_container_event() -> None:
-    import sys
-
-    if sys.platform != "linux":
-        pytest.skip("requires Linux retained native ownership")
-    from alpha_cli.control_store import ControlStore
-    from alpha_cli.native_supervisor import _open_lock, _Owner, synthetic_workspace
-    from tests.unit.test_research_control_store import _approved_native_d1, _native_d1_job, _project
-
-    with synthetic_workspace() as root:
-        store = ControlStore(root)
-        _project(store)
-        cid, _ = _approved_native_d1(store)
-        job = "b47ec09f-949f-4b87-b3d2-52bda3833f39"
-        _native_d1_job(store, cid, job_id=job)
-        with _open_lock(root, job) as lock:
-            owner = _Owner(root, job, "success", 1, lock)
-            store.claim_native_fixture(job, owner)
-            observed = owner._issue(
-                "native_container_created",
-                {
-                    "container_id": "a" * 64,
-                    "container_name": None,
-                    "image_id": None,
-                    "resource_fingerprint": None,
-                    "deadline_monotonic_ns": None,
-                },
-            )
-            with pytest.raises(DataError, match="exact daily owner resource"):
-                store.record_native_fixture_observation(job, observed)
-        assert store.native_fixture_status(job)["state"] == "quarantined"
-
-
 def test_daily_workspace_admission_caps_are_regular_whitelisted_and_aggregate(
     tmp_path: Path,
 ) -> None:

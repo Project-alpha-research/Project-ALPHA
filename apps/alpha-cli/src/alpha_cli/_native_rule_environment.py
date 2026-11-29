@@ -23,7 +23,6 @@ DAILY_GUARD_FILES = (
     "_native_daily_rule_study.py",
     "_native_daily_rule_protocol.py",
     "_native_daily_rule_container.py",
-    "_native_daily_rule_restore.py",
     "_native_daily_rule_artifacts.py",
     "_native_daily_rule_projection.py",
     "_native_loop_admission.py",
@@ -31,8 +30,6 @@ DAILY_GUARD_FILES = (
     "_native_rule_protocol.py",
     "_native_rule_artifacts.py",
     "_native_rule_environment.py",
-    "_native_fixture_store.py",
-    "native_supervisor.py",
     "control_store.py",
     "_control_json.py",
     "owner_auth.py",
@@ -57,8 +54,6 @@ DAILY_GUARD_FILES = (
     "_native_tearsheet.py",
     "research_readiness.py",
     "research_runtime.py",
-    "_native_stock_launch.py",
-    "native_stock_fixture.py",
     "__init__.py",
 )
 

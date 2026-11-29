@@ -142,7 +142,7 @@ Rule 8 had no written home and no worked example before this record; it is now w
   `--require-hashes --no-deps`).
 - `workers/qlib/pyproject.toml`, `workers/qlib/uv.lock`; `scripts/setup.sh` (`uv sync --locked`).
 - `tests/unit/test_qlib_isolation.py`, `tests/unit/test_ml_contract.py`,
-  `tests/unit/test_rdagent_foundation_contract.py`, `tests/smoke/test_rdagent_smoke.py`.
+  `tests/unit/test_rdagent_foundation_contract.py`.
 - `packages/alpha-validation/src/alpha_validation/tearsheet.py` (the one place the report
   library is imported).
 - The register: [outside projects](../reference/project/outside-projects.md).

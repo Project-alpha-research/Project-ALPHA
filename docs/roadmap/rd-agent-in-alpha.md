@@ -153,10 +153,9 @@ bash scripts/setup_rdagent.sh --with-daily-container --with-stock-runtime  # onc
 export ALPHA_RDAGENT_SOURCE="$PWD/.alpha/state/runtime/rdagent-source"
 export ALPHA_STOCK_PYTHON="$PWD/.alpha/state/runtime/rdagent-stock-py311/venv/bin/python"
 export ALPHA_STOCK_RECEIPTS="$(mktemp -d)"
-uv run python scripts/run_owned_test.py -- uv run pytest -q -m smoke -n 0 tests/smoke/test_rdagent_smoke.py
 ```
 
-The check passes on the Dell. Without the two flags the install is about 1.1 GB; the image adds
+Without the two flags the install is about 1.1 GB; the image adds
 about 120 MB and the stock runtime about 230 MB.
 Technical detail: [worker README](../../workers/rdagent/README.md).
 

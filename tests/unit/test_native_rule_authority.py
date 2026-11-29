@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import os
-import sys
 from copy import deepcopy
 from pathlib import Path
 from typing import Any, cast
@@ -439,71 +438,6 @@ def test_qualified_installed_bytes_are_rechecked_before_admission(
         measure_rule_environment(costed)
 
 
-@pytest.mark.parametrize("costed", [False, True])
-def test_claim_admits_the_rule_profile_verified_against_approved_bytes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, costed: bool
-) -> None:
-    """One claim measures the rule runtime once and admits exactly that approved value."""
-    if sys.platform != "linux":
-        pytest.skip("requires the Linux native owner profile")
-    from datetime import timedelta
-
-    import alpha_cli._native_loop_admission as admission
-    import alpha_cli._native_rule_environment as environment
-    from alpha_cli._native_loop_admission import NativeLaunch
-    from alpha_cli._native_rule_authority import RuleAuthority
-    from alpha_cli._native_rule_protocol import selected_study
-    from alpha_cli.native_supervisor import _open_lock, _Owner, synthetic_workspace
-    from tests.unit.test_research_control_store import START, _native_d1_job
-
-    approved = hashlib.sha256(b"approved rule runtime").hexdigest()
-    replaced = hashlib.sha256(b"replaced rule runtime").hexdigest()
-    # Only the source/venv measurements are stubbed; implementation fingerprints stay real.
-    monkeypatch.setattr(environment, "measure_rule_environment", lambda costed=False: approved)
-    monkeypatch.setattr(admission, "measure_native_proposal", lambda *args: "f" * 64)
-    job = "3c0c6b3e-6f3e-4a3c-9a52-6d1b9f2e8a10"
-    with synthetic_workspace() as root:
-        _pilot(root, environment.rule_implementation_fingerprints(costed), costed=costed)
-        store = ControlStore(root)
-        cid = str(store.research_case_summary(PROJECT_ID)["active_contract_id"])
-        launch = NativeLaunch(
-            tmp_path.resolve(),
-            "INCONCLUSIVE",
-            study=selected_study(costed),
-            authority=RuleAuthority(root, PROJECT_ID, cid),
-        )
-        _native_d1_job(
-            store,
-            cid,
-            job_id=job,
-            manifest_sha256=launch.fingerprint,
-            started_at=START + timedelta(minutes=12),
-        )
-        store.reserve_d1_native_research_launch(
-            PROJECT_ID, cid, job, native_manifest_sha256=launch.fingerprint
-        )
-        calls: list[bool] = []
-
-        def changes_after_first_measure(costed: bool = False) -> str:
-            calls.append(costed)
-            return approved if len(calls) == 1 else replaced
-
-        with _open_lock(root, job) as lock:
-            owner = _Owner(root, job, "native_loop", 60, lock, native=launch)
-            owner.open_control()
-            try:
-                with monkeypatch.context() as claim:
-                    claim.setattr(
-                        environment, "measure_rule_environment", changes_after_first_measure
-                    )
-                    store.claim_native_fixture(job, owner)
-            finally:
-                owner.close_control()
-        assert owner.native_admission is not None
-        assert owner.native_admission["rule_profile"] == approved
-        assert calls == [costed]
-
-
 def test_runtime_inventory_rejects_cache_and_symlink(tmp_path: Path) -> None:
     from alpha_cli._native_rule_environment import _files
 
@@ -515,40 +449,6 @@ def test_runtime_inventory_rejects_cache_and_symlink(tmp_path: Path) -> None:
     (tmp_path / "linked.py").symlink_to(Path(__file__))
     with pytest.raises(DataError, match="package symlink"):
         _files(tmp_path)
-
-
-@pytest.mark.parametrize("mutation", ["issued_nested_mapping", "caller_original_alias"])
-def test_issued_rule_receipt_binding_is_detached_and_immutable(mutation: str) -> None:
-    """Object-only regression: no child execution, journal record or synthetic approval."""
-    if sys.platform != "linux":
-        pytest.skip("requires an actual Linux native owner to issue the receipt")
-    from collections.abc import Mapping, MutableMapping
-
-    from alpha_cli.native_supervisor import (
-        _open_lock,
-        _Owner,
-        _verify_observation,
-        synthetic_workspace,
-    )
-
-    job = "46df8184-82b3-45cd-a061-d5130584ab21"
-    original = {"schema": "SyntheticNativeRuleObservationV1", "receipt_sha256": "a" * 64}
-    with synthetic_workspace() as root, _open_lock(root, job) as lock:
-        owner = _Owner(root, job, "success", 5, lock)
-        # Exercise the real issuer/owner identity without publishing a fabricated process fact.
-        observation = owner._issue("native_outcome", {"rule_result": original})
-        assert _verify_observation(observation) is observation
-        if mutation == "issued_nested_mapping":
-            nested = cast(MutableMapping[str, object], observation.fields["rule_result"])
-            with pytest.raises(TypeError):
-                nested["receipt_sha256"] = "b" * 64
-        else:
-            original["receipt_sha256"] = "b" * 64
-        assert (
-            cast(Mapping[str, object], observation.fields["rule_result"])["receipt_sha256"]
-            == "a" * 64
-        )
-        assert _verify_observation(observation) is observation
 
 
 @pytest.mark.parametrize(

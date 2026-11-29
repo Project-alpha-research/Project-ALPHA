@@ -40,8 +40,8 @@ DDL lives in `_control_schema.py`. 18 of its methods are over the 150-line limit
 | O owner enrolment and auth | 419 | 8 (8) | A, one I helper | none |
 
 The shared core is A, B and C (about 1,460 lines); O, F, N, E and the native-fixture part of M are
-nearly self-contained. The split pattern already exists: `claim_native_fixture` and W09 delegate
-with a lazy import to `_native_fixture_store` and `_ml_observation_store` (`claim(self, ...)`).
+nearly self-contained. The split pattern already exists: W09 delegates with a lazy import to
+`_ml_observation_store` (`record(self, ...)`).
 
 ## Why
 
@@ -94,7 +94,7 @@ the 34 waiting features, and its 18 oversized methods hold 3,599 of the 21,389 l
 3. **Schema and migrations out** (910-1794, about 880 lines) to `_control_migrations.py`; move the
    six patch targets' tests to patch the new module in the same change (step 1's test fails until
    they do). Proof: migration tests from every version, the backup tests.
-4. **Self-contained areas, one per change, delegating like `claim_native_fixture`:** O owner auth,
+4. **Self-contained areas, one per change, delegating like `record_w09_diagnostic`:** O owner auth,
    F literature, N evidence, E Monte Carlo, M native fixture and W09. The facade keeps each public
    method as a one-line delegate with the same signature. Proof: the API snapshot, the area's tests,
    the ledger append-only tests for O.

@@ -1038,11 +1038,9 @@ see_it = [
 entry_points = [
   "cli: alpha rdagent run",
   "cli: alpha rdagent status",
-  "code: apps/alpha-cli/src/alpha_cli/native_supervisor.py",
 ]
 proof_synthetic = []
 proof_smoke = [
-  "tests/smoke/test_rdagent_smoke.py::test_native_fixture_loop_runs_and_alpha_shows_its_job",
   "tests/smoke/test_rdagent_model_gateway_smoke.py::test_stock_rdagent_client",
 ]
 real_data = "not yet confirmed (to check on the Mac later)"

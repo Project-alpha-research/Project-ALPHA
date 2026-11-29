@@ -316,14 +316,12 @@ source_modules = [
     "alpha_cli.job_capacity",
 ]
 forbidden_modules = [
-    "alpha_cli.native_supervisor",
-    "alpha_cli._native_fixture_store", "alpha_cli._native_daily_rule_artifacts",
+    "alpha_cli._native_daily_rule_artifacts",
     "alpha_cli._native_daily_rule_container", "alpha_cli._native_daily_rule_projection",
-    "alpha_cli._native_daily_rule_restore", "alpha_cli._native_daily_rule_history",
+    "alpha_cli._native_daily_rule_history",
     "alpha_cli._native_loop_admission", "alpha_cli._native_rule_artifacts",
     "alpha_cli._native_rule_projection",
     "alpha_cli._native_rule_environment", "alpha_cli._native_rule_authority",
-    "alpha_cli._native_stock_launch", "alpha_cli.native_stock_fixture",
     "alpha_cli._native_rule_protocol", "alpha_cli._native_daily_rule_protocol",
     "alpha_cli._native_daily_rule_study", "alpha_cli._native_rule_study",
     "alpha_cli._native_rule_economics", "alpha_cli._native_daily_rule_identity",

@@ -12,12 +12,23 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 
-from alpha_cli.native_stock_fixture import StockFixtureRequest
 from tests.unit._native_stock_test_support import record
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKER = ROOT / "workers/rdagent"
-REQUEST = StockFixtureRequest("job", "reservation", "owner", "a" * 64, "b" * 64, 5, 2, 2, 1000)
+REQUEST: dict[str, object] = {
+    "schema": "StockRDLoopFixtureRequestV1",
+    "job_id": "job",
+    "reservation_id": "reservation",
+    "owner_id": "owner",
+    "spec_sha256": "a" * 64,
+    "manifest_sha256": "b" * 64,
+    "loop_steps": 5,
+    "model_calls": 2,
+    "tool_calls": 2,
+    "cpu_milliseconds": 1000,
+    "mode": "resume",
+}
 
 
 def entry() -> ModuleType:
@@ -33,7 +44,7 @@ def entry() -> ModuleType:
 class WorkerEntryTests(unittest.TestCase):
     def test_closed_request_parser_has_no_environment_or_runtime_effect(self) -> None:
         module = entry()
-        payload = REQUEST.payload()
+        payload = REQUEST
         with patch.object(os.environ, "clear", side_effect=AssertionError("parse is pure")):
             self.assertEqual(module.parse_request(json.dumps(payload).encode()), payload)
             for raw in (b"[]", b"null", b'"text"', b'{"x":1,"x":2}', b"x" * 8193):

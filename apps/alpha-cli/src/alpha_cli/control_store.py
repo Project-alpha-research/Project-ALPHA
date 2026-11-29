@@ -12313,19 +12313,6 @@ class ControlStore:
         if protected:
             raise DataError("native process ownership requires its protected lifecycle operation")
 
-    def claim_native_fixture(self, job_id: str, owner: object) -> dict[str, object]:
-        """Internal synthetic-only admission; never accepts a caller receipt dictionary."""
-        from alpha_cli._native_fixture_store import claim
-
-        return claim(self, job_id, owner)
-
-    def record_native_fixture_observation(
-        self, job_id: str, observation: object
-    ) -> dict[str, object]:
-        from alpha_cli._native_fixture_store import record
-
-        return record(self, job_id, observation)
-
     def record_w09_diagnostic(
         self,
         job_id: str,
@@ -12358,22 +12345,6 @@ class ControlStore:
         if manifest is not None and type(manifest) is not W09ManifestV1:
             raise DataError("W09 diagnostic requires its typed manifest")
         return read(self, job_id, reservation_id, manifest, invocation_id)
-
-    def heartbeat_native_fixture(self, job_id: str, owner: object) -> None:
-        from alpha_cli._native_fixture_store import heartbeat
-
-        heartbeat(self, job_id, owner)
-
-    def native_fixture_status(self, job_id: str, *, reconnect: bool = False) -> dict[str, object]:
-        """Observe/reconcile the same owner; this operation never launches or signals a process."""
-        from alpha_cli._native_fixture_store import status
-
-        return status(self, job_id, reconnect=reconnect)
-
-    def cancel_native_fixture(self, job_id: str, *, reason: str) -> dict[str, object]:
-        from alpha_cli._native_fixture_store import cancel
-
-        return cancel(self, job_id, reason)
 
     # The generic job lifecycle lives in `job_store`; these keep the old callers working.
     def request_job_cancellation(

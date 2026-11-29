@@ -128,13 +128,13 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## One home per helper
 
-- One module per shared helper. `packages/alpha-core/src/alpha_core/fingerprint.py` holds
-  canonical JSON (`alpha-one-home-canonical-json`) and file hashing (`alpha-one-home-file-hash`).
-  A new copy in `packages`, `apps` or `scripts` fails the rule.
-- The files that held a copy when a rule was added are recorded lines in `.semgrep/alpha.yml`,
-  between the rule's `one-home exclusions` markers. The list may only shrink.
-- To remove a copy, delete it and its exclusion line in one pull request. A listed file that
-  holds no copy fails. Enforced by `tests/unit/test_semgrep_one_home.py`.
+- One module per shared helper; a new copy in `packages`, `apps` or `scripts` fails its rule.
+  `alpha_core.fingerprint`: canonical JSON (`alpha-one-home-canonical-json`), file hashing
+  (`alpha-one-home-file-hash`). `alpha_core.atomic`: temp file and rename
+  (`alpha-one-home-atomic-write`: `os.replace`, `os.rename`, `tmp.replace(dest)`).
+- Files with a copy when a rule was added are listed between its `one-home exclusions` markers
+  in `.semgrep/alpha.yml`; the list only shrinks. Delete a copy with its line; a
+  listed file with no copy fails (`tests/unit/test_semgrep_one_home.py`).
 
 ## Code size
 

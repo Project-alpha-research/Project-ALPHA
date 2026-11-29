@@ -3,6 +3,7 @@
 # rule; no other line may be. A later one-home rule appends its own section.
 import hashlib
 import json
+import os
 
 
 # section: alpha-one-home-canonical-json
@@ -53,3 +54,23 @@ def file_hash_copies(path, data):
     d = hashlib.sha256(data).hexdigest()
     e = hashlib.sha256(data.encode()).hexdigest()
     return a, b, c, d, e, digest.hexdigest()
+
+
+# section: alpha-one-home-atomic-write
+def atomic_write_copies(path, staged, tmp_path, temporary, text):
+    # finding
+    os.replace(staged, path)
+    # finding
+    os.rename(staged, path)
+    # finding
+    tmp_path.replace(path)
+    # finding
+    temporary.replace(
+        path
+    )
+    # A text replace has two arguments, and a rename of a non-temp name is not this rule.
+    a = text.replace("{run_id}", "x")
+    b = temporary.replace("a", "b")
+    path.rename(staged)
+    staged.replace(path)
+    return a, b

@@ -277,6 +277,48 @@ rules:
       - pattern: hashlib.file_digest(...)
       - pattern: 'iter(lambda: $F.read(...), b"")'
 
+  - id: alpha-one-home-atomic-write
+    languages: [python]
+    severity: ERROR
+    message: "Writing a file by temp file and rename has one home: use alpha_core.atomic.publish or alpha_core.atomic.write_text. If you need another option, add it there."
+    paths:
+      include: ["/packages/", "/apps/", "/scripts/"]
+      exclude:
+        - "/packages/alpha-core/src/alpha_core/atomic.py"
+        # one-home exclusions alpha-one-home-atomic-write begin
+        - "/apps/alpha-cli/src/alpha_cli/_crypto_backfill.py"
+        - "/apps/alpha-cli/src/alpha_cli/_crypto_persistence.py"
+        - "/apps/alpha-cli/src/alpha_cli/control_store.py"
+        - "/apps/alpha-cli/src/alpha_cli/follow_chain.py"
+        - "/apps/alpha-cli/src/alpha_cli/follow_store.py"
+        - "/apps/alpha-cli/src/alpha_cli/home_backup.py"
+        - "/apps/alpha-cli/src/alpha_cli/labels_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/ml_contract.py"
+        - "/apps/alpha-cli/src/alpha_cli/ml_input.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_dossier.py"
+        - "/apps/alpha-cli/src/alpha_cli/spine/idea_card.py"
+        - "/apps/alpha-cli/src/alpha_cli/spine/papers.py"
+        - "/apps/alpha-web/src/alpha_web/_ml.py"
+        - "/packages/alpha-data/src/alpha_data/context/bybit_import.py"
+        - "/packages/alpha-data/src/alpha_data/crypto/providers/binance.py"
+        - "/packages/alpha-data/src/alpha_data/crypto/storage.py"
+        - "/packages/alpha-data/src/alpha_data/pipeline.py"
+        - "/packages/alpha-data/src/alpha_data/snapshot.py"
+        - "/packages/alpha-validation/src/alpha_validation/_atomic.py"
+        - "/scripts/gate.py"
+        - "/scripts/storage_settings.py"
+        # one-home exclusions alpha-one-home-atomic-write end
+    # Any os.replace / os.rename, and `.replace(dest)` on a name that starts with tmp/temp
+    # (.semgrep/fixtures/one_home.py.txt). `text.replace(a, b)` has two arguments: not flagged.
+    pattern-either:
+      - pattern: os.replace(...)
+      - pattern: os.rename(...)
+      - patterns:
+          - pattern: $T.replace($D)
+          - metavariable-regex:
+              metavariable: $T
+              regex: '(?i)^(tmp|temp|temporary)\w*$'
+
   # ---- suppression hygiene -----------------------------------------------------------------
   - id: alpha-type-ignore-without-code
     languages: [python]

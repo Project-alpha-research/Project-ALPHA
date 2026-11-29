@@ -7,7 +7,7 @@ import { getJSON } from '../api/client'
 import type { components } from '../api/generated'
 import { openRunDetail } from './actions'
 import {
-  filterChoices, filterRuns, formatDay, formatSharpe, ideaName, nextSort, NO_FILTER, plainError, readingCell, sortRuns, sparkPath,
+  filterChoices, filterRuns, formatDay, formatSharpe, ideaName, nextSort, NO_FILTER, plainError, readingCell, skippedNote, sortRuns, sparkPath,
   type RecentRun, type RunFilter, type Sort, type SortKey,
 } from './recentTestsModel'
 import './RecentTests.css'
@@ -56,6 +56,9 @@ export function RecentTests({ limit = 10, filters = false }: { limit?: number; f
   if (load.state === 'loading') return <div className="recent-tests" aria-busy="true"><div className="skeleton" style={{ height: 180 }} /></div>
   if (load.state === 'error') return <p className="recent-tests market-error" role="alert">{load.text}</p>
   const rows: RecentRun[] = load.value.items
+  // A mock or older server may send no count; a missing count reads as none.
+  const note = skippedNote(load.value.skipped ?? 0)
+  if (!rows.length && note) return <p className="recent-tests muted">{note}</p>
   if (!rows.length) return <p className="recent-tests muted">No tests are stored yet. Ask Claude to test an idea; it appears here when it finishes.</p>
   const choices = filterChoices(rows)
   const shown = sortRuns(filterRuns(rows, filter), sort)
@@ -91,6 +94,7 @@ export function RecentTests({ limit = 10, filters = false }: { limit?: number; f
         <td><Spark values={row.spark} /></td>
       </tr>)}</tbody>
     </table>}
+    {note ? <p className="recent-skipped muted">{note}</p> : null}
   </section>
 }
 

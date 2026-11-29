@@ -6348,6 +6348,8 @@ export interface components {
         RecentRunList: {
             /** Items */
             items: components["schemas"]["RecentRun"][];
+            /** Skipped */
+            skipped: number;
             /** Total */
             total: number;
         };

@@ -132,6 +132,9 @@ Moved to [web-frontend-charts.md](web-frontend-charts.md#generated-api-client).
 - `npm run build` writes it (Vite `emptyOutDir`, base `/static/app/`) and `scripts/normalize-build.mjs` normalizes the
   text assets. CI builds it in every job that needs it; the alpha-web wheel ships it (hatch `artifacts`) and
   `scripts/wheel_smoke.py` fails a wheel built without it.
+- `vite.config.ts` sets `resolve: { preserveSymlinks: true }`. Each checkout then keeps one identity per dependency
+  under its own root, and builds of the same source are byte-identical. Keep one dependency tree and the lockfile;
+  never link a second React install.
 - Verify UI changes in the integrated app (`uv run alpha-web`). `npm run dev` serves assets only, with no API proxy.
 - The API starts without a frontend build. The server mounts `/static` when the asset directory exists at startup.
   If `static/app/index.html` is missing, the SPA entry points answer 503 with a build hint

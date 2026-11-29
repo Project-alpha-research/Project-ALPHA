@@ -25,7 +25,6 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 const filled = (value: string | null | undefined): string => (value && value.trim() ? value : NOT_STATED)
 
 export const runsOf = (file: IdeaFile): IdeaTest[] => file.readings.filter(item => item.kind === 'rule test')
-export const findsOf = (file: IdeaFile): IdeaTest[] => file.readings.filter(item => item.kind === 'setup find')
 
 export const evidenceWord = (test: IdeaTest): string => test.word ?? (test.problem ? 'not readable' : 'no evidence word recorded')
 

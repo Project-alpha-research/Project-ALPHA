@@ -16,7 +16,6 @@ export interface LabPrefill {
 export interface Navigator {
   showChart?(): void
   showArchiveChart?(dataset: ArchiveChartDataset): void
-  showCryptoData?(): void
   showRun(runId: string): void
   showStrategyLab(prefill?: LabPrefill): void
   showProjects(): void
@@ -56,12 +55,6 @@ export function registerNavigator(navigator: Navigator): void {
 export function openRunDetail(runId: string): void {
   setLinked({ runId })
   active.showRun(runId)
-}
-
-/** The run id in the current URL hash (`#run=<16 hex>`), if any. */
-export function runIdFromHash(): string | null {
-  const match = /#run=([0-9a-f]{16})\b/.exec(window.location.hash)
-  return match ? match[1] : null
 }
 
 /**
@@ -133,5 +126,3 @@ export function openArchiveMarket(dataset: ArchiveChartDataset): void {
   setLinked({ start: null, end: null, snapshotId: null, runId: null })
   active.showArchiveChart?.(dataset)
 }
-
-export function openCryptoData(): void { active.showCryptoData?.() }

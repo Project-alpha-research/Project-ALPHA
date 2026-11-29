@@ -106,7 +106,6 @@ export function evidenceStep(word: string | null | undefined): number {
 }
 
 export const num2 = (value: number | null): string => (value === null ? 'not recorded' : value.toFixed(2))
-export const num3 = (value: number | null): string => (value === null ? 'not recorded' : value.toFixed(3))
 
 export interface RangePicture {
   /** Percent from the left edge of the picture: the bar's ends, the aim tick and the observed mark. */

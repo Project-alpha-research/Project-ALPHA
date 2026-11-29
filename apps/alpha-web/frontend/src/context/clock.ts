@@ -10,8 +10,3 @@ export function useNow(): number {
   }, [])
   return now
 }
-
-/** `HH:MM:SS` in UTC. */
-export function clockText(now: number): string {
-  return new Date(now).toISOString().slice(11, 19)
-}

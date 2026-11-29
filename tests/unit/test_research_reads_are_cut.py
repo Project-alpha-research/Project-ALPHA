@@ -82,8 +82,6 @@ ALLOWED: dict[tuple[str, str], str] = {
     ("toolbox/inputs.py", "load_run"): "exempt: a stored run's own cut-off and last bar",
     ("toolbox/inputs.py", "comparison"): "exempt: a benchmark up to the stored run's last bar",
     ("context_derived_cmds.py", "_bars_and_calendar"): "exempt: attach_context(cutoff=CUTOFF)",
-    ("_native_rule_projection.py", "_snapshot"): "exempt: checks a synthetic snapshot's own rows",
-    ("_native_daily_rule_projection.py", "chart_snapshot"): "exempt: checks a frozen chart query",
 }
 # The one read of bars after the boundary: never `exempt:` or `open:`, a kind of its own.
 RECEIPT_READS: dict[tuple[str, str], str] = {

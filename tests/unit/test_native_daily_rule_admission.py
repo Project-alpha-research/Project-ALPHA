@@ -175,7 +175,6 @@ def test_daily_resource_wrapper_is_fixed_and_enforces_memory_file_and_cpu_bounds
 
 def test_daily_approval_requires_exact_consumed_owner_confirmation(tmp_path: Path) -> None:
     from alpha_cli import owner_auth
-    from alpha_cli._native_rule_authority import RuleAuthority
     from alpha_cli.control_store import ControlStore, research_case_revision
     from tests.unit.test_research_control_store import PROJECT_ID, START
 
@@ -263,14 +262,7 @@ def test_daily_approval_requires_exact_consumed_owner_confirmation(tmp_path: Pat
         now=START,
     )
     store.review_research_contract(PROJECT_ID, cid, **review)
-    authority = RuleAuthority(tmp_path, PROJECT_ID, cid)
-    assert authority.verify() == payload
-    # Actual data/config reopening remains mandatory and absent here; no effects are launched.
-    with pytest.raises(DataError, match="storage/snapshot is unavailable"):
-        authority.reopen_daily_inputs()
     assert not (tmp_path / "daily-rule-workspace.json").exists()
-    with pytest.raises(DataError):
-        RuleAuthority(tmp_path, "wrong-project", cid).verify()
 
 
 def test_large_daily_identity_requires_full_registered_validation(tmp_path: Path) -> None:
@@ -295,33 +287,3 @@ def test_large_daily_identity_requires_full_registered_validation(tmp_path: Path
         _canonical_json(
             {"bounded": "x" * (16 * 1024 * 1024)}, "daily-cap", max_bytes=16 * 1024 * 1024
         )
-
-
-def test_daily_workspace_admission_caps_are_regular_whitelisted_and_aggregate(
-    tmp_path: Path,
-) -> None:
-    from alpha_cli._native_daily_rule_artifacts import validate_daily_workspace
-
-    study = _study(tmp_path)
-    work = tmp_path / "bounded-work"
-    work.mkdir()
-    (work / "receipt.json").write_bytes(b"{}")
-    validate_daily_workspace(work, study)
-    unknown = work / "generated-shell.sh"
-    unknown.write_bytes(b"")
-    with pytest.raises(DataError, match="unregistered or unsafe"):
-        validate_daily_workspace(work, study)
-    unknown.unlink()
-    for name in ("receipt.json", "daily-admission.json"):
-        with (work / name).open("wb") as stream:
-            stream.truncate(17 * 1024 * 1024)
-    with pytest.raises(DataError, match="aggregate admitted artifact allowance"):
-        validate_daily_workspace(work, study)
-    (work / "receipt.json").unlink()
-    (work / "daily-admission.json").unlink()
-    logs = work / "logs/Loop_0/record/time_info/7"
-    logs.mkdir(parents=True)
-    for index in range(65):
-        (logs / f"2026-10-31_00-00-00-{index:06d}.pkl").write_bytes(b"")
-    with pytest.raises(DataError, match="aggregate admitted artifact allowance"):
-        validate_daily_workspace(work, study)

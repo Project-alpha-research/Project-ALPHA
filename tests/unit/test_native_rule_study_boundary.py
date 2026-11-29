@@ -6,12 +6,10 @@ import dataclasses
 import hashlib
 import json
 from datetime import UTC, datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any
 
 import pytest
 
-from alpha_cli._native_loop_admission import NativeLaunch
 from alpha_cli._native_rule_study import SyntheticRuleStudy
 from alpha_core import DataError
 from alpha_research import (
@@ -173,15 +171,6 @@ def test_changed_data_and_missing_or_wrong_artifact_provenance_are_rejected() ->
             _request(data_artifact=replacement)
 
 
-def test_requested_native_study_blocks_before_source_read_or_process_effects(
-    tmp_path: Path,
-) -> None:
-    # A missing source path would fail launch measurement if this scientific guard were too late.
-    with pytest.raises(DataError, match="registered RuleSpec/control protocol"):
-        NativeLaunch(tmp_path / "source-must-not-be-opened", "INCONCLUSIVE", study=_request())
-    assert list(tmp_path.iterdir()) == []
-
-
 def test_existing_d0_registry_does_not_admit_frozen_rules() -> None:
     from alpha_cli.research_runtime import registered_d0_operator
     from alpha_study._operator_registry import OPERATOR_REGISTRY_V1
@@ -189,35 +178,6 @@ def test_existing_d0_registry_does_not_admit_frozen_rules() -> None:
     assert tuple(OPERATOR_REGISTRY_V1) == ("double_bottom.v1",)
     with pytest.raises(DataError, match="only supports the canonical double_bottom"):
         registered_d0_operator({"event_definition": {"name": "frozen_rules"}})
-
-
-def test_existing_approved_reservation_cannot_launder_rule_study(tmp_path: Path) -> None:
-    from alpha_cli.control_store import ControlStore
-    from tests.unit.test_research_control_store import (
-        PROJECT_ID,
-        _approved_native_d1,
-        _native_d1_job,
-        _project,
-    )
-
-    job = "4c657d82-fc1a-44d8-b49b-bfdcfe93c52c"
-    root = tmp_path
-    store = ControlStore(root)
-    _project(store)
-    contract, _ = _approved_native_d1(store)
-    _native_d1_job(store, contract, job_id=job)
-    before = store.research_case_summary(PROJECT_ID)
-    for _ in range(2):  # A repeated request gets no owner claim, effect, or refund.
-        with pytest.raises(DataError, match="registered RuleSpec/control protocol"):
-            NativeLaunch(root / "unused-source", "INCONCLUSIVE", study=_request())
-    assert store.get_job(job)["job_id"] == job
-    with store._transaction(write=False) as connection:
-        assert not connection.execute(
-            "SELECT 1 FROM job_events WHERE job_id=? AND event_type LIKE 'native_%'",
-            (job,),
-        ).fetchall()
-    assert store.research_case_summary(PROJECT_ID) == before
-    assert not (root / f"payload-{job}").exists()
 
 
 @pytest.mark.bias_guard

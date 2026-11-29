@@ -110,7 +110,6 @@ select = [
 "packages/alpha-research/src/alpha_research/pip_miner.py" = ["S101"]
 "packages/alpha-research/src/alpha_research/topology.py" = ["S101"]
 "scripts/harness_awareness.py" = ["S101"]
-"apps/alpha-cli/src/alpha_cli/_native_loop_admission.py" = ["S101"]
 "apps/alpha-cli/src/alpha_cli/_structural_digest.py" = ["S101"]
 
 [tool.ruff.lint.isort]
@@ -328,12 +327,7 @@ source_modules = [
     "alpha_cli.job_capacity",
 ]
 forbidden_modules = [
-    "alpha_cli._native_daily_rule_artifacts",
-    "alpha_cli._native_daily_rule_container", "alpha_cli._native_daily_rule_projection",
-    "alpha_cli._native_daily_rule_history",
-    "alpha_cli._native_loop_admission", "alpha_cli._native_rule_artifacts",
-    "alpha_cli._native_rule_projection",
-    "alpha_cli._native_rule_environment", "alpha_cli._native_rule_authority",
+    "alpha_cli._native_rule_environment",
     "alpha_cli._native_rule_protocol", "alpha_cli._native_daily_rule_protocol",
     "alpha_cli._native_daily_rule_study", "alpha_cli._native_rule_study",
     "alpha_cli._native_rule_economics", "alpha_cli._native_daily_rule_identity",

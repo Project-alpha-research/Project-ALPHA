@@ -10,12 +10,12 @@ started by `workers/rdagent/factor_loop_launch.py`: one command that verifies th
 and runtime, freezes the panel, starts the model gateway with its call cap, runs the loop in its
 own process group with a wall-clock limit, cleans up on cancel and writes a receipt. It is not yet
 an `alpha` command: no ControlStore job, no budget reservation before launch, no single-owner
-lock, no recovery screen. The native job supervisor (`native_supervisor.py`) was removed on
-2026-11-29, so this work needs a new owner process.
+lock, no recovery screen. The native job supervisor (`native_supervisor.py`) and the synthetic
+launch (`NativeLaunch`) were removed on 2026-11-29, so this work needs a new owner process.
 
 ## What "done" looks like
 
-- A typed launch (`FactorLoopLaunch`) beside `NativeLaunch`, with a fixed command built from the
+- A typed launch (`FactorLoopLaunch`), with a fixed command built from the
   measured factor runtime profile, the source digest and the frozen panel receipt; accepted only by
   the new owner process.
 - A ControlStore job (`stage: "rdagent_native"`) with a reservation of model calls and wall

@@ -122,7 +122,7 @@ Moved to [web-frontend-charts.md](web-frontend-charts.md#charts).
 Moved to [web-frontend-charts.md](web-frontend-charts.md#utc-and-exact-exports).
 
 ## Run detail binding
-Moved to [web-run-detail.md § Run detail binding](web-run-detail.md#run-detail-binding).
+Moved to [web-run-detail-binding.md](web-run-detail-binding.md#run-detail-binding).
 
 ## Generated API client
 Moved to [web-frontend-charts.md](web-frontend-charts.md#generated-api-client).

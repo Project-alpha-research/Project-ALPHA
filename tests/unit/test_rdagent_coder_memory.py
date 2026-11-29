@@ -13,6 +13,7 @@ import pandas as pd
 import pytest
 
 from tests.unit._rdagent_support import _Backend, _upstream_graph, coder_parts, pinned_loop
+from workers.rdagent import embedding_memory
 from workers.rdagent import model_gateway as gateway
 from workers.rdagent import research_memory as memory
 from workers.rdagent.loop_guard import ProviderGuard, RoundRecord
@@ -69,16 +70,18 @@ def test_paid_memory_reembeds_in_one_batch_and_keeps_good_nodes(
         calls.append(texts)
         return "model-a", [
             [1.0],
-            memory.MemoryEmbeddingError("embedding_input_refused", "bad input"),
+            embedding_memory.MemoryEmbeddingError("embedding_input_refused", "bad input"),
             [3.0],
         ]
 
-    monkeypatch.setattr(memory, "gateway_embedding_batch", embed_many, raising=False)
+    monkeypatch.setattr(embedding_memory, "gateway_embedding_batch", embed_many, raising=False)
     monkeypatch.setattr(
-        memory, "gateway_embedding", Mock(side_effect=AssertionError("singleton transport used"))
+        embedding_memory,
+        "gateway_embedding",
+        Mock(side_effect=AssertionError("singleton transport used")),
     )
-    cache = memory.EmbeddingMemory(
-        tmp_path / "sidecar", tmp_path / "events", "model-a", memory.gateway_embedding
+    cache = embedding_memory.EmbeddingMemory(
+        tmp_path / "sidecar", tmp_path / "events", "model-a", embedding_memory.gateway_embedding
     )
     skipped: list[str] = []
     removed = cache.prepare(graph, lambda node, error: skipped.append(node.content))
@@ -93,13 +96,15 @@ def test_single_paid_memory_input_refusal_uses_skip_policy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("ALPHA_EMBEDDING_ROUTE", "provider")
-    error = memory.MemoryEmbeddingError("embedding_input_refused", "bad input")
+    error = embedding_memory.MemoryEmbeddingError("embedding_input_refused", "bad input")
     single = Mock(side_effect=error)
     batch = Mock(side_effect=AssertionError("one input needs the existing skip policy"))
-    monkeypatch.setattr(memory, "gateway_embedding", single)
-    monkeypatch.setattr(memory, "gateway_embedding_batch", batch)
+    monkeypatch.setattr(embedding_memory, "gateway_embedding", single)
+    monkeypatch.setattr(embedding_memory, "gateway_embedding_batch", batch)
     graph = SimpleNamespace(nodes={"bad": SimpleNamespace(content="bad", embedding=[9.0])})
-    cache = memory.EmbeddingMemory(tmp_path / "sidecar", tmp_path / "events", "model-a", single)
+    cache = embedding_memory.EmbeddingMemory(
+        tmp_path / "sidecar", tmp_path / "events", "model-a", single
+    )
     skipped: list[str] = []
     removed = cache.prepare(graph, lambda node, exc: skipped.append(str(exc)))
     assert skipped == ["bad input"] and set(removed) == {"bad"} and not graph.nodes
@@ -110,15 +115,19 @@ def test_failed_paid_memory_batch_goes_through_skip_policy_without_resending(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("ALPHA_EMBEDDING_ROUTE", "provider")
-    stop = memory.MemoryEmbeddingError("budget_exhausted", "budget exhausted: run_max_usd")
+    stop = embedding_memory.MemoryEmbeddingError(
+        "budget_exhausted", "budget exhausted: run_max_usd"
+    )
     batch = Mock(side_effect=stop)
     single = Mock(side_effect=AssertionError("a failed batch is not re-sent per input"))
-    monkeypatch.setattr(memory, "gateway_embedding_batch", batch)
-    monkeypatch.setattr(memory, "gateway_embedding", single)
+    monkeypatch.setattr(embedding_memory, "gateway_embedding_batch", batch)
+    monkeypatch.setattr(embedding_memory, "gateway_embedding", single)
     graph = SimpleNamespace(
         nodes={str(i): SimpleNamespace(content=str(i), embedding=None) for i in range(3)}
     )
-    cache = memory.EmbeddingMemory(tmp_path / "sidecar", tmp_path / "events", "model-a", single)
+    cache = embedding_memory.EmbeddingMemory(
+        tmp_path / "sidecar", tmp_path / "events", "model-a", single
+    )
     seen: list[BaseException] = []
 
     def skip(node: Any, error: Exception) -> None:
@@ -161,7 +170,9 @@ def test_prepare_rebuilds_mixed_search_table(tmp_path: Path, refused: bool) -> N
             raise ValueError("input refused")
         return "current", [1.0] * 4096
 
-    cache = memory.EmbeddingMemory(tmp_path / "sidecar", tmp_path / "events", "current", embed)
+    cache = embedding_memory.EmbeddingMemory(
+        tmp_path / "sidecar", tmp_path / "events", "current", embed
+    )
     removed = cache.prepare(graph, lambda node, error: None)
     table = graph.vector_base.vector_df
     assert set(table.embedding.map(len)) == {4096}
@@ -298,7 +309,7 @@ sys.path[:0] = [sys.argv[1], sys.argv[2]]
 from rdagent.components.knowledge_management.graph import UndirectedGraph, UndirectedNode
 from rdagent.components.knowledge_management.vector_base import KnowledgeMetaData
 from rdagent.core.serialization import dump, load
-from research_memory import EmbeddingMemory
+from embedding_memory import EmbeddingMemory
 from alpha_factor_coder import compatible_embeddings
 root = Path(sys.argv[3])
 graph = UndirectedGraph()
@@ -370,7 +381,7 @@ def test_pinned_search_reads_rebuilt_table(tmp_path: Path) -> None:
     table = cls()
     table.vector_df = graph.vector_base.vector_df
     graph.vector_base = table
-    cache = memory.EmbeddingMemory(
+    cache = embedding_memory.EmbeddingMemory(
         tmp_path / "sidecar", tmp_path / "events", "current", lambda text: ("current", [1.0] * 4096)
     )
     cache.prepare(graph, lambda node, error: pytest.fail(str(error)))
@@ -535,7 +546,9 @@ def test_saving_after_early_coding_failure_repairs_original_pickle(tmp_path: Pat
             raise ValueError("refused")
         return "current", [1.0] * 4096
 
-    cache = memory.EmbeddingMemory(tmp_path / "sidecar", tmp_path / "events", "current", embed)
+    cache = embedding_memory.EmbeddingMemory(
+        tmp_path / "sidecar", tmp_path / "events", "current", embed
+    )
     removed = cache.prepare(graph, lambda node, error: None)
     source = memory.WORKER / "alpha_factor_coder.py"
     nodes: list[ast.stmt] = [
@@ -546,7 +559,7 @@ def test_saving_after_early_coding_failure_repairs_original_pickle(tmp_path: Pat
     ns: dict[str, Any] = {
         "Path": Path,
         "Any": Any,
-        "EmbeddingMemory": memory.EmbeddingMemory,
+        "EmbeddingMemory": embedding_memory.EmbeddingMemory,
         "FileLock": FileLock,
         "load": pickle.load,
         "dump": pickle.dump,
@@ -624,7 +637,7 @@ def test_alpha_code_error_inside_a_library_call_propagates(tmp_path: Path) -> No
     (tmp_path / "sidecar").write_text("{not json")
 
     def develop(exp: Any) -> Any:
-        memory.EmbeddingMemory(tmp_path / "sidecar", tmp_path / "events", "m", Mock())
+        embedding_memory.EmbeddingMemory(tmp_path / "sidecar", tmp_path / "events", "m", Mock())
         return exp
 
     guard = ProviderGuard(
@@ -685,7 +698,7 @@ def test_upstream_search_failing_inside_numpy_is_recovered(tmp_path: Path) -> No
 
 def test_rebuild_receipt_explains_each_vectorless_node(tmp_path: Path) -> None:
     def embed(text: str) -> tuple[str, list[float]]:
-        raise memory.MemoryEmbeddingError("embedding_input_refused", "input too long")
+        raise embedding_memory.MemoryEmbeddingError("embedding_input_refused", "input too long")
 
     graph = SimpleNamespace(
         nodes={
@@ -693,7 +706,9 @@ def test_rebuild_receipt_explains_each_vectorless_node(tmp_path: Path) -> None:
             "blank": SimpleNamespace(content="  ", embedding=None),
         }
     )
-    cache = memory.EmbeddingMemory(tmp_path / "sidecar", tmp_path / "events", "current", embed)
+    cache = embedding_memory.EmbeddingMemory(
+        tmp_path / "sidecar", tmp_path / "events", "current", embed
+    )
     removed = cache.prepare(graph, lambda node, error: None)
     graph.nodes.update(removed)
     graph.nodes["new"] = SimpleNamespace(content="new", embedding=None)

@@ -272,4 +272,3 @@ def test_runtime_inventory_rejects_cache_and_symlink(tmp_path: Path) -> None:
     (tmp_path / "linked.py").symlink_to(Path(__file__))
     with pytest.raises(DataError, match="package symlink"):
         _files(tmp_path)
-

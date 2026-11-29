@@ -195,4 +195,3 @@ def test_large_daily_identity_requires_full_registered_validation(tmp_path: Path
         _canonical_json(
             {"bounded": "x" * (16 * 1024 * 1024)}, "daily-cap", max_bytes=16 * 1024 * 1024
         )
-

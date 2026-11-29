@@ -88,4 +88,3 @@ def measure_rule_environment(costed: bool = False) -> str:
     return hashlib.sha256(
         json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
-

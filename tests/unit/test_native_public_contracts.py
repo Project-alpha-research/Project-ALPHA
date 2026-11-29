@@ -213,4 +213,3 @@ def test_positions_profile_is_refused_as_costed(
     synthetic_rule_runtime(costed=True, profile_costed=False)
     with pytest.raises(DataError, match="unknown fixed rule import profile"):
         measure_rule_environment(costed=True)
-

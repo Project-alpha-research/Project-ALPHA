@@ -274,7 +274,7 @@ rules:
     pattern-either:
       - pattern: hashlib.sha256($P.read_bytes(...))
       - pattern: hashlib.file_digest(...)
-      - pattern: iter(lambda: $F.read(...), b"")
+      - pattern: 'iter(lambda: $F.read(...), b"")'
 
   # ---- suppression hygiene -----------------------------------------------------------------
   - id: alpha-type-ignore-without-code

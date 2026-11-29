@@ -756,7 +756,7 @@ class VolTargetStrategy(Strategy):  # type: ignore[misc]  # nautilus Strategy is
         Search the size steps instead: both currency rounding and non-unit increments matter.
         Only the current quote and account balance enter this calculation.
         """
-        assert self._cash_fee_rate is not None  # noqa: S101
+        assert self._cash_fee_rate is not None
         increment = Decimal(str(instrument.size_increment))
         low, high = 0, int(Decimal(str(requested)) / increment)
         while low < high:

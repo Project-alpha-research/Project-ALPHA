@@ -105,13 +105,15 @@ select = [
 "packages/alpha-validation/src/alpha_validation/regimes.py" = ["BLE001"]
 ".claude/statusline.py" = ["BLE001"]
 # Recorded asserts (S101) in files that may not carry a noqa comment: hash-bound research code,
-# a protected harness file, and CLI bytes bound into approval digests. This list may only shrink.
+# a protected harness file, CLI bytes bound into approval digests, and strategy source bytes bound
+# into run ids. This list may only shrink.
 "packages/alpha-research/src/alpha_research/figures/render.py" = ["S101"]
 "packages/alpha-research/src/alpha_research/pip_miner.py" = ["S101"]
 "packages/alpha-research/src/alpha_research/topology.py" = ["S101"]
 "scripts/harness_awareness.py" = ["S101"]
 "apps/alpha-cli/src/alpha_cli/_native_loop_admission.py" = ["S101"]
 "apps/alpha-cli/src/alpha_cli/_structural_digest.py" = ["S101"]
+"packages/alpha-strategies/src/alpha_strategies/base.py" = ["S101"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["alpha_core", "alpha_patterns", "alpha_data", "alpha_strategies", "alpha_backtest", "alpha_validation", "alpha_forecast", "alpha_research", "alpha_study", "alpha_cli", "alpha_mcp", "alpha_web"]

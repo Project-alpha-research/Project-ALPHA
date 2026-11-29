@@ -157,7 +157,7 @@ def _counts(store: CryptoBulkStore) -> Iterator[dict[str, int]]:
     }
     original_open, original_loads, original_scandir = Path.open, json.loads, os.scandir
     original_capacity = store._capacity
-    from alpha_data.crypto import storage
+    from alpha_data.crypto import storage, storage_staging
 
     original_hash = storage.sha256_file
 
@@ -191,6 +191,7 @@ def _counts(store: CryptoBulkStore) -> Iterator[dict[str, int]]:
         patch.object(os, "scandir", listed),
         patch.object(store, "_capacity", capacity),
         patch.object(storage, "sha256_file", file_hash),
+        patch.object(storage_staging, "sha256_file", file_hash),
         patch.object(hashlib, "sha256", wraps=hashlib.sha256) as hashes,
     ):
         yield counts

@@ -17,6 +17,7 @@ from alpha_data.crypto.contracts import (
     CryptoQualityReportV1,
 )
 from alpha_data.crypto.storage import Capacity, CryptoBulkStore
+from alpha_data.crypto.storage_staging import StagingHandle, StagingLifecycle
 
 UUID = "758CBD77-1003-3BA3-AD28-1D647F5E2A08"
 
@@ -272,6 +273,19 @@ def test_staging_metadata_resumes_exact_offset(tmp_path: Path) -> None:
     assert resumed.bytes_written == 3
     store.append_staging(resumed, b"def")
     assert store.resume_staging(first.staging_id).bytes_written == 6
+
+
+def test_staging_lifecycle_lives_in_its_own_module(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    handle = store.begin_staging(
+        provider="bybit", receipt_id="r_mod", logical_name="funding.json", expected_bytes=3
+    )
+
+    assert isinstance(store, StagingLifecycle)
+    assert isinstance(handle, StagingHandle)
+    assert StagingHandle.__module__ == "alpha_data.crypto.storage_staging"
+    assert CryptoBulkStore.publish_staging is StagingLifecycle.publish_staging
+    assert not hasattr(storage, "StagingHandle")
 
 
 def test_storage_contract_rejects_invalid_configuration_and_staging_state(tmp_path: Path) -> None:

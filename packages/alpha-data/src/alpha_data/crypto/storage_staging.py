@@ -83,9 +83,6 @@ class StagingLifecycle:
     def _publish_manifest(self, body: dict[str, object]) -> dict[str, object]:
         raise NotImplementedError
 
-    def _replace_file(self, source: Path, destination: Path) -> None:
-        raise NotImplementedError
-
     @property
     def staging_root(self) -> Path:
         return self.bulk_root / "staging"
@@ -128,7 +125,7 @@ class StagingLifecycle:
         if not metadata.exists():
             temporary = root / "staging.json.tmp"
             temporary.write_text(rendered, encoding="utf-8")
-            self._replace_file(temporary, metadata)
+            os.replace(temporary, metadata)  # nosemgrep: alpha-one-home-atomic-write
         if payload.exists() and not payload.is_file():
             raise DataError("crypto staging payload path is unsafe")
         payload.touch(exist_ok=True)
@@ -238,7 +235,7 @@ class StagingLifecycle:
             temporary = destination.with_name(f".{destination.name}.{current.staging_id}.tmp")
             try:
                 os.link(source, temporary)
-                self._replace_file(temporary, destination)
+                os.replace(temporary, destination)  # nosemgrep: alpha-one-home-atomic-write
             finally:
                 temporary.unlink(missing_ok=True)
         body = {

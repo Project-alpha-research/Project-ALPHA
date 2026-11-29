@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RunDetail } from '../../api/types'
-import { backtestResult, backtestSource, isBacktestRun } from './backtestResultModel'
+import { backtestResult, backtestSource, isBacktestRun, summaryUnavailableText } from './backtestResultModel'
 
 const runId = 'a'.repeat(16)
 const hash = 'b'.repeat(64)
@@ -72,5 +72,17 @@ describe('backtest-only scope and readable UTC time', () => {
     }
     expect(backtestResult({ ts: [-62167219200], equity: [1], drawdown: [0] })?.timestampUtc).toBe('0000-01-01 00:00:00 UTC')
     expect(backtestResult({ ts: [253402300799], equity: [1], drawdown: [0] })?.timestampUtc).toBe('9999-12-31 23:59:59 UTC')
+  })
+})
+
+describe('summary unavailable text', () => {
+  it('names the reason when the equity read fails', () => {
+    const text = summaryUnavailableText({ cause: new Error('500 — artifact mismatch') })
+    expect(text.startsWith('Summary unavailable')).toBe(true)
+    expect(text).toContain('artifact mismatch')
+    expect(summaryUnavailableText({ cause: new Error('Failed to fetch') })).toContain('The server did not answer.')
+  })
+  it('keeps the invalid-evidence sentence when there is no read failure', () => {
+    expect(summaryUnavailableText(null)).toBe('Summary unavailable: required run evidence is missing or invalid.')
   })
 })

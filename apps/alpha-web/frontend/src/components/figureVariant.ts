@@ -4,8 +4,6 @@
 
 export type FigureVariant = 'plain' | 'annotated'
 
-export const FIGURE_VARIANTS: readonly FigureVariant[] = ['plain', 'annotated']
-
 /** The variant the toggle switches to. */
 export function otherVariant(variant: FigureVariant): FigureVariant {
   return variant === 'plain' ? 'annotated' : 'plain'

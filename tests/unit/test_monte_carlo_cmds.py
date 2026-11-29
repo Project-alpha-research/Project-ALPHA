@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import json
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import typer
+from typer.testing import CliRunner
 
 import alpha_cli.monte_carlo_cmds as monte_carlo_cmds
 from alpha_cli import _artifacts, _monte_carlo_sources
-from alpha_cli._monte_carlo_frames import _path_frame
+from alpha_cli._monte_carlo_frames import _observed_frame, _path_frame
 from alpha_cli._monte_carlo_kronos_report import _calibration_assessment
 from alpha_cli._monte_carlo_sources import (
     _spec_from_validation,
@@ -23,6 +24,7 @@ from alpha_cli._monte_carlo_sources import (
 from alpha_cli.monte_carlo_cmds import (
     _causal_regime_states,
     _project_forecast_path,
+    monte_carlo_app,
 )
 from alpha_core import DataError
 from tests.fixtures.forecast_fixtures import daily_bars
@@ -283,3 +285,19 @@ def test_no_or_several_fitting_evaluations_say_what_to_do(tmp_path: Path, stored
         assert "alpha forecast eval SPY" in said and "a few minutes" in said
     else:
         assert "2 stored evaluations fit" in said
+
+
+def test_observed_frame_has_step_ts_equity_columns() -> None:
+    start = datetime(2024, 1, 2, tzinfo=UTC)
+    equity = [(start + timedelta(days=i), 100.0 + i) for i in range(3)]
+    frame = _observed_frame(equity)
+    assert frame.columns == ["step", "ts", "equity"]
+    assert frame["step"].to_list() == [0, 1, 2]
+    assert frame["equity"].to_list() == [100.0, 101.0, 102.0]
+
+
+def test_monte_carlo_help_lists_both_commands() -> None:
+    result = CliRunner().invoke(monte_carlo_app, ["--help"])
+    assert result.exit_code == 0, result.output
+    assert "classical" in result.output
+    assert "kronos" in result.output

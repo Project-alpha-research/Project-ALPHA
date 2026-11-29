@@ -29,7 +29,7 @@ alpha tool describe context.published_factors
   one factor at a time; these exposures overlap and must not be added up.
 - Older stores: a stock source with only US-session bar dates is read as a US stock or fund, labelled `asset-kind-inferred-from-calendar`.
 - Every result is labelled `reference-series-known-later`: the factors were published after the test's period.
-  Rule: [descriptive reference reads](../../docs/reference/invariants/cli-toolbox.md#descriptive-reference-reads).
+  Rule: [descriptive reference reads](../../docs/reference/invariants/cli-checks.md#descriptive-reference-reads).
 
 **What it cannot tell you**
 

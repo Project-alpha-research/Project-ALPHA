@@ -26,7 +26,7 @@ sources:
 - The nightly rule test is the same test every night. Research reads stop at the reserved boundary, so new bars never make it a new test.
   With unchanged code a normal run returns the stored run in about two seconds; that proves nothing about the engine.
 - So N1.test, N2.study and N2.trade run `--recheck` first: computed again and compared with the stored result
-  ([rule](cli-rule-readings.md#recheck), [setups](cli-setups.md#setup-study)). Nothing stored (night one): the normal command runs once.
+  ([rule](cli-rule-report.md#recheck), [setups](cli-setups.md#setup-study)). Nothing stored (night one): the normal command runs once.
   The step keeps a note. A recheck is not a trial: no ledger row, no run folder.
 - A spec that states no costs and finds no stored run is rechecked again with the flat costs it had before 2026-11-22 (fee 1,
   slippage 2 basis points); a match then carries a note saying so. Fresh runs use the asset-class default.

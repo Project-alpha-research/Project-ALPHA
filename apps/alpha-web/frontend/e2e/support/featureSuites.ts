@@ -8,11 +8,13 @@ import {
   WATERMARKED_RUN_ITEM,
 } from './recordFixtures'
 import {
-  backtestLeaf,
   CAUSAL_START_TS,
   CAUSAL_TRADES,
   causalChartBundle,
   denseCausalChartBundle,
+} from './chartBundleFixtures'
+import {
+  backtestLeaf,
   DOCUMENTS,
   expectReleaseAccessibility,
   openDocument,

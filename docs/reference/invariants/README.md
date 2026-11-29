@@ -7,8 +7,8 @@ sources:
 | file | owns | load when |
 |---|---|---|
 | [research-integrity.md](research-integrity.md) | project-wide honesty rules: point-in-time, fills, authority | any change to research, data or results |
-| [engineering.md](engineering.md), [documentation.md](documentation.md) | coding rules; rules for docs/ | writing code; changing a document |
-| [testing.md](testing.md) | test layout, markers, tiers, sweeps | adding or moving tests |
+| [engineering.md](engineering.md), [testing.md](testing.md) | coding rules; test layout, markers, tiers, sweeps | writing code; adding or moving tests |
+| [documentation.md](documentation.md), [documentation-decisions.md](documentation-decisions.md) | rules for docs/; ADRs | changing a document; an ADR |
 | [core.md](core.md) | alpha_core: domain values, errors, settings | editing alpha-core |
 | [data.md](data.md), [data-ingest.md](data-ingest.md) | alpha_data: storage, universes, receipts, snapshots, adapters | editing alpha-data |
 | [data-freeze-before-replace.md](data-freeze-before-replace.md) | alpha_data: pull freeze | editing alpha-data |
@@ -18,8 +18,8 @@ sources:
 | [data-free-sources.md](data-free-sources.md) | free data limits | free sources |
 | [data-bar-timeframes.md](data-bar-timeframes.md), [data-calendar.md](data-calendar.md) | bars of any timeframe; calendar range | touching bar timeframes |
 | [crypto-providers.md](crypto-providers.md) | crypto provider modules and coverage profiles | editing crypto providers |
-| [patterns.md](patterns.md) | alpha_patterns: pattern geometry, indicators | editing alpha-patterns |
-| [strategies.md](strategies.md) | alpha_strategies: signals, sizing, rule specs | editing alpha-strategies |
+| [patterns.md](patterns.md), [patterns-outside-code.md](patterns-outside-code.md) | alpha_patterns: pattern geometry, indicators | editing alpha-patterns |
+| [strategies.md](strategies.md), [strategies-rules-replay.md](strategies-rules-replay.md) | signals, sizing; rule specs, replay | editing alpha-strategies |
 | [backtest.md](backtest.md) | alpha_backtest: Nautilus harness, fees, results | editing alpha-backtest |
 | [validation.md](validation.md), [validation-factor-statistics.md](validation-factor-statistics.md) | alpha_validation rules | editing alpha-validation |
 | [research.md](research.md) | alpha_research: phase primitives | editing alpha-research |

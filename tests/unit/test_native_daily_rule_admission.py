@@ -173,6 +173,98 @@ def test_daily_resource_wrapper_is_fixed_and_enforces_memory_file_and_cpu_bounds
         daily_resource_command(["/usr/bin/true"], resources, 1, 61000)
 
 
+def test_daily_approval_requires_exact_consumed_owner_confirmation(tmp_path: Path) -> None:
+    from alpha_cli import owner_auth
+    from alpha_cli.control_store import ControlStore, research_case_revision
+    from tests.unit.test_research_control_store import PROJECT_ID, START
+
+    payload = _contract(tmp_path)
+    store = ControlStore(tmp_path)
+    store.create_project(
+        name="Artificial daily admission",
+        hypothesis="Mechanics only",
+        falsification_criterion="Reject changed bindings",
+        project_id=PROJECT_ID,
+        at=START,
+    )
+    source = store.create_research_source(
+        PROJECT_ID,
+        title="Artificial provider-format fixture",
+        locator="artificial:binance-daily",
+        provider="synthetic",
+        access_mode="metadata_only",
+        metadata={"artificial_fixture": True},
+        at=START,
+    )
+    pack = store.create_research_source_pack(
+        PROJECT_ID,
+        source_ids=[str(source["source_id"])],
+        definition={"artificial_fixture": True},
+        at=START,
+    )
+    payload["source_pack_id"] = pack["pack_id"]
+    created = store.create_research_contract(
+        PROJECT_ID,
+        scope="exploration",
+        payload=payload,
+        created_by="test-agent",
+        author_kind="agent",
+        at=START,
+    )
+    cid = str(created["contract_id"])
+    store.transition_research_phase(
+        PROJECT_ID,
+        to_phase="triage",
+        contract_id=cid,
+        actor="test-agent",
+        reason="Artificial fixture",
+        next_action="Review",
+        responsibility="owner",
+        at=START,
+    )
+    store.transition_research_phase(
+        PROJECT_ID,
+        to_phase="exploration_review",
+        contract_id=cid,
+        actor="test-agent",
+        reason="Artificial fixture",
+        next_action="Confirm",
+        responsibility="owner",
+        at=START,
+    )
+    review: dict[str, Any] = {
+        "scope": "exploration",
+        "decision": "approve",
+        "actor": "owner:local-confirmation",
+        "actor_kind": "human",
+        "reason": "Artificial fixture",
+        "at": START,
+    }
+    with pytest.raises(DataError, match="consumed owner confirmation"):
+        store.review_research_contract(PROJECT_ID, cid, **review)
+    request = {"contract_id": cid}
+    binding = owner_auth.action_binding(
+        data_dir=tmp_path,
+        action_type="approve_exploration",
+        project_id=PROJECT_ID,
+        artifact_hash=cid.removeprefix("rc_"),
+        expected_case_revision=research_case_revision(store.research_case_summary(PROJECT_ID)),
+        consequence_summary="Artificial admission fixture only",
+        reason="Test ceremony",
+        payload=request,
+    )
+    envelope = owner_auth.local_confirmation_options(data_dir=tmp_path, binding=binding, now=START)
+    owner_auth.verify_local_confirmation(
+        data_dir=tmp_path,
+        challenge_id=str(envelope["challenge_id"]),
+        confirmation_token=str(envelope["confirmation_token"]),
+        payload=request,
+        now=START,
+    )
+    store.review_research_contract(PROJECT_ID, cid, **review)
+    assert not (tmp_path / "daily-rule-workspace.json").exists()
+
+
 def test_large_daily_identity_requires_full_registered_validation(tmp_path: Path) -> None:
     from alpha_cli._control_json import _canonical_json
     from alpha_cli.control_store import _daily_control_limit

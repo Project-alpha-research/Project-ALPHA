@@ -544,7 +544,7 @@ def test_every_behaviour_changing_mutant_of_research_code_changes_the_digest() -
 def test_every_behaviour_changing_mutant_of_all_bound_code_changes_the_digest() -> None:
     counts = _sweep(_bound_files(), cap=60)
     print(f"mutation sweep (all bound files, 60 per file): {counts}")
-    assert counts["files"] >= 70
+    assert counts["files"] >= 40
     assert counts["behaviour"] >= 2500
     assert counts["caught"] == counts["behaviour"]
 

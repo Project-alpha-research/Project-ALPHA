@@ -349,6 +349,21 @@ def test_reapproved_renamed_project_cannot_reset_trial_exposure(
             _native_d1_job(
                 store, second_cid, job_id=second_job, started_at=START + timedelta(minutes=12)
             )
+    with store._transaction(write=False) as connection:
+        assert not connection.execute(
+            "SELECT 1 FROM job_events WHERE job_id=? AND event_type LIKE 'native_%'",
+            (second_job,),
+        ).fetchall()
+    assert store.get_job(second_job)["job_id"] == second_job
+    assert not (root / f"payload-{first_job}").exists()
+    assert not (root / f"payload-{second_job}").exists()
+    with store._transaction(write=False) as connection:
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM research_launch_reservations WHERE phase='deep_research'"
+            ).fetchone()[0]
+            == 1
+        )
 
 
 @pytest.mark.parametrize("costed", [False, True])

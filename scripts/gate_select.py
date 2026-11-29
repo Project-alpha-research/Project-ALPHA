@@ -34,6 +34,14 @@ ALWAYS = (
     "tests/unit/test_status_page.py",
     "tests/unit/test_filesystem_completeness.py",
     "tests/unit/test_web_menu_groups.py",
+    # Read baselines, semgrep rules or workflows, not imports; failed only in merge queue 2026-11.
+    "tests/unit/test_code_size_baseline_true_up.py",
+    "tests/unit/test_semgrep_one_home.py",
+    "tests/unit/test_ci_test_shards.py",
+    "tests/unit/test_ci_merge_queue_path_jobs.py",
+    "tests/unit/test_ci_quick_tests_only.py",
+    "tests/unit/test_ci_no_push_run.py",
+    "tests/unit/test_ci_nightly_full_suite.py",
     # Guard, golden and drift tests that read source, docs, workflows, CSS or generated files
     # instead of importing what they guard, so no import maps a far change to them.
     "tests/unit/test_calendar_home_guard.py",

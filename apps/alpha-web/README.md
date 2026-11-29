@@ -40,7 +40,7 @@ See [engineering § Subprocess boundary](../../docs/reference/invariants/enginee
   The run summary shows recorded values. Unit tests sit beside both panels.
   The browser interaction spec is `e2e/rdagent-journey.spec.ts`.
   Field sources and limits: [API](../../docs/reference/invariants/web-api-reads.md#reads-and-writes),
-  [journey view](../../docs/reference/invariants/web-run-detail.md#run-detail-binding).
+  [journey view](../../docs/reference/invariants/web-run-detail-binding.md#run-detail-binding).
 - The rule-test Summary uses `panels/ruleTestModel.ts` and `panels/rundetail/RuleTestReport.tsx`. Its "Checks run on this test" section reads `GET /api/runs/{id}/checks` (`_checks.py`, which relays `alpha results show`).
 - The owner-rule sentence, family and labels (`panels/rundetail/RuleWords.tsx`, backend `_owner_rule_words.py`) show on the rule-test Summary and Gates. Browser spec: `e2e/owner-rule-words.spec.ts`.
 - The rule-test report opens with the interactive stack `components/tearsheet/TearSheetStack.tsx` (pure model `tearSheetModel.ts`, BokehJS mount `tearSheetPlot.ts`).

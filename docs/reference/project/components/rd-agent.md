@@ -78,7 +78,7 @@ Being uninstalled somewhere, or having skipped tests, means work is left, not th
   ([log](../owner-decisions-5.md#2026-11-18-the-agent-is-a-collaborator-never-a-black-box)). Built: the optional proposal pause on the command
   line. Not built: the pause on the Workstation screen, overriding an automatic refusal, honesty checks as labels.
 - 2026-11-18: the run view uses the approved journey layout ([log](../owner-decisions-5.md#2026-11-18-the-idea-journey-layout-is-approved)).
-  Panel fields: [run detail rules](../../invariants/web-run-detail.md#workstation-recorded-fields).
+  Panel fields: [run detail rules](../../invariants/web-run-detail-binding.md#workstation-recorded-fields).
 - 2026-11-18: while ideas are throwaway tests a labelled stand-in user may answer pauses, never approvals
   ([log](../owner-decisions-5.md#2026-11-18-stand-in-user-while-ideas-are-throwaway-tests)).
 - 2026-11-18: shown replays get the fixed [toolbox checks](toolbox.md) after the verdict; agent choice of checks is only a recommendation

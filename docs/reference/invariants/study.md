@@ -55,7 +55,8 @@ registry, and the blind semantic-read contract. The package is a projection laye
 - Daily `setup/` expressions read only the current and earlier rows: shifts of n ≥ 1, trailing
   full windows, causal EWM and row-wise logic. Non-finite values become null; text length, nesting
   and emitted size are bounded so a pathological expression fails loud.
-- A spec's `[context]` aliases read `ctx_<alias>` columns the CLI attached ([rules](cli-setups.md#setup-context)). They add no warm-up and a null is never true.
+- A spec's `[context]` aliases read `ctx_<alias>` columns the CLI attached ([rules](cli-setups-context.md#setup-context)).
+  They add no warm-up and a null is never true.
   `alpha_study` reads no table.
 - Exit direction defaults to long. Only short adds a direction key to the serialized spec, preserving the identity of earlier finds.
 - Filters decide the reason in file order. A trigger window that runs past the last bar is

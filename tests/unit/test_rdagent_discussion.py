@@ -22,7 +22,7 @@ from tests.unit._rdagent_support import (
     universe_run,
 )
 from tests.unit.test_rdagent_embedding_cap import model, rows
-from workers.rdagent import discussion, discussion_prompts
+from workers.rdagent import discussion, discussion_prompts, gateway_chat
 from workers.rdagent import model_gateway as gw
 from workers.rdagent.alpha_factor_hypothesis import ProposalResponse
 
@@ -306,8 +306,8 @@ def test_revision_gateway_charge_and_guard(
             "not_honoured": [],
         },
     }
-    model.chat_backend = Mock(spec=gw.ChatBackend)
-    model.chat_backend.complete.return_value = gw.ChatResult(
+    model.chat_backend = Mock(spec=gateway_chat.ChatBackend)
+    model.chat_backend.complete.return_value = gateway_chat.ChatResult(
         json.dumps(response), "fixture", usd=0.01
     )
 

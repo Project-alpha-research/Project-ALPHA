@@ -13,7 +13,7 @@ import pytest
 
 from tests.unit.test_rdagent_embedding_cap import chat, model, rows
 from tests.unit.test_rdagent_factor_launch import launch, loop_calls
-from workers.rdagent import gateway_usage
+from workers.rdagent import gateway_chat, gateway_usage
 from workers.rdagent import model_gateway as gw
 
 __all__ = ["model"]
@@ -107,9 +107,9 @@ def test_api_body_only_adds_run_session(
 @pytest.mark.parametrize("route", ["fake", "codex"])
 def test_other_routes_receive_no_session(model: gw.Gateway, route: str) -> None:
     class Backend:
-        def complete(self, request: dict[str, Any], *args: Any) -> gw.ChatResult:
+        def complete(self, request: dict[str, Any], *args: Any) -> gateway_chat.ChatResult:
             assert "session_id" not in request
-            return gw.ChatResult("ok", "fixture")
+            return gateway_chat.ChatResult("ok", "fixture")
 
     model.settings.chat_route = route
     model.chat_backend = Backend()

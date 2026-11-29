@@ -59,7 +59,7 @@ export function jobRows(jobs: JobSummary[], nowSeconds: number): JobRow[] {
     })
 }
 
-/** Command roots that count as data work for the Toolbox `Data pulls` tab. */
+/** Command roots that count as data work for the Toolbox `Data jobs` tab. */
 export const DATA_JOB_ROOTS = ['data', 'crypto-data', 'quantpad-data'] as const
 
 export function isDataJob(command: string): boolean {

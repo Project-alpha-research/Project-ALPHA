@@ -18,7 +18,7 @@ import polars as pl
 
 from alpha_core import DataError
 
-from ..storage import sha256_file
+from ..storage_staging import sha256_file
 from ._wire import RequestBudget, epoch_ms_to_utc, fetch_bounded, validate_book_sides
 
 type BinanceArchiveMarket = Literal["spot", "um", "cm"]

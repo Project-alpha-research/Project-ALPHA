@@ -159,7 +159,7 @@ def _counts(store: CryptoBulkStore) -> Iterator[dict[str, int]]:
     original_capacity = store._capacity
     from alpha_data.crypto import storage, storage_staging
 
-    original_hash = storage.sha256_file
+    original_hash = storage_staging.sha256_file
 
     def opened(path: Path, *args: Any, **kwargs: Any) -> Any:
         mode = args[0] if args else kwargs.get("mode", "r")

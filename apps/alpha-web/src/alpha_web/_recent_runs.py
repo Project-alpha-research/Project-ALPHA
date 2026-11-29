@@ -90,12 +90,17 @@ def _row(record: dict[str, Any], *, data_dir: Path, spark: bool) -> dict[str, An
 
 
 def recent_runs(*, data_dir: Path, limit: int, spark: bool) -> dict[str, Any]:
-    """The newest stored runs with the recent-tests columns; unreadable runs are skipped."""
+    """The newest stored runs with the recent-tests columns.
+
+    A run that cannot be read is left out of ``items`` and counted in ``skipped``, so the table
+    can say how many it does not show.
+    """
     listed = _runs.query_runs(data_dir=data_dir, limit=limit)
     items: list[dict[str, Any]] = []
+    skipped = 0
     for record in listed["items"]:
         try:
             items.append(_row(record, data_dir=data_dir, spark=spark))
         except (OSError, ValueError, KeyError):
-            continue
-    return {"total": listed["total"], "items": items}
+            skipped += 1
+    return {"total": listed["total"], "skipped": skipped, "items": items}

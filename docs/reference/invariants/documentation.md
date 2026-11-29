@@ -44,6 +44,10 @@ append-only records, and relative links.
 - When work lands, any page that listed it as queued, open or not built is updated in the same pull request (search for the feature's name).
 - Caps are split triggers, not targets. Near a cap, split by heading into a sibling file, or summarise and link. Never drop words
   to fit. CONTEXT files hold routing only, so they have nothing to cram.
+- A `docs/reference/` page has a byte budget of 8,192 bytes. The append-only decision log
+  (`project/owner-decisions*.md`) and the dated `project/file-system-measurement.md` are exempt (owner
+  decisions, 2026-11-28). Pages over the budget today sit on the shrink-only
+  `docs/reference/page-size-baseline.json`; a page may not grow past its entry, and no entry is added or raised.
 
 The project's documentation: the file system's reference material (`docs/reference/`), decision
 records (`docs/adr/`), the architecture reference, operations runbooks, governance records and the

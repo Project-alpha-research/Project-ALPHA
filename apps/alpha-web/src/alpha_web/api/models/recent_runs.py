@@ -25,4 +25,6 @@ class RecentRun(StrictModel):
 
 class RecentRunList(StrictModel):
     total: int
+    # Stored runs in this page that could not be read and are not in ``items``.
+    skipped: int
     items: list[RecentRun]

@@ -17,28 +17,35 @@ import { FigureCard } from '../components/FigureCard'
 import type { FigureCatalogueItem } from '../api/types'
 import { useActivityField } from '../state/activity'
 import { fmtNum, shortId } from '../util/format'
-import { uniqueComparisonMaximum } from './compareRunsModel'
+import { runIndexNotice, uniqueComparisonMaximum } from './compareRunsModel'
 
 const MAX_RUNS = 8
 
-function useRunIndex(): RunListItem[] {
+function useRunIndex(): { runs: RunListItem[]; notice: string | null } {
   const version = useActivityField('runsVersion')
   const [runs, setRuns] = useState<RunListItem[]>([])
+  const [notice, setNotice] = useState<string | null>(null)
   useEffect(() => {
     let live = true
     void api
       .runs('?limit=500')
-      .then((list) => live && setRuns(list.items))
-      .catch(() => undefined)
+      .then((list) => {
+        if (!live) return
+        setRuns(list.items)
+        setNotice(null)
+      })
+      .catch((cause: unknown) => {
+        if (live) setNotice(runIndexNotice(cause))
+      })
     return () => {
       live = false
     }
   }, [version])
-  return runs
+  return { runs, notice }
 }
 
 export function CompareRuns(_props: PanelHandleProps) {
-  const runs = useRunIndex()
+  const { runs, notice } = useRunIndex()
   const [selected, setSelected] = useState<string[]>([])
   const [comparison, setComparison] = useState<RunComparison | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -101,6 +108,7 @@ export function CompareRuns(_props: PanelHandleProps) {
       <div className="compare-body">
         <div className="compare-picker">
           <p className="eyebrow">Runs</p>
+          {notice ? <p className="market-error" role="alert">{notice}</p> : null}
           <div className="compare-picker-list">
             {runs.map((item) => (
               <label key={item.run_id} className="compare-pick">

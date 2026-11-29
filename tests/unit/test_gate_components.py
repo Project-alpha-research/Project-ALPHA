@@ -16,6 +16,7 @@ STATIC = [
     "ruff check",
     "ruff format",
     "import contracts",
+    "context coupling",
     "mypy",
     "harness lint",
     "harness doctor",

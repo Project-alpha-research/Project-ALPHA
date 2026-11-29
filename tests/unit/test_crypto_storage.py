@@ -11,7 +11,7 @@ import pytest
 
 from alpha_core import DataError
 from alpha_core.config import AlphaSettings
-from alpha_data.crypto import storage
+from alpha_data.crypto import storage, storage_staging
 from alpha_data.crypto.contracts import (
     CryptoDatasetIdentityV1,
     CryptoQualityReportV1,
@@ -286,6 +286,15 @@ def test_staging_lifecycle_lives_in_its_own_module(tmp_path: Path) -> None:
     assert StagingHandle.__module__ == "alpha_data.crypto.storage_staging"
     assert CryptoBulkStore.publish_staging is StagingLifecycle.publish_staging
     assert not hasattr(storage, "StagingHandle")
+
+
+def test_staging_renames_stay_in_the_excluded_storage_module() -> None:
+    """The one-home atomic-write exclusion names storage.py only; staging must not rename."""
+    staging_text = Path(storage_staging.__file__).read_text(encoding="utf-8")
+
+    assert "os.replace(" not in staging_text
+    assert "os.rename(" not in staging_text
+    assert CryptoBulkStore._replace_file is not StagingLifecycle._replace_file
 
 
 def test_storage_contract_rejects_invalid_configuration_and_staging_state(tmp_path: Path) -> None:

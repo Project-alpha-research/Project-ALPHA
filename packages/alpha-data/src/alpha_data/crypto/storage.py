@@ -156,6 +156,9 @@ class CryptoBulkStore(StagingLifecycle):
             raise DataError("configured crypto bulk volume is not writable") from exc
         return capacity
 
+    def _replace_file(self, source: Path, destination: Path) -> None:
+        os.replace(source, destination)
+
     def _publish_manifest(self, body: dict[str, object]) -> dict[str, object]:
         directory_before = self._manifest_directory_identity()
         manifest_id = hashlib.sha256(canonical_bytes(body)).hexdigest()

@@ -1,7 +1,8 @@
 """CI does not run the full suite again on a push to main.
 
-The merge queue already ran every job on the commit that lands, and the nightly workflow runs the
-whole suite on main again. A push run only repeated the queue run and competed for runners.
+The merge queue already ran the full root suite, and each job the change needs, on the commit that
+lands, and the nightly workflow runs the whole suite on main again. A push run only repeated the
+queue run and competed for runners.
 """
 
 from pathlib import Path

@@ -23,7 +23,7 @@ Tiers: **PR** runs on every pull request and in the merge queue. **main** runs i
 on the commit that will land, and not on a pull request (owner decision 2026-11-22: a pull request runs
 the light `quick` job). A push to main runs no CI: the queue already ran that commit, and the nightly
 `backend-tests-full` job runs the whole suite on main again. **PR, when their files changed**
-is PR, but only when its files, the workflow or gate changed.
+is PR, but only when the job's files, workflow or gate changed.
 **PR (quant)** runs when quant-tier source changes ([engineering § Quant tier](invariants/engineering.md#quant-tier)).
 **Nightly** and **Weekly** run on main on a schedule. **Local** cannot run on GitHub.
 

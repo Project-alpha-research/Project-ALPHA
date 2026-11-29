@@ -1,5 +1,5 @@
 import { registerWorkstationFeatureTests } from './support/featureSuites'
-import { registerLifecycleTests } from './support/workstationHarness'
+import { registerLifecycleTests } from './support/lifecycleSuite'
 import {
   registerReferenceTests,
   registerWorkstationTests,

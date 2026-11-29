@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 import { HEAVY_LIBRARY_RUN } from './support/recordFixtures'
-import { heavyChartBundle, openHeavyPrice, preparePage } from './support/workstationHarness'
+import { heavyChartBundle } from './support/chartBundleFixtures'
+import { openHeavyPrice, preparePage } from './support/workstationHarness'
 
 // Continuous JPEG capture changes the canvas workload; retain DOM/action tracing.
 test.use({ trace: { mode: 'retain-on-failure', screenshots: false } })

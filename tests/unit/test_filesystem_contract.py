@@ -637,6 +637,17 @@ def test_each_never_break_rule_names_its_test() -> None:
     )
 
 
+IDENTITY_MAX_BYTES = 4_232  # shrink-only: lower it when CLAUDE.md shrinks; the aim is 3,200
+
+
+def test_identity_file_does_not_grow() -> None:
+    size = len(_text(IDENTITY).encode("utf-8"))
+    assert size <= IDENTITY_MAX_BYTES, (
+        f"{IDENTITY} is {size:,} bytes, over {IDENTITY_MAX_BYTES:,}. Cut text that CONTEXT.md, the "
+        "session hook or the owning page already says; never cut a rule."
+    )
+
+
 def test_research_integrity_rules_stay_stated_in_their_home() -> None:
     """The rules CLAUDE.md summarises must not silently disappear from their one home."""
     home = "docs/reference/invariants/research-integrity.md"

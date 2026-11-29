@@ -134,11 +134,6 @@ def test_portfolio_writes_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert analytics["provenance"]["snapshot_hash"] == manifest["snapshot_hash"]
     assert analytics["provenance"]["association_label"] == "association, not causation"
     assert analytics["provenance"]["artifact_sha256"]["correlations.parquet"]
-    versioned = TestClient(create_app()).get(
-        f"/api/v3/runs/{manifest['run_id']}/portfolio-analytics"
-    )
-    assert versioned.status_code == 200, versioned.text
-    assert versioned.json() == analytics
 
     deterministic_artifacts = {
         name: (rdir / name).read_bytes()

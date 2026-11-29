@@ -533,6 +533,13 @@
       "reason": "Safe read exercised against an isolated temporary store."
     },
     {
+      "method": "POST",
+      "mode": "fixture_backed",
+      "operation_id": "compare_runs_api_runs_compare_post",
+      "path": "/api/runs/compare",
+      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
+    },
+    {
       "method": "GET",
       "mode": "fixture_backed",
       "operation_id": "run_detail_api_runs__run_id__get",
@@ -685,181 +692,6 @@
       "operation_id": "symbols_api_symbols_get",
       "path": "/api/symbols",
       "reason": "Safe read exercised against an isolated temporary store."
-    },
-    {
-      "method": "GET",
-      "mode": "automatic",
-      "operation_id": "v3_get_capabilities_api_v3_ml_capabilities_get",
-      "path": "/api/v3/ml/capabilities",
-      "reason": "Safe read exercised against an isolated temporary store."
-    },
-    {
-      "method": "GET",
-      "mode": "automatic",
-      "operation_id": "v3_get_exchanges_api_v3_ml_exchanges_get",
-      "path": "/api/v3/ml/exchanges",
-      "reason": "Safe read exercised against an isolated temporary store."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_get_exchange_api_v3_ml_exchanges__exchange_id__get",
-      "path": "/api/v3/ml/exchanges/{exchange_id}",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_get_evaluation_api_v3_ml_exchanges__exchange_id__evaluation_get",
-      "path": "/api/v3/ml/exchanges/{exchange_id}/evaluation",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
-    },
-    {
-      "method": "POST",
-      "mode": "fixture_backed",
-      "operation_id": "v3_import_exchange_api_v3_ml_exchanges__exchange_id__import_post",
-      "path": "/api/v3/ml/exchanges/{exchange_id}/import",
-      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
-    },
-    {
-      "method": "POST",
-      "mode": "fixture_backed",
-      "operation_id": "v3_prepare_replay_api_v3_ml_exchanges__exchange_id__prepare_replay_post",
-      "path": "/api/v3/ml/exchanges/{exchange_id}/prepare-replay",
-      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
-    },
-    {
-      "method": "POST",
-      "mode": "fixture_backed",
-      "operation_id": "v3_replay_exchange_api_v3_ml_exchanges__exchange_id__replay_post",
-      "path": "/api/v3/ml/exchanges/{exchange_id}/replay",
-      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_get_exchange_result_api_v3_ml_exchanges__exchange_id__result_get",
-      "path": "/api/v3/ml/exchanges/{exchange_id}/result",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_get_exchange_tearsheet_api_v3_ml_exchanges__exchange_id__tear_sheet_get",
-      "path": "/api/v3/ml/exchanges/{exchange_id}/tear-sheet",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
-    },
-    {
-      "method": "POST",
-      "mode": "fixture_backed",
-      "operation_id": "v3_train_exchange_api_v3_ml_exchanges__exchange_id__train_post",
-      "path": "/api/v3/ml/exchanges/{exchange_id}/train",
-      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
-    },
-    {
-      "method": "GET",
-      "mode": "automatic",
-      "operation_id": "v3_get_experiments_api_v3_ml_experiments_get",
-      "path": "/api/v3/ml/experiments",
-      "reason": "Safe read exercised against an isolated temporary store."
-    },
-    {
-      "method": "POST",
-      "mode": "fixture_backed",
-      "operation_id": "v3_generate_experiment_api_v3_ml_experiments_post",
-      "path": "/api/v3/ml/experiments",
-      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
-    },
-    {
-      "method": "POST",
-      "mode": "fixture_backed",
-      "operation_id": "v3_post_experiment_preflight_api_v3_ml_experiments_preflight_post",
-      "path": "/api/v3/ml/experiments/preflight",
-      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
-    },
-    {
-      "method": "GET",
-      "mode": "automatic",
-      "operation_id": "v3_get_inputs_api_v3_ml_inputs_get",
-      "path": "/api/v3/ml/inputs",
-      "reason": "Safe read exercised against an isolated temporary store."
-    },
-    {
-      "method": "POST",
-      "mode": "fixture_backed",
-      "operation_id": "v3_generate_input_api_v3_ml_inputs_generate_post",
-      "path": "/api/v3/ml/inputs/generate",
-      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_get_input_api_v3_ml_inputs__input_bundle_id__get",
-      "path": "/api/v3/ml/inputs/{input_bundle_id}",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
-    },
-    {
-      "method": "POST",
-      "mode": "fixture_backed",
-      "operation_id": "v3_prepare_exchange_api_v3_ml_prepare_post",
-      "path": "/api/v3/ml/prepare",
-      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
-    },
-    {
-      "method": "GET",
-      "mode": "automatic",
-      "operation_id": "v3_get_readiness_api_v3_ml_readiness_get",
-      "path": "/api/v3/ml/readiness",
-      "reason": "Safe read exercised against an isolated temporary store."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_get_replay_tearsheet_api_v3_ml_runs__run_id__tear_sheet_get",
-      "path": "/api/v3/ml/runs/{run_id}/tear-sheet",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
-    },
-    {
-      "method": "GET",
-      "mode": "automatic",
-      "operation_id": "v3_get_service_status_api_v3_ml_status_get",
-      "path": "/api/v3/ml/status",
-      "reason": "Safe read exercised against an isolated temporary store."
-    },
-    {
-      "method": "POST",
-      "mode": "fixture_backed",
-      "operation_id": "compare_runs_api_v3_runs_compare_post",
-      "path": "/api/v3/runs/compare",
-      "reason": "Mutation is exercised with deterministic local fixtures and no vendor network."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_run_chart_bundle_api_v3_runs__run_id__chart_bundle_get",
-      "path": "/api/v3/runs/{run_id}/chart-bundle",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_run_forecast_paths_api_v3_runs__run_id__forecast_paths_get",
-      "path": "/api/v3/runs/{run_id}/forecast/paths",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_run_native_tearsheet_api_v3_runs__run_id__native_tearsheet_get",
-      "path": "/api/v3/runs/{run_id}/native-tearsheet",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
-    },
-    {
-      "method": "GET",
-      "mode": "fixture_backed",
-      "operation_id": "v3_run_portfolio_analytics_api_v3_runs__run_id__portfolio_analytics_get",
-      "path": "/api/v3/runs/{run_id}/portfolio-analytics",
-      "reason": "Parameterized safe read uses typed identity and boundary fixtures."
     },
     {
       "method": "GET",

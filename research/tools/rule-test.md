@@ -30,7 +30,7 @@ Asset: symbol or symbol@store; no file needed with flags. `--quick`: small gaunt
 - A failed asset keeps its row with `error` set. The row enters the ledger but is not a counted try. If all fail, read `known` and `next` in `error`.
 - Bars per year follow each market's calendar. Bars from 2024-01-01 on are held back (`reserved-period-held-back`).
 - `--recheck`: the test computed again and compared with the stored result; no ledger row, no file
-  ([rule](../../docs/reference/invariants/cli-rule-readings.md#recheck)). `executed` is `true` if the engine ran; `repeat` is not that.
+  ([rule](../../docs/reference/invariants/cli-rule-report.md#recheck)). `executed` is `true` if the engine ran; `repeat` is not that.
 **What it cannot tell you**
 - Today's limits, planned to be lifted ([checklist](../../docs/roadmap/production-scope.md#4-backtest)): daily bars, long only,
   all-in sizing; no exits, shorts or volume in an owner rule. Say so, or use `alpha backtest run <SYMBOL> --timeframe 1h`

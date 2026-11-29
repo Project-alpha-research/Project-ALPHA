@@ -89,7 +89,7 @@ and [deterministic identity](research-integrity.md#deterministic-seeds-and-ident
   and an annualisation basis (daily: elapsed years snapped to 252/365; intraday: median bars per trading date times 365 if 20% or more of bar dates are
   weekends, else 252 on weekdays; outside identity); `source` identifies the resolved provider.
 - The test id hashes the spec hash and sorted prepared run ids. An identical retry verifies existing artifacts without rewriting them and appends a `repeat`
-  trial; so does the same test after a code change ([test key](cli-trial-ledger.md#rule-test-counting));
+  trial; so does the same test after a code change ([test key](cli-trial-count.md#rule-test-counting));
   the manifest retains its original test association. `idea_id` hashes spec and data without code; `alpha results --idea-id` filters by it.
 - A spec rule is `ma_cross`, `breakout`, `tsmom` or `owner` ([language](../owner-rule-language.md)).
   An owner rule runs the `rules` strategy; its ledger `rule` and family are `owner:<shape12>`.
@@ -163,7 +163,7 @@ Figure cache, themes and builders: [command line figures](cli-figures.md).
   cost-adjusted spread charges `4 x horizon_turnover x` the one-way cost, where `horizon_turnover` is the bucket replacement between dates one horizon apart
   (a book rebalanced every horizon); `turnover` keeps the one-row figure. Equity outcomes are split-adjusted price returns without dividends. Checked against
   pandas and SciPy by `tests/oracles/test_differential_hypothesis_screen.py`.
-- `scan hypotheses` adds one ledger row per hypothesis and asset ([rule](cli-trial-ledger.md#screen-tries)); `replay` adds none.
+- `scan hypotheses` adds one ledger row per hypothesis and asset ([rule](cli-trial-count.md#screen-tries)); `replay` adds none.
 - `alpha chart overlays` reads the same point-in-time window as `alpha data candles`, nulls warm-up values only at the head, filters patterns through their
   `*_known_by(last)` check, and fails loud on any other non-finite value. Only the indicators in `_NAN_AFTER_WARMUP` may null a legitimately undefined later
   window. Each indicator refuses a window shorter than its longest lookback, and each pattern names in `reason` the bar it became drawable. Enforced by

@@ -107,7 +107,7 @@ The research-case part is being removed (owner decision 2026-11-23): see
 - Older rule runs that saw the date, and `alpha tool` on them: the label `reserved-period-seen`. Nothing is rewritten. The label is derived when the
   run is read, from its last bar date and the lack of a hold-back record (`toolbox/inputs.py`, `alpha results show`).
 - A descriptive check that reads reference series published later never reads the held-back period:
-  [descriptive reference reads](../invariants/cli-toolbox.md#descriptive-reference-reads).
+  [descriptive reference reads](../invariants/cli-checks.md#descriptive-reference-reads).
 
 ### Holds nothing back
 

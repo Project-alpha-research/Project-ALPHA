@@ -30,7 +30,7 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 | | [reserved-period.md § The owner's confirmation][p3] | Only the owner moves the date |
 | RD-Agent | [rdagent.md § Boundary and authority][d1], [§ Factor loop and judging][d2] | |
 | | [cli-native.md § Starting a factor loop][d3] | |
-| | [cli-trial-ledger.md § Screen tries][d4] | Count every try |
+| | [cli-trial-count.md § Screen tries][d4] | Count every try |
 | Remove or shelve a part | [overview.md § Before you recommend removing anything][x1] | |
 | | The part's page in [overview.md § Components][x2]: § Why it exists, § Never | Ask the owner; do not decide |
 | Build and land a change | [delivery-and-agent-tooling.md § What is real today][b1] | |
@@ -59,7 +59,7 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 [d1]: ../invariants/rdagent.md#boundary-and-authority
 [d2]: ../invariants/rdagent.md#factor-loop-and-judging
 [d3]: ../invariants/cli-native.md#starting-a-factor-loop
-[d4]: ../invariants/cli-trial-ledger.md#screen-tries
+[d4]: ../invariants/cli-trial-count.md#screen-tries
 [x1]: overview.md#before-you-recommend-removing-anything
 [x2]: overview.md#components
 [b1]: components/delivery-and-agent-tooling.md#what-is-real-today

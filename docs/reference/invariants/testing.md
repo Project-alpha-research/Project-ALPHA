@@ -127,6 +127,11 @@ isolated workers keep their own suites. Tests must never read the guarded
 - The research final holdout (`tests/integration/test_backtest_holdout_cli.py`)
   is a different thing: an owner-authority research control that agents are denied.
 
+## Page budget
+
+- `tests/unit/test_reference_page_budget.py` holds each `docs/reference/` page to the byte budget in
+  [documentation § Document lifecycle](documentation.md#document-lifecycle). `gate_select.py` always runs it.
+
 ## Owned test processes
 
 - A Linux test whose spawned descendants can outlive their parent must use

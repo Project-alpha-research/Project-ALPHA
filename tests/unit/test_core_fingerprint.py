@@ -1,12 +1,14 @@
-"""``alpha_core.fingerprint.canonical_json``: the one home of canonical JSON pins its bytes."""
+"""``alpha_core.fingerprint``: the one homes of canonical JSON and file hashing pin their bytes."""
 
 from __future__ import annotations
 
+import hashlib
 import math
+from pathlib import Path
 
 import pytest
 
-from alpha_core.fingerprint import canonical_json
+from alpha_core.fingerprint import canonical_json, sha256_file
 
 
 def test_canonical_json_sorts_keys_at_every_depth_with_compact_separators() -> None:
@@ -20,3 +22,11 @@ def test_canonical_json_sorts_keys_at_every_depth_with_compact_separators() -> N
 def test_canonical_json_rejects_non_finite_numbers(bad: float) -> None:
     with pytest.raises(ValueError, match="not JSON compliant"):
         canonical_json({"value": [bad]})
+
+
+@pytest.mark.parametrize("size", [0, 17, 1024 * 1024 + 3], ids=["empty", "small", "over-one-chunk"])
+def test_sha256_file_matches_hashlib_over_the_same_bytes(size: int, tmp_path: Path) -> None:
+    data = bytes(index % 251 for index in range(size))
+    path = tmp_path / "blob.bin"
+    path.write_bytes(data)
+    assert sha256_file(path) == hashlib.sha256(data).hexdigest()

@@ -14,7 +14,8 @@ from typing import Any
 
 import polars as pl
 
-from alpha_cli.run_projection import MAX_CHART_BARS, MAX_CHART_POINTS, _candle_rows, _frame
+from alpha_cli._run_window_bars import _candle_rows
+from alpha_cli.run_projection import MAX_CHART_BARS, MAX_CHART_POINTS, _frame
 from alpha_core import DataError
 
 

@@ -64,6 +64,7 @@ Rules for the pinned RD-Agent worker in `workers/rdagent/`. The other workers ar
 - Gateway chat backends (the fake and the Codex CLI), with the Codex disabled-feature list, live in `gateway_chat.py`.
 - Chat cache/provider observations and receipt summaries live in `gateway_usage.py`; API sessions use the run id unless `--no-router-session` is set.
   Contracts: `test_rdagent_gateway_usage.py`.
+- The gateway's loopback HTTP server, request handler, 4 MiB body limit and SSE framing live in `gateway_http.py`.
 - RD-Agent reaches every model through ALPHA's local model gateway (`workers/rdagent/model_gateway.py`,
   [ADR-0044](../../adr/0044-rdagent-model-gateway.md)): chat through the signed-in Codex program; embeddings through
   local Ollama by default, or a configured paid provider model with explicit pricing. The gateway holds ALPHA's call

@@ -541,7 +541,7 @@ def test_sse_emulation_without_sockets(mod: ModuleType) -> None:
         "choices": [{"message": {"content": "verbatim\nreply"}}],
         "usage": {"prompt_tokens": 5, "completion_tokens": 3, "total_tokens": 8},
     }
-    parts = list(mod.sse_chunks(response, True))
+    parts = list(mod.http_impl.sse_chunks(response, True))
     assert parts[-1] == b"data: [DONE]\n\n"
     chunks = [json.loads(part.decode().removeprefix("data: ").strip()) for part in parts[:-1]]
     assert len(chunks) == 3
@@ -549,7 +549,7 @@ def test_sse_emulation_without_sockets(mod: ModuleType) -> None:
     assert chunks[1]["choices"][0] == {"index": 0, "delta": {}, "finish_reason": "stop"}
     assert chunks[2]["choices"] == [] and chunks[2]["usage"] == response["usage"]
     assert all(chunk["model"] == "actual-model" for chunk in chunks)
-    assert len(list(mod.sse_chunks(response, False))) == 3
+    assert len(list(mod.http_impl.sse_chunks(response, False))) == 3
 
 
 def test_logs_redact_api_key_and_session_token_even_in_content(

@@ -78,9 +78,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## Lint rules
 
-- Name the expected error (ruff `BLE001`; a blind `except Exception` needs `# noqa: BLE001` and a
-  reason). Product code uses a real check, not `assert` (ruff `S101`; tests are exempt).
-  Recorded noqa and `per-file-ignores` lists may only shrink.
+- Name the expected error (ruff `BLE001`; a blind catch needs `# noqa: BLE001` and a reason).
+  Product code uses a real check, not `assert` (`S101`; tests exempt). Recorded lists only shrink.
 
 ## Hash-bound source bytes
 
@@ -99,8 +98,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 - An approval made before ADR-0045 (scheme 1) stays bound to exact bytes until the owner re-approves.
   So while such an approval may be live, make no cosmetic edits in those files; change them only when
   the behaviour must change, and say in the pull request that approvals will need renewing. Never
-  edit `_structural_digest.py` casually: any edit to it invalidates every scheme-2 approval, so
-  change it only in a pull request the owner approved.
+  edit `_structural_digest.py` casually: any edit to it invalidates every scheme-2 approval, so a
+  change it only in a pull request that the owner has approved.
 - Run identity also fingerprints source bytes (`apps/alpha-cli/src/alpha_cli/_identity.py`), so
   edits to engine, strategy and CLI code change run ids. Details: `cli-runs.md` and `cli-native.md`
   in this folder.
@@ -143,10 +142,11 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   measured) over 1,500 lines, and no function over 150 lines (`def` line to last line), so an
   agent can hold any file or function in its head.
 - The files and functions over a cap on 2026-11-14 are the entries in `.claude/code-size-baseline.json`.
-  Each entry is a ceiling at the code's size on that date: code may shrink below it with no edit. A
-  sweep change lowers or removes entries later (owner decision, 2026-11-22). Code that grows past its
-  entry fails. An entry added or raised since `origin/main` fails; split the code instead. Same-name
-  definitions (a property setter) count separately as `name#2` (`tests/unit/test_code_size.py`).
+  Each entry caps its code at its size on that date. Each entry is a ceiling: code may shrink below it
+  with no edit. A sweep change lowers or removes entries later (owner decision, 2026-11-22). Code that
+  grows past its entry fails. An entry added or raised since `origin/main` fails; split the
+  code instead. Same-name definitions
+  (a property setter) are measured separately as `name#2`. Enforced by `tests/unit/test_code_size.py`.
 
 ## Working style
 

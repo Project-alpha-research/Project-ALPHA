@@ -55,7 +55,9 @@ PINNED_PRE_RESULT = "dc9436f022aea1c10d0209d806834da05e5f99555405054c17cbfbd47f1
 # The inputs pin moved in M97 only because the frozen spec holds `data_hash` (rows before the
 # boundary) in place of the whole-snapshot `snapshot_hash`; the result pin is unchanged.
 PINNED_PRE_INPUTS = "a53eb5c8f97a1b438998ed38407424530decb9f3f4ded0b3ab4c4b062bcd79ac"
-PINNED_PRE_ARCHIVE_RUN = "8a7424386db8ec4a"
+# The run id holds the strategy fingerprint, which hashes alpha_strategies/base.py; this pin moved
+# in s101 only because base.py gained a `# noqa: S101` comment.
+PINNED_PRE_ARCHIVE_RUN = "220e384bf5367d53"
 
 
 def _equity_home(root: Path, n: int, *, poisoned: bool) -> Path:

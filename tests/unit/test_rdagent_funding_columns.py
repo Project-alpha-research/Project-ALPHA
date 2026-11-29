@@ -17,6 +17,7 @@ import polars as pl
 import pytest
 
 from alpha_cli import _factor_eval_screen as factor_screen
+from alpha_cli import _rdagent_freeze as freezer
 from alpha_cli import _rdagent_judge as judge
 from alpha_cli import rdagent_factor_eval as evaluator
 from tests.unit.test_context_daily_funding import write_funding
@@ -72,7 +73,7 @@ def test_join_uses_raw_ticker_and_blocks_reuse(tmp_path: Path) -> None:
         write_funding(
             tmp_path, symbol, [(f"2023-01-0{d}T08:00:00.008", float(index), None) for d in (1, 2)]
         )
-    frame, sources = judge._panel_funding(tmp_path, raw_panel(), breaks)
+    frame, sources = freezer._panel_funding(tmp_path, raw_panel(), breaks)
     assert frame.select("date", "instrument").rows() == [
         (date(2023, 1, 1), "OLDUSDT"),
         (date(2023, 1, 1), "REUSEUSDT"),
@@ -233,7 +234,7 @@ def test_freeze_legacy_bytes_and_optional_receipt(
         ) -> tuple[dict[str, Any], bytes]:
             return records[key]
 
-    monkeypatch.setattr(judge, "configured_crypto_bulk_store", lambda _: Store())
+    monkeypatch.setattr(freezer, "configured_crypto_bulk_store", lambda _: Store())
     source = subprocess.run(
         ["git", "show", f"{BASELINE}:apps/alpha-cli/src/alpha_cli/_rdagent_judge.py"],
         cwd=ROOT,
@@ -244,12 +245,12 @@ def test_freeze_legacy_bytes_and_optional_receipt(
     exec(compile(source, "<baseline-judge>", "exec"), baseline)
     baseline["configured_crypto_bulk_store"] = lambda _: Store()
     old = baseline["freeze"](tmp_path, tmp_path / "old")
-    new = judge.freeze(tmp_path, tmp_path / "new")
+    new = freezer.freeze(tmp_path, tmp_path / "new")
     assert old == new
     for name in ("panel.parquet", "panel-receipt.json"):
         assert (tmp_path / "old" / name).read_bytes() == (tmp_path / "new" / name).read_bytes()
     write_funding(tmp_path, "OLDUSDT", [("2023-01-01T08:00:00.008", 0.1, None)])
-    funded = judge.freeze(tmp_path, tmp_path / "funded", funding_dir=tmp_path)
+    funded = freezer.freeze(tmp_path, tmp_path / "funded", funding_dir=tmp_path)
     assert funded["panel_sha256"] == old["panel_sha256"]
     assert funded["funding"]["names"] == ["OLDUSDT"]
     assert funded["funding"]["coverage_by_year"] == {"2023": 0.1}

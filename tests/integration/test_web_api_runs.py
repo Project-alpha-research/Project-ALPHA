@@ -17,7 +17,7 @@ import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 
-from alpha_cli import run_projection
+from alpha_cli import _run_window_bars, run_projection
 from alpha_cli.artifact_contract import artifact_contract
 from alpha_web import _runs
 from alpha_web.app import create_app
@@ -807,7 +807,7 @@ def test_chart_bundle_windows_bars_and_every_causal_overlay(
     _write_trace_run(tmp_path, run_id)
     candle_ts = [datetime(2020, 1, 1 + index, tzinfo=UTC).timestamp() for index in range(4)]
     monkeypatch.setattr(
-        run_projection,
+        _run_window_bars,
         "_candle_rows",
         lambda *args, **kwargs: [
             {"t": ts, "o": 100.0, "h": 101.0, "l": 99.0, "c": 100.5, "v": 1_000.0}

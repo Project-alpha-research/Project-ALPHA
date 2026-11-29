@@ -41,6 +41,7 @@ append-only records, and relative links.
   when a page names a file, command or test that does not exist. The context coupling step of `gate.py check`
   (scripts/check_context_coupling.py) fails when a change deletes or renames a file that a page names and does
   not change that page. A feature pull request fixes text it knows is wrong, and nothing else.
+- Component pages, the project overview and CONTEXT files hold no 2026-or-later date outside a link target.
 - When work lands, any page that listed it as queued, open or not built is updated in the same pull request (search for the feature's name).
 - Caps are split triggers, not targets. Near a cap, split by heading into a sibling file, or summarise and link. Never drop words
   to fit. CONTEXT files hold routing only, so they have nothing to cram.
@@ -51,8 +52,7 @@ append-only records, and relative links.
 
 The project's documentation: the file system's reference material (`docs/reference/`), decision
 records (`docs/adr/`), the architecture reference, operations runbooks, governance records and the
-roadmap. History is git log and pull requests. Documents describe the code; they never grant authority. Every fact has one home and
-other files link to it.
+roadmap. Documents describe the code; they never grant authority.
 
 ## Front matter
 

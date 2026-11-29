@@ -65,6 +65,7 @@ ALWAYS = (
     "tests/unit/test_web_owner_actions_drift.py",
     "tests/unit/test_documentation_truth.py",
     "tests/unit/test_setup_script.py",
+    "tests/unit/test_acting_pages_hold_no_history.py",
 )
 SELECTION_BUDGET_SECONDS = 2400
 LAST_FAILED = Path(".pytest_cache") / "v" / "cache" / "lastfailed"

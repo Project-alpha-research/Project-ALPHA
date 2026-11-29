@@ -17,7 +17,7 @@ import pytest
 
 from tests.unit._rdagent_support import coder_parts
 from tests.unit.test_rdagent_factor_launch import launch, loop_calls
-from workers.rdagent import gateway_chat
+from workers.rdagent import gateway_budget, gateway_chat
 from workers.rdagent import model_gateway as gw
 
 
@@ -70,7 +70,7 @@ def test_sixty_paid_calls_plus_local_embeddings(model: gw.Gateway) -> None:
     assert error.value.code == "budget_exhausted"
     embed(model)  # paid allowance exhaustion does not spend the local allowance
     status = model.budget.status()
-    for entry in (status["runs"]["test"], status["months"][gw.month()]):
+    for entry in (status["runs"]["test"], status["months"][gateway_budget.month()]):
         assert entry["calls"] == entry["counted_calls"] == 60
         assert entry["local_embedding_calls"] == 181
         assert entry["usd"] == pytest.approx(0.6)
@@ -180,7 +180,7 @@ def test_legacy_state_and_call_rows_keep_past_embeddings_counted(model: gw.Gatew
     old = {
         "schema_version": 1,
         "runs": {"test": {"calls": 59, "usd": 1.0}},
-        "months": {gw.month(): {"calls": 59, "usd": 1.0}},
+        "months": {gateway_budget.month(): {"calls": 59, "usd": 1.0}},
     }
     model.budget.write(old)
     embed(model)

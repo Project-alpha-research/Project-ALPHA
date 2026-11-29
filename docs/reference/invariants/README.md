@@ -32,7 +32,7 @@ sources:
 | [web-frontend-charts.md](web-frontend-charts.md), [web-frontend-ideas.md](web-frontend-ideas.md) | charts, exports; Ideas | charts; Ideas page |
 | [web-run-detail.md](web-run-detail.md), [web-run-detail-binding.md](web-run-detail-binding.md) | readings; binding, RD-Agent fields | run detail panels |
 | [workers.md](workers.md) | shared rules; Qlib, literature, AFML workers | editing anything under workers/ |
-| [rdagent.md](rdagent.md) | RD-Agent worker: boundary, runtimes, gateway, factor loop, memory, viewer | editing workers/rdagent/ |
+| [rdagent.md](rdagent.md), [rdagent-gateway.md](rdagent-gateway.md) | RD-Agent worker; its model gateway | editing workers/rdagent/; the gateway |
 
 ## Command line
 | file | owns | load when |

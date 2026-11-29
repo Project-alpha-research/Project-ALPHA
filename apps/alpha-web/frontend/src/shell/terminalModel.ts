@@ -5,6 +5,8 @@ const CODES: Record<string, string> = {
   PriceChart: 'CHART', MarketWatch: 'WATCH', DataManager: 'DATA', IdeaWorkspace: 'IDEAS',
   Navigator: 'LIBRARY', AllTests: 'TESTS',
   MachineLearning: 'ML', JobMonitor: 'JOBS',
+  MarketOverview: 'MARKET', FollowToday: 'TODAY', RdAgentPanel: 'RDAGENT', SetupLabPanel: 'SETUPS',
+  RunDetail: 'REPORT', CompareRuns: 'COMPARE', KronosStudio: 'FORECAST', DataPulls: 'DATAJOBS',
 }
 export function functionEntries(profile: Profile) {
   return workflowPages(profile).flatMap(page => page.panes.map(pane => ({

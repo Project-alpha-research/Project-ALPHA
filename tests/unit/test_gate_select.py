@@ -141,7 +141,7 @@ def test_check_runs_lint_types_and_selected_tests_and_writes_nothing(
         "[check] mypy",
         "[check] pytest",
     ]
-    pytest_command = calls[-1]
+    pytest_command = next(call for call in calls if call[:3] == ["uv", "run", "pytest"])
     assert pytest_command[-len(gate_select.ALWAYS) - 1 :] == [
         *gate_select.ALWAYS,
         "tests/unit/test_new.py",
@@ -159,7 +159,8 @@ def test_check_all_runs_the_fast_tier(repo: Path) -> None:
         return (True, 0.1, "")
 
     assert gate.run_check(repo, run_all=True, runner=runner) == 0
-    assert calls[-1][-2:] == ["-m", gate.FAST_TIER_MARKERS]
+    assert calls[-2][-2:] == ["-m", gate.FAST_TIER_MARKERS]
+    assert calls[-1] == list(gate.CONTEXT_COUPLING_COMMAND)
 
 
 def test_check_cli_flags() -> None:
@@ -178,7 +179,10 @@ def test_check_tests_only_keeps_only_pytest(tmp_path: Path) -> None:
         "import contracts",
         "mypy",
         "pytest",
+        "context coupling",
     ]
+    coupling = dict(gate.check_steps(tmp_path, paths, base="main"))["context coupling"]
+    assert coupling == [*gate.CONTEXT_COUPLING_COMMAND, "--base", "main"]
 
 
 def test_check_tests_only_runs_pytest_and_says_so(

@@ -52,7 +52,8 @@ changes in flight, the freeze date); the hooks; `.claude/agents/` (reviewer, qua
 The map tools `scripts/fs*.py` stay too.
 Ledgers kept: `docs/roadmap/capabilities.toml` (one entry per feature) and link-checked routing.
 Work orders are Issues in the build team's repository, not task folders.
-Pages are checked by a weekly sweep; nothing is stamped.
+Pages are kept true by the names test and the context coupling step of `gate.py check`
+([documentation § Document lifecycle](../../invariants/documentation.md#document-lifecycle)); nothing is stamped.
 
 Rules for any agent that works in this repository directly:
 

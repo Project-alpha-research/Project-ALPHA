@@ -37,8 +37,10 @@ append-only records, and relative links.
 - Pages are kept true by structure, not by stamps. Anything code can derive is generated on demand and
   never stored (the command list, the status page, the roadmap index: see
   [docs/README.md § Generated files](../../README.md#generated-files)). A prose page holds only purpose,
-  reasoning and limits. A weekly sweep re-reads the pages against the code and fixes drift; a feature pull
-  request fixes text it knows is wrong, and nothing else.
+  reasoning and limits. Two checks keep context pages true. `tests/unit/test_context_names_exist.py` fails
+  when a page names a file, command or test that does not exist. The context coupling step of `gate.py check`
+  (scripts/check_context_coupling.py) fails when a change deletes or renames a file that a page names and does
+  not change that page. A feature pull request fixes text it knows is wrong, and nothing else.
 - When work lands, any page that listed it as queued, open or not built is updated in the same pull request (search for the feature's name).
 - Caps are split triggers, not targets. Near a cap, split by heading into a sibling file, or summarise and link. Never drop words
   to fit. CONTEXT files hold routing only, so they have nothing to cram.
@@ -53,7 +55,7 @@ other files link to it.
 - Every `CONTEXT.md` and `docs/reference/` file starts with `owner` (a role, never a person) and `sources`
   (the code, scripts and configuration the page describes); `tests/unit/test_filesystem_contract.py`
   enforces the shape and that each source glob still matches a tracked file. There is no stamp and no
-  stale alarm: the weekly sweep uses `owner` and `sources` to know what to re-read.
+  stale alarm: `owner` and `sources` tell a reader who keeps the page and what it describes.
 - `sources` lists only files whose change can make the document wrong. It never lists data the document
   tells the reader to open or edit (`docs/roadmap/capabilities.toml`, backlog items, plans).
 - Never copy a value from a data file (a count, a cap, a list of names) into a document; name the field

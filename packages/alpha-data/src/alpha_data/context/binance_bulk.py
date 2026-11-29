@@ -28,9 +28,11 @@ from alpha_data.context.events import (
 from alpha_data.crypto.providers.binance import (
     archive_checksum_sha256,
     archive_csv_member,
+    verify_archive_checksum,
+)
+from alpha_data.crypto.providers.binance_archive_download import (
     fetch_binance_archive,
     fetch_binance_checksum,
-    verify_archive_checksum,
 )
 
 

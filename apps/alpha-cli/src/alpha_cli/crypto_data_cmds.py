@@ -19,9 +19,7 @@ from typing import Annotated, Final, Literal, TypedDict, cast
 import polars as pl
 import typer
 
-from alpha_cli._crypto_acquisition import (
-    AcquisitionPlan as _AcquisitionPlan,
-)
+from alpha_cli._crypto_acquisition import AcquisitionPlan as _AcquisitionPlan
 from alpha_cli._crypto_acquisition import bybit_plan, option_quote_frame
 from alpha_cli._crypto_acquisition_errors import FixtureAccountingBlocked, plain_error
 from alpha_cli._crypto_analysis import (
@@ -72,8 +70,6 @@ from alpha_data.crypto.providers.binance import (
     archive_checksum_sha256,
     archive_url,
     binance_public_api_url,
-    fetch_binance_archive,
-    fetch_binance_checksum,
     fetch_binance_public_api,
     parse_binance_archive_zip,
     parse_binance_book_snapshot,
@@ -81,6 +77,10 @@ from alpha_data.crypto.providers.binance import (
     parse_binance_klines,
     reconcile_archive_tail,
     verify_archive_checksum,
+)
+from alpha_data.crypto.providers.binance_archive_download import (
+    fetch_binance_archive,
+    fetch_binance_checksum,
 )
 from alpha_data.crypto.providers.bybit import (
     fetch_bybit_public,

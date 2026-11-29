@@ -3,13 +3,11 @@ owner: command line native upstream loops
 sources:
   - apps/alpha-cli/src/alpha_cli/_native_*.py
   - apps/alpha-cli/src/alpha_cli/native_*.py
-  - apps/alpha-cli/src/alpha_cli/daily_native_cmds.py
   - apps/alpha-cli/src/alpha_cli/rdagent_cmds.py
   - apps/alpha-cli/src/alpha_cli/rdagent_run_*.py
   - tests/unit/test_rdagent_run_command.py
   - tests/unit/test_native_*.py
   - tests/unit/test_daily_rule_*.py
-  - tests/unit/test_daily_native_*.py
 ---
 
 # Command line native invariants
@@ -86,7 +84,7 @@ project-wide rule is [research integrity § Models and isolated workers](researc
 - For daily studies the `code` hash also covers `DAILY_GUARD_FILES`: every `_native_daily_rule_*` guard,
   `_native_loop_admission.py`, `_native_rule_*` modules, `_native_fixture_store.py`, `native_supervisor.py`,
   `control_store.py`, `_control_json.py`, `owner_auth.py`, `_artifacts.py`, `artifact_contract.py`, `durable_lease.py`,
-  `research_analysis_plan.py`, `crypto_price_snapshot_query.py`, `crypto_bulk_store.py`, `daily_native_cmds.py`,
+  `research_analysis_plan.py`, `crypto_price_snapshot_query.py`, `crypto_bulk_store.py`,
   `_control_schema.py`, `_native_daily_rule_history.py`, `_ml_observation_store.py`, `job_capacity.py`,
   `job_rows.py`, `job_store.py`, `home_db.py`, `paper_resources.py`, `run_store.py`, `run_context.py`, `_native_tearsheet.py`, `research_readiness.py`,
   `research_runtime.py`, `_native_stock_launch.py`, `native_stock_fixture.py`, the package `__init__.py`, and the

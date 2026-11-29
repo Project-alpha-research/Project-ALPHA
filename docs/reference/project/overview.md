@@ -10,7 +10,8 @@ This is the project layer of the file system. It holds what does not change from
 why ALPHA exists, what each major part is for, and what the owner has decided. Read it before you
 recommend keeping, changing, shelving or removing any part. Rules for changing code live in
 [`invariants/`](../invariants/research-integrity.md); how ALPHA is built is on the
-[build team page](components/delivery-and-agent-tooling.md).
+[build team page](components/delivery-and-agent-tooling.md). For a common task, start at the
+[task page](tasks.md).
 
 ## Components
 

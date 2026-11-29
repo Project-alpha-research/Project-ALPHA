@@ -857,6 +857,81 @@ def test_the_project_layer_is_routed_from_the_root() -> None:
     assert not problems, "\n".join(problems)
 
 
+TASKS_PAGE = f"{PROJECT_DIR}/tasks.md"
+TASKS_PAGE_MAX_BYTES = 8_192
+TASKS_HEADER = ["Task", "Read (file and section)", "Then"]
+COMMON_TASKS = (
+    "Add an `alpha` command",
+    "Change how a run result is stored",
+    "Change a Workstation screen",
+    "Change a statistic (quant tier)",
+    "The reserved period",
+    "RD-Agent",
+    "Remove or shelve a part",
+    "Build and land a change",
+)
+_REF_LINK = re.compile(r"\]\[([^\]]+)\]")
+_REF_TARGET = re.compile(r"^\[([^\]]+)\]:\s*(\S+)\s*$", re.M)
+
+
+def _task_rows() -> list[tuple[str, list[str]]]:
+    """(task, its Read cells) from the task table; an empty Task cell continues the task above."""
+    lines = _section_lines(TASKS_PAGE, "Tasks")
+    table = [line for line in lines if line.strip().startswith("|")]
+    assert table and _cells(table[0]) == TASKS_HEADER, (
+        f"{TASKS_PAGE}: '## Tasks' needs one table with columns {' | '.join(TASKS_HEADER)}"
+    )
+    tasks: list[tuple[str, list[str]]] = []
+    for line in table[2:]:
+        cells = _cells(line)
+        assert len(cells) == 3, f"{TASKS_PAGE}: a task row needs exactly 3 cells: {line!r}"
+        if cells[0]:
+            tasks.append((cells[0], []))
+        assert tasks, f"{TASKS_PAGE}: the first row must name its task"
+        tasks[-1][1].append(cells[1])
+    return tasks
+
+
+def test_root_routes_common_tasks_to_the_task_page() -> None:
+    rows = [row for row in read_first_rows(CONTEXT) if row.target == TASKS_PAGE]
+    assert len(rows) == 1, f"root {CONTEXT}: add one Read first row for {TASKS_PAGE}"
+    row = rows[0]
+    assert row.section == NONE_MARK, f"root {CONTEXT}: the {TASKS_PAGE} row names the whole file"
+    assert row.when != "always", f"root {CONTEXT}: the {TASKS_PAGE} row is a task row, not always"
+    assert len(row.when) <= WHEN_MAX_CHARS, (
+        f"root {CONTEXT}: the {TASKS_PAGE} When cell is over {WHEN_MAX_CHARS} characters"
+    )
+
+
+def test_task_page_sends_each_common_task_to_existing_sections() -> None:
+    size = (ROOT / TASKS_PAGE).stat().st_size
+    assert size <= TASKS_PAGE_MAX_BYTES, f"{TASKS_PAGE}: {size} bytes; the limit is 8,192"
+    tasks = _task_rows()
+    assert [task for task, _ in tasks] == list(COMMON_TASKS), (
+        f"{TASKS_PAGE}: the tasks must be, in order: {list(COMMON_TASKS)}"
+    )
+    targets = dict(_REF_TARGET.findall(_text(TASKS_PAGE)))
+    problems = broken_links(TASKS_PAGE)
+    for task, cells in tasks:
+        for cell in cells:
+            labels = _REF_LINK.findall(cell)
+            if not labels:
+                problems.append(f"{TASKS_PAGE}: {task!r}: link each Read cell to a section")
+            problems += [
+                f"{TASKS_PAGE}: {task!r}: link [{label}] must name a section (file.md#section)"
+                for label in labels
+                if "#" not in targets.get(label, "")
+            ]
+    assert not problems, "\n".join(problems)
+
+
+def test_overview_links_the_task_page_from_its_opening_paragraph() -> None:
+    text = _text(OVERVIEW)
+    first = next(i for i, level, _ in headings(text) if level == 2)
+    opening = "\n".join(text.splitlines()[:first])
+    assert "](tasks.md)" in opening, f"{OVERVIEW}: link tasks.md from the opening paragraph"
+
+
 def owner_decision_volumes() -> list[str]:
     """The log and its continuation volumes (``owner-decisions-2.md``, ...)."""
     stem = OWNER_DECISIONS.removesuffix(".md")

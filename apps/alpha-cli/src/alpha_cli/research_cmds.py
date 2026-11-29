@@ -1284,34 +1284,6 @@ def proposal_options(
     _emit(row, json_out=json_out, fallback=f"proposal options for {project_id}")
 
 
-@research_app.command("draft-daily")
-def draft_daily(
-    project_id: str,
-    source_pack_id: str = typer.Option(...),
-    snapshot_id: str = typer.Option(...),
-    normalized_manifest_id: list[str] = typer.Option(...),  # noqa: B008
-    json_out: bool = typer.Option(False, "--json"),
-) -> None:
-    """Freeze the bounded daily rule/control recipe; existing local approval is still required."""
-    from alpha_cli.daily_native_cmds import draft_daily_request
-
-    try:
-        record = draft_daily_request(
-            project_id,
-            data_dir=AlphaSettings().data_dir,
-            source_pack_id=source_pack_id,
-            snapshot_id=snapshot_id,
-            normalized_manifest_ids=tuple(normalized_manifest_id),
-        )
-    except DataError as error:
-        raise typer.BadParameter(str(error)) from error
-    _emit(
-        record,
-        json_out=json_out,
-        fallback=f"Daily draft {record['contract_id']} awaits owner confirmation.",
-    )
-
-
 @research_app.command("draft")
 def draft(
     project_id: str,
@@ -1925,18 +1897,6 @@ def _run_deep(project_id: str, *, json_out: bool) -> None:
     an already-published immutable run before considering exact re-execution.
     """
     with _research_stage(project_id, stage="d1") as (store, payload, case):
-        from alpha_cli._native_daily_rule_protocol import contract_is_daily
-
-        if contract_is_daily(payload):
-            from alpha_cli.daily_native_cmds import run_daily_deep
-
-            result = run_daily_deep(project_id, data_dir=AlphaSettings().data_dir)
-            _emit(
-                result,
-                json_out=json_out,
-                fallback="Daily native study: inspect the recorded job and artifacts.",
-            )
-            return
         contract_id = str(case["active_contract_id"])
         if not isinstance(payload.get("analysis_plan"), Mapping):
             raise DataError(

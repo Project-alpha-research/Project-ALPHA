@@ -29,11 +29,6 @@ backtests, the statistics and your approvals.
 - **AI stock research loop** (card 7). Starts RD-Agent's own stock research loop on a task and
   afterwards checks exactly what ran and recovers the result. It now runs on the Dell, but only
   on made-up inputs with stand-in steps (no AI model).
-- **Daily trading-rule study, "Packet 3"** (card 9). One fixed study you already approved: a
-  20-day momentum rule against a "do nothing" control on Binance BTC/USDT daily bars, 2020–2022.
-  RD-Agent's loop runs the steps; no AI model is involved. Today it has run only on a 7-bar
-  made-up dataset (now including its locked Docker container on the Dell); the real-data run has
-  not started.
 - **Native job result screen** (card 8). Workstation → View → Research → Native job result: type a
   job number, read its result. On the Dell it now reads made-up stock jobs end to end; no real job
   exists yet.

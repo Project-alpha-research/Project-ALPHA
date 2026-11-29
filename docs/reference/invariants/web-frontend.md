@@ -112,6 +112,8 @@ bundle](#built-static-bundle), [Tests](#tests), [Adding a panel](#adding-a-panel
 - Browser charts read scoped chart tokens (`util/tokens.ts`): light in Light and Dim, each with a remembered **Dark chart** box. Stored images keep their
   recorded colours.
 - No literal colours outside the palette declarations: `util/themeContract.test.ts` scans; `theme/theme.test.ts` checks contrast in all three themes.
+- The palettes and tokens live in `index.css`; the other global rules live in the `src/*.css` files `main.tsx` imports right after it, in cascade
+  order. A new global rule goes into the file of its concern; never import one of these files from a component.
 
 ## Charts
 Moved to [web-frontend-charts.md](web-frontend-charts.md#charts).
@@ -126,19 +128,7 @@ Moved to [web-run-detail.md § Run detail binding](web-run-detail.md#run-detail-
 Moved to [web-frontend-charts.md](web-frontend-charts.md#generated-api-client).
 
 ## Built static bundle
-
-- `apps/alpha-web/src/alpha_web/static/app/` is build output and is not committed (git-ignored). Never edit it by hand.
-  After a pull that changes `frontend/`, run `npm ci && npm run build` in `apps/alpha-web/frontend` before `alpha-web`.
-- `npm run build` writes it (Vite `emptyOutDir`, base `/static/app/`) and `scripts/normalize-build.mjs` normalizes the
-  text assets. CI builds it in every job that needs it; the alpha-web wheel ships it (hatch `artifacts`) and
-  `scripts/wheel_smoke.py` fails a wheel built without it.
-- `vite.config.ts` sets `resolve: { preserveSymlinks: true }`. Each checkout then keeps one identity per dependency
-  under its own root, and builds of the same source are byte-identical. Keep one dependency tree and the lockfile;
-  never link a second React install.
-- Verify UI changes in the integrated app (`uv run alpha-web`). `npm run dev` serves assets only, with no API proxy.
-- The API starts without a frontend build. The server mounts `/static` when the asset directory exists at startup.
-  If `static/app/index.html` is missing, the SPA entry points answer 503 with a build hint
-  (`tests/unit/test_web_port_config.py`); `tests/integration/test_web_spa_assets.py` checks the bundle is built and served.
+Moved to [web-frontend-build.md](web-frontend-build.md#built-static-bundle).
 
 ## Tests
 

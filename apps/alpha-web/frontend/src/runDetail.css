@@ -1,0 +1,367 @@
+/* Live job console, price chart and data explorer, design-system v2 skeleton, glossary term and error boundary, and Run Detail v2 tabs, explain cards and gate viz. */
+/* ==========================================================================
+   Live job console
+   ========================================================================== */
+
+.console {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.console-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--font-size);
+  color: var(--ink-dim);
+}
+.console-out {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 320px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size);
+  line-height: 1.55;
+  color: var(--ink-dim);
+  background: var(--bg);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.console-out.failed {
+  color: var(--negative-text);
+}
+.console-out.done {
+  color: var(--ink-dim);
+}
+
+/* ==========================================================================
+   Price chart + data explorer
+   ========================================================================== */
+
+.price-body {
+  overflow: hidden;
+  padding: 6px;
+}
+.price-host {
+  width: 100%;
+  height: 100%;
+}
+.sym-input {
+  width: 92px;
+  padding: 3px 8px;
+  font-size: var(--font-size);
+}
+.de {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 860px;
+}
+.de-pull {
+  margin-top: 10px;
+}
+.sym-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.sym-chip {
+  all: unset;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--font-size);
+  padding: 4px 10px;
+  border-radius: var(--r);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--ink-dim);
+  transition: all 0.12s;
+}
+.sym-chip:hover {
+  border-color: var(--accent-line);
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+/* ==========================================================================
+   Design system v2: skeletons, tooltips, error boundary
+   ========================================================================== */
+
+/* skeleton shimmer — loading placeholders that keep the panel's shape */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--panel-2);
+  border-radius: var(--r);
+  min-height: 14px;
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent-soft);
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* glossary term — dotted underline + rich tooltip on hover/focus */
+.term {
+  border-bottom: 1px dotted var(--muted);
+  cursor: help;
+  position: relative;
+}
+.term-tip {
+  position: fixed;
+  z-index: 90;
+  max-width: 340px;
+  padding: 9px 11px;
+  background: var(--elevated);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: 0 8px 28px var(--shadow);
+  font-size: var(--font-size);
+  line-height: 1.5;
+  color: var(--ink-dim);
+  pointer-events: none;
+}
+.term-tip .term-name {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+
+/* per-panel error boundary — fail loud, stay contained */
+.panel-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: var(--pad);
+  color: var(--negative-text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size);
+  white-space: pre-wrap;
+  overflow: auto;
+  height: 100%;
+}
+.panel-error .eyebrow {
+  color: var(--negative-text);
+}
+
+/* ==========================================================================
+   Run Detail v2: tabs, explain cards, medallions, gate viz, suggestions
+   ========================================================================== */
+
+.rd-tabs {
+  display: flex;
+  gap: 2px;
+  margin-left: 14px;
+}
+.rd-tab {
+  all: unset;
+  cursor: pointer;
+  padding: 3px 10px;
+  border-radius: var(--r);
+  font-size: var(--font-size);
+  color: var(--muted);
+  transition: background 0.1s, color 0.1s;
+}
+.rd-tab:hover {
+  color: var(--ink);
+  background: var(--elevated);
+}
+.rd-tab.active {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.rd-head-right {
+  float: right;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: var(--font-size);
+  color: var(--muted);
+}
+
+.dim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.explain-card {
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: var(--r);
+  background: var(--panel-2);
+  padding: 10px 12px;
+  margin-bottom: 6px;
+}
+.explain-card.tone-good {
+  border-left-color: var(--up);
+}
+.explain-card.tone-warn {
+  border-left-color: var(--gold);
+}
+.explain-card.tone-bad {
+  border-left-color: var(--down);
+}
+.explain-card.tone-info {
+  border-left-color: var(--accent);
+}
+.explain-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.explain-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+}
+.explain-plain {
+  margin: 0 0 8px;
+  font-size: var(--font-size);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.explain-state-hint {
+  font-size: 0.85em;
+}
+.explain-how {
+  margin-top: 8px;
+}
+.explain-how summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.explain-old-level {
+  margin: 4px 0 0;
+  font-size: 0.9em;
+}
+.explain-title {
+  font-weight: 600;
+  font-size: var(--font-size);
+}
+.explain-tests {
+  margin: 6px 0 4px;
+  font-size: var(--font-size);
+  color: var(--muted);
+  line-height: 1.5;
+}
+.explain-narrative {
+  margin: 6px 0 0;
+  font-size: var(--font-size);
+  line-height: 1.6;
+  color: var(--ink-dim);
+  max-width: 78ch;
+}
+.explain-terse {
+  margin: 4px 0 0;
+  font-size: var(--font-size);
+  color: var(--ink-dim);
+}
+
+.stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stat-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 8px;
+  background: var(--elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font-size: var(--font-size);
+}
+.stat-chip .num {
+  font-size: var(--font-size);
+  color: var(--ink);
+}
+
+.gate-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.suggestion {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel-2);
+}
+.suggestion-title {
+  font-weight: 600;
+  font-size: var(--font-size);
+}
+.suggestion-marker {
+  color: var(--accent-text);
+}
+.suggestion-why {
+  margin: 5px 0 7px;
+  font-size: var(--font-size);
+  line-height: 1.55;
+  color: var(--ink-dim);
+  max-width: 78ch;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+}
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font-size: var(--font-size);
+}
+.repro {
+  padding: 9px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r);
+  color: var(--accent-text);
+  user-select: all;
+}
+
+.btn.ghost {
+  background: var(--transparent);
+  border-color: var(--line);
+  color: var(--muted);
+}
+.btn.ghost:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}

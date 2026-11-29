@@ -67,8 +67,8 @@ isolated workers keep their own suites. Tests must never read the guarded
 - What runs where:
   - `gate.py check --all`: `-m "not platform and not network and not slow_oracle"`.
   - `gate.py check`: `-m "not network and not slow_oracle"` over the `gate_select.py` selection.
-  - CI on main after each merge (`gate.py component backend-tests --shard I/6`, six shards of whole files). A pull request runs
-    the `gate.py check --tests-only` selection instead (the `quick` job):
+  - CI on main after each merge (`gate.py component backend-tests --shard I/6`, six shards of whole files;
+    each stops after ten failures). A pull request runs the `gate.py check --tests-only` selection instead (the `quick` job):
     `pytest -q -n auto --dist worksteal -m "not network and not slow_oracle" --cov`. Changed lines of
     product source must be 85% covered (`[tool.diff_cover]`); the global figure is reported, not gated.
     The `quant` job adds `-m slow_oracle` only when a quant source module changed; the mutation gate runs weekly.
@@ -178,4 +178,6 @@ isolated workers keep their own suites. Tests must never read the guarded
   oracle; CI's `static` job runs Semgrep over the whole repo on every pull request.
 - `gate.py lint-harness` fails when a deny rule is removed, a hook is unwired, the coverage `fail_under` drops,
   strict markers are off, quant-module `# noqa` / `# type: ignore` counts grow, or CI pytest uses `-x` or
-  `--maxfail`. [engineering § Checks and commits](engineering.md#checks-and-commits).
+  `--maxfail`. [engineering § Checks and commits](engineering.md#checks-and-commits). That last rule reads
+  `ci.yml` only. The test shard's `--maxfail=10` comes from `gate_components.py` and is the one approved
+  exception ([checks § How to change it](../checks.md#how-to-change-it)).

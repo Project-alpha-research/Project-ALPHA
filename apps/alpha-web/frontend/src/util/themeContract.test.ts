@@ -80,7 +80,7 @@ describe('preserved dark terminal palette', () => {
     expect(tokens[text]).toBe(shades.find(shade => contrast(shade, tokens['panel-2']) >= 4.5))
   })
   it('keeps chrome focus rings visible on selected controls as well as panels', () => {
-    const styles = [css, ...['terminalShell.css', 'workflow.css'].map(name => readFileSync(resolve(root, name), 'utf8'))].join('\n')
+    const styles = [css, ...['figureReport.css', 'terminalShell.css', 'workflow.css'].map(name => readFileSync(resolve(root, name), 'utf8'))].join('\n')
     const rings = [...styles.matchAll(/[^{}]*:focus-visible[^{}]*\{([^{}]*)\}/g)]
       .flatMap(rule => [...rule[1].matchAll(/outline:\s*[^;]*var\(--([\w-]+)\)/g)].map(match => match[1]))
     expect(rings.length).toBeGreaterThan(0)

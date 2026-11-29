@@ -55,7 +55,7 @@ other files link to it.
 - Every `CONTEXT.md` and `docs/reference/` file starts with `owner` (a role, never a person) and `sources`
   (the code, scripts and configuration the page describes); `tests/unit/test_filesystem_contract.py`
   enforces the shape and that each source glob still matches a tracked file. There is no stamp and no
-  stale alarm: the weekly sweep uses `owner` and `sources` to know what to re-read.
+  stale alarm: `owner` and `sources` tell a reader who keeps the page and what it describes.
 - `sources` lists only files whose change can make the document wrong. It never lists data the document
   tells the reader to open or edit (`docs/roadmap/capabilities.toml`, backlog items, plans).
 - Never copy a value from a data file (a count, a cap, a list of names) into a document; name the field

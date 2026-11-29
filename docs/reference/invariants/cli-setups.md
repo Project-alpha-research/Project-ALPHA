@@ -73,7 +73,7 @@ Rules for `alpha setup find`, `alpha setup study`, `alpha setup trade` and `alph
 - Repeats preserve records. New exits or direction count in `setup:<idea>`. R divides net return by initial stop risk. No currency sizing.
 - Find output derives `outcomes-viewed` from sibling study/trade manifests without rewriting its folder.
 ## Setup context
-- A spec may add `[context]`: alias → `series@key` (a [derived series](data-context.md#derived-series-and-the-one-join); the key is declared, `SELF` is the
+- A spec may add `[context]`: alias → `series@key` (a [derived series](data-derived.md#derived-series-and-the-one-join); the key is declared, `SELF` is the
   asset's own symbol). A chart-pattern series binds only with `SELF`
   ([rule gate](cli-rule-context-gate.md#context-gate-plan)). Aliases are number sources in `event`, `filters`, `trigger` and
   `reference`, not in `[exit]`. An alias may not be a price

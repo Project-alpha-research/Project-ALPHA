@@ -135,7 +135,8 @@ Moved to [web-api-reads.md § Reads and writes](web-api-reads.md#reads-and-write
   `_common.require_local_origin`. It refuses (403) unless Origin is exactly `http://localhost:<port>`, Host matches,
   content type is JSON, and `Sec-Fetch-Site` is absent or `same-origin`.
   Enforced by `tests/unit/test_web_local_origin.py`.
-- Agents never call `alpha owner-auth enroll|recover`; the `pre-owner-action-guard` hook blocks it.
+- The CLI has no owner-auth command group. The `pre-owner-action-guard` hook still blocks owner-auth enrollment and
+  recovery text from agents.
 
 ## Figures
 

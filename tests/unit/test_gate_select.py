@@ -165,6 +165,34 @@ def test_check_all_runs_the_fast_tier(repo: Path) -> None:
 def test_check_cli_flags() -> None:
     args = gate.build_parser().parse_args(["check", "--all", "--base", "main"])
     assert args.all is True and args.base == "main"
+    assert args.tests_only is False
+    assert gate.build_parser().parse_args(["check", "--tests-only"]).tests_only is True
+
+
+def test_check_tests_only_keeps_only_pytest(tmp_path: Path) -> None:
+    paths = ["tests/unit/test_x.py"]
+    assert [name for name, _ in gate.check_steps(tmp_path, paths, tests_only=True)] == ["pytest"]
+    assert [name for name, _ in gate.check_steps(tmp_path, paths)] == [
+        "ruff check",
+        "ruff format",
+        "import contracts",
+        "mypy",
+        "pytest",
+    ]
+
+
+def test_check_tests_only_runs_pytest_and_says_so(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[list[str]] = []
+
+    def runner(command: list[str], **_: object) -> tuple[bool, float, str]:
+        calls.append(command)
+        return (True, 0.1, "")
+
+    assert gate.run_check(repo, run_all=True, tests_only=True, runner=runner) == 0
+    assert len(calls) == 1 and calls[0][:3] == ["uv", "run", "pytest"]
+    assert "Lint and types were left to the static job" in capsys.readouterr().out
 
 
 def test_last_failures_survive_renamed_cases_and_drop_removed_tests(tmp_path: Path) -> None:

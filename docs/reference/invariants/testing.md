@@ -175,7 +175,8 @@ isolated workers keep their own suites. Tests must never read the guarded
 - `gate.py raise-cov`: lists `raise` lines in quant modules that the unit, oracle and bias-guard tests never
   reach. Nightly runs it report-only (no `--fail`).
 - `.github/workflows/nightly.yml` runs the whole-repo Semgrep, determinism and raise-cov sweeps and every slow
-  oracle; CI's `static` job runs Semgrep over the whole repo on every pull request.
+  oracle; its `backend-tests-full` job runs the whole root test suite unsharded on main (the full
+  post-merge check). CI's `static` job runs Semgrep over the whole repo on every pull request.
 - `gate.py lint-harness` fails when a deny rule is removed, a hook is unwired, the coverage `fail_under` drops,
   strict markers are off, quant-module `# noqa` / `# type: ignore` counts grow, or CI pytest uses `-x` or
   `--maxfail`. [engineering § Checks and commits](engineering.md#checks-and-commits).

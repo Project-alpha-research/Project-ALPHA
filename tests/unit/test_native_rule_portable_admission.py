@@ -15,7 +15,7 @@ import pytest
 import tests.unit.test_research_control_store as fixtures
 from alpha_cli.control_store import ControlStore, _d1_native_budget
 from alpha_core import DataError
-from tests.unit.test_native_rule_authority import _pilot
+from tests.unit.test_native_rule_authority import _in_deep_research
 from tests.unit.test_research_control_store import (
     PROJECT_ID,
     START,
@@ -324,9 +324,8 @@ def test_native_reservation_rejects_an_approved_fractional_exposure_budget(
 
 
 def test_fixed_rule_study_reservation_admits_only_its_first_trial(tmp_path: Path) -> None:
-    _pilot(tmp_path)
+    contract_id = _in_deep_research(tmp_path)
     store = ControlStore(tmp_path)
-    contract_id = str(store.research_case_summary(PROJECT_ID)["active_contract_id"])
     case = ApprovedCase(store, contract_id, {})
     _native_d1_job(
         store,

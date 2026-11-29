@@ -50,9 +50,7 @@ do not add a private copy.
 
 - Owner approvals bind code structure, not bytes ([ADR-0045](../../docs/adr/0045-approvals-bind-code-structure.md)): editing
   `research_intake.py`, `research_runtime.py`, `research_crypto_data.py` or `research_crypto_runtime.py` invalidates them only
-  when behaviour changes (comments and formatting are free); every `alpha_cli` file the daily rule lane runs through
-  (control store, owner auth, `research_runtime.py` and more; see the native file) feeds daily native rule approvals
-  the same way, and `tests/unit/test_daily_guard_boundary.py` fails when a bound file imports an unbound one.
+  when behaviour changes (comments and formatting are free). No daily rule approval binds an `alpha_cli` file any more.
   `_structural_digest.py` itself is guarded: any edit invalidates every approval.
 
 ## Also read

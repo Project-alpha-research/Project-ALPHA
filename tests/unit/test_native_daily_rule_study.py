@@ -7,7 +7,6 @@ import json
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
-from typing import cast
 
 import pytest
 from pydantic import ValidationError
@@ -20,9 +19,7 @@ from alpha_cli._native_daily_rule_study import (
     daily_rule_terms_proposal,
     momentum20_rule,
 )
-from alpha_cli._native_loop_admission import NativeLaunch
 from alpha_cli._native_rule_protocol import validate_rule_plan
-from alpha_cli._native_rule_study import SyntheticRuleStudy
 from alpha_core import DataError
 from alpha_strategies.rules import rule_signal, rule_spec_from_json
 from tests.unit.test_crypto_price_snapshot_query import _full_discovery_query
@@ -75,8 +72,6 @@ def test_full_query_binds_immutable_identity_without_creating_authority(tmp_path
     with pytest.raises(ValidationError, match="frozen"):
         study.economics.__setattr__("fixed_quantity_btc", 0.5)
     # Even a typed draft is still refused by the synthetic-only launch/plan seam.
-    with pytest.raises(DataError, match="no registered"):
-        NativeLaunch(tmp_path, "INCONCLUSIVE", study=cast(SyntheticRuleStudy, study))
     with pytest.raises(DataError, match="fixed rule analysis plan changed"):
         validate_rule_plan(
             {"schema": "FrozenDailyRulePlanV1", "study": study.to_dict()}, max_grid_cells=5

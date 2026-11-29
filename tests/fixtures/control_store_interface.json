@@ -133,7 +133,6 @@
     "create_research_source_pack": "(self, project_id: 'str', *, source_ids: 'Sequence[str]', definition: 'Mapping[str, object] | None' = None, at: 'datetime | None' = None) -> 'dict[str, object]'",
     "create_strategy_version": "(self, project_id: 'str', *, strategy_name: 'str', source_fingerprint: 'str', definition: 'Mapping[str, object]', parameter_space: 'Mapping[str, object]', research_contract_id: 'str | None' = None, at: 'datetime | None' = None) -> 'dict[str, object]'",
     "create_suite_job": "(self, *, kind: 'str', request: 'Mapping[str, object]', project_id: 'str', experiment_id: 'str', job_id: 'str | None' = None, at: 'datetime | None' = None) -> 'dict[str, object]'",
-    "daily_rule_history": "(self, *, limit: 'int' = 50, offset: 'int' = 0) -> 'dict[str, object]'",
     "draft_source_claim": "(self, project_id: 'str', *, source_id: 'str', contract_id: 'str', claim_text: 'str', direction: 'str', strength: 'str', method_summary: 'str', sample_summary: 'str', markets: 'Sequence[str]', limitations: 'str', author: 'str', author_kind: 'str', source_anchor: 'Mapping[str, object] | None' = None, at: 'datetime | None' = None) -> 'dict[str, object]'",
     "freeze_decision_packet": "(self, project_id: 'str', experiment_id: 'str', *, verdict: 'DecisionVerdict', actor: 'str', reason: 'str', negative_results_acknowledged: 'bool', at: 'datetime | None' = None) -> 'dict[str, object]'",
     "get_agent_brief_context": "(self, project_id: 'str', *, as_of: 'datetime | None' = None, evidence_limit: 'int | None' = None) -> 'dict[str, object]'",

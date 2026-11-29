@@ -3206,24 +3206,6 @@ class ControlStore:
     ) -> dict[str, object]:
         """Reverify one D0 run and every mandatory acceptance outcome."""
 
-        from alpha_cli._native_rule_protocol import is_rule_contract
-
-        if is_rule_contract(contract_payload):
-            from alpha_cli._native_rule_artifacts import d0_fingerprint, validate_rule_artifacts
-
-            if config_fingerprint != d0_fingerprint(contract_payload):
-                raise DataError("fixed rule D0 execution fingerprint changed")
-            self._require_research_run(
-                run_id,
-                project_id=project_id,
-                contract_id=contract_id,
-                contract_payload=contract_payload,
-                phase="pilot",
-                config_fingerprint=config_fingerprint,
-            )
-            run_dir, manifest = self._verified_run(run_id)
-            validate_rule_artifacts(run_dir, manifest, contract_payload)
-            return manifest
         protocol = contract_payload.get("protocol")
         bound_operator = None if not isinstance(protocol, Mapping) else protocol.get("d0_operator")
         crypto_crowding = (
@@ -3440,31 +3422,6 @@ class ControlStore:
             config_fingerprint=cast(str, config_fingerprint),
         )
         if phase == "deep_research" and attempt.get("status") == "completed":
-            from alpha_cli._native_rule_protocol import is_rule_contract
-
-            if is_rule_contract(contract_payload):
-                from alpha_cli._native_rule_artifacts import validate_rule_artifacts
-
-                run_dir, manifest = self._verified_run(run_id)
-                details = attempt.get("details")
-                receipt_metadata = cast(dict[str, dict[str, object]], manifest["artifacts"])[
-                    "native_receipt.json"
-                ]
-                if not isinstance(details, Mapping) or details.get("native_receipt_ref") != {
-                    "artifact": "native_receipt.json",
-                    "content_sha256": receipt_metadata["sha256"],
-                }:
-                    raise DataError("fixed rule attempt has no exact native receipt reference")
-                validate_rule_artifacts(run_dir, manifest, contract_payload)
-                metadata = cast(dict[str, dict[str, object]], manifest["artifacts"])[
-                    "rule_positions.json"
-                ]
-                if not isinstance(details, Mapping) or details.get("rule_positions_ref") != {
-                    "artifact": "rule_positions.json",
-                    "content_sha256": metadata["sha256"],
-                }:
-                    raise DataError("fixed rule attempt has no exact position artifact reference")
-                return manifest
             details = attempt.get("details")
             if not isinstance(details, Mapping) or "gate_packet_evidence_ref" not in details:
                 raise DataError("completed D1 attempt has no typed evidence reference")
@@ -6849,12 +6806,6 @@ class ControlStore:
                 (project_id, contract_id, clean_kind),
             ).fetchone()
         return int(cast(sqlite3.Row, row)["count"])
-
-    def daily_rule_history(self, *, limit: int = 50, offset: int = 0) -> dict[str, object]:
-        """Inspect existing daily history without creating, migrating or releasing a store."""
-        from alpha_cli._native_daily_rule_history import read_history
-
-        return read_history(self, limit=limit, offset=offset)
 
     def verified_research_attempt(
         self,

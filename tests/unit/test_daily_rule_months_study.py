@@ -1,4 +1,4 @@
-"""Monthly frozen studies reopen their exact provenance and project V2 chart lineage."""
+"""Monthly frozen studies reopen their exact provenance."""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ import pytest
 from pydantic import ValidationError
 
 from alpha_cli import crypto_bulk_store
-from alpha_cli._native_daily_rule_projection import chart_snapshot
 from alpha_cli._native_daily_rule_protocol import reopen_daily_study
 from alpha_cli._native_daily_rule_study import (
     DailyRuleStudyV1,
@@ -64,7 +63,7 @@ def bind(root: Path, price_query: BinanceDailyPriceSnapshotQueryV2) -> DailyRule
     )
 
 
-def test_monthly_study_reopens_restored_store_and_chart_lineage(
+def test_monthly_study_reopens_restored_store(
     monthly_source: MonthlySource, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     original, _, price_query = monthly_source
@@ -77,21 +76,6 @@ def test_monthly_study_reopens_restored_store_and_chart_lineage(
     root = restored / "control"
     monkeypatch.setattr(crypto_bulk_store, "configured_crypto_bulk_store", lambda selected: store)
     reopen_daily_study(root, study)
-    _, _, lineage = chart_snapshot(root, study, create=True)
-    assert lineage["schema"] == "DailyRuleChartLineageV2"
-    assert lineage["normalized_members"] == [
-        {
-            "normalized_manifest_id": member.normalized_manifest_id,
-            "normalized_artifact_sha256": member.artifact_sha256,
-        }
-        for member in price_query.members
-    ]
-    assert "normalized_manifest_id" not in lineage
-    assert "normalized_artifact_sha256" not in lineage
-    assert lineage["source_receipt_ids"] == [
-        receipt.receipt_id for receipt in price_query.source_receipts
-    ]
-    assert chart_snapshot(root, study, create=False)[2] == lineage
 
 
 @pytest.mark.parametrize("defect", ["member_id", "receipt_id", "member_order"])

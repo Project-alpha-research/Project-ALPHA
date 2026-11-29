@@ -15,7 +15,8 @@ Being removed (owner decision 2026-11-23): see
 [owner-decisions-6.md](../project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first).
 
 What must not break when changing the governed Research Case commands (`alpha research ...`) and the
-`research_*` modules (command bodies in `research_cmds.py`, shared helpers in `_research_cmd_parts.py`) that
+`research_*` modules (command bodies in `research_cmds.py`, shared helpers in `_research_cmd_parts.py`,
+D0/D1/D2 completion bookkeeping in `research_stage_completion.py`) that
 capture ideas, freeze contracts, run the D0/D1/D2 phases and project gate packets.
 The project-wide rule lives in [research integrity § Research before strategy](research-integrity.md#research-before-strategy);
 this file holds the command-line specifics.

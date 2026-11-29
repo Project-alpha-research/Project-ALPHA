@@ -17,7 +17,6 @@ export const NAVIGATOR_GROUPS = [
   'Data',
   'Scripts',
 ] as const
-export type NavigatorGroupLabel = (typeof NAVIGATOR_GROUPS)[number]
 
 export type NavigatorAction =
   | { kind: 'run'; runId: string }

@@ -1,7 +1,7 @@
 // Linked workstation context. Workspace schema v3 keeps the flat active projection for older
 // readers and adds independent A/B/C/D contexts for professional multi-desk linking.
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 
 import { asObj } from '../util/format'
 
@@ -194,15 +194,6 @@ export function getLinkedWorkspace(): LinkedWorkspaceState {
   return workspaceState
 }
 
-export function setGroupLinked(group: LinkGroup, patch: Partial<GroupLinkedState>): void {
-  const current = workspaceState.groups[group]
-  const groups = {
-    ...workspaceState.groups,
-    [group]: applyLinkedPatch(current, patch),
-  }
-  publish(withGroups(workspaceState.linkGroup, groups))
-}
-
 export function setLinked(patch: Partial<LinkedState>): void {
   const linkGroup = isLinkGroup(patch.linkGroup) ? patch.linkGroup : workspaceState.linkGroup
   const current = workspaceState.groups[linkGroup]
@@ -226,22 +217,4 @@ function subscribe(cb: () => void): () => void {
 
 export function useLinked(): LinkedState {
   return useSyncExternalStore(subscribe, getLinked, getLinked)
-}
-
-export function useLinkedWorkspace(): LinkedWorkspaceState {
-  return useSyncExternalStore(subscribe, getLinkedWorkspace, getLinkedWorkspace)
-}
-
-// Local state for a panel input that seeds from, and follows, one active linked-context field. The
-// panel still calls setLinked({...}) itself to broadcast a new value to the active group.
-export function useLinkedField(
-  field: keyof LinkedState,
-  fallback: string,
-): [string, (value: string) => void] {
-  const current = useLinked()[field]
-  const [value, setValue] = useState(typeof current === 'string' ? current : fallback)
-  useEffect(() => {
-    if (typeof current === 'string') setValue(current || fallback)
-  }, [current, fallback])
-  return [value, setValue]
 }

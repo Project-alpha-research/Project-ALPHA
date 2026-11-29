@@ -36,19 +36,6 @@ export function matchesRunScope(detail: RunDetail, scope: RunScope): boolean {
   return detail.kind === 'runs' && runCommand(detail) === 'ml_replay'
 }
 
-export function runScopeFromParams(params: unknown): RunScope {
-  if (params === null || typeof params !== 'object' || Array.isArray(params)) return 'any'
-  const value = (params as Record<string, unknown>).runScope
-  return value === 'portfolio' || value === 'forecast' || value === 'ml-replay' ? value : 'any'
-}
-
-export function runScopeLabel(scope: RunScope): string {
-  if (scope === 'portfolio') return 'portfolio or cross-sectional'
-  if (scope === 'forecast') return 'Kronos forecast'
-  if (scope === 'ml-replay') return 'canonical ML replay'
-  return 'compatible'
-}
-
 export function evidenceForDecision(
   bundle: ChartBundle,
   sequenceId: number,

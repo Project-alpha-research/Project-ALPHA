@@ -111,7 +111,6 @@ function WorkstationApp() {
   useEffect(() => {
     registerNavigator({
       showChart: () => { setArchiveContext(null); requestWorkspace('canonical'); go('data', 'PriceChart') },
-      showCryptoData: () => go('data', 'FundingData'),
       showArchiveChart: dataset => { setArchiveContext(dataset); requestWorkspace('canonical', dataset); go('data', 'PriceChart') },
       showRun: openRun,
       showStrategyLab: () => go('research', 'IdeaWorkspace'),

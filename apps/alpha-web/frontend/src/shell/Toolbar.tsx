@@ -8,20 +8,8 @@ import { useEffect } from 'react'
 
 import { setChartControls, useChartControls, zoomStep, type ChartType, type ChartControls as Controls } from '../context/chartControls'
 import { useLinked } from '../context/linked'
-import { setSettings, useSettings, workspaceModeFor, type Profile } from '../state/settings'
-import { ContextBar } from './ContextBar'
+import { useSettings, workspaceModeFor } from '../state/settings'
 import { Icon, type IconName } from './icons'
-import { PROFILES } from './profiles'
-import { SettingsMenu } from './SettingsMenu'
-import { timeframeButtons } from './toolbarModel'
-
-interface Props {
-  onData: () => void
-  onResearch: () => void
-  onRun: () => void
-  onReport: () => void
-  onSearch: () => void
-}
 
 const CHART_TYPES: { id: ChartType; icon: IconName; label: string }[] = [
   { id: 'bars', icon: 'bars', label: 'OHLC bars' },
@@ -105,88 +93,4 @@ export function WorkspaceModeAttribute() {
     document.documentElement.setAttribute('data-workspace-mode', mode)
   }, [mode])
   return null
-}
-
-export function Toolbar({ onData, onResearch, onRun, onReport, onSearch }: Props) {
-  const { profile } = useSettings()
-  const linked = useLinked()
-  return (
-    <div className="toolbar" role="toolbar" aria-label="Terminal toolbar">
-      <WorkspaceModeAttribute />
-      <ChartControls />
-      <span className="toolbar-sep" />
-      <div className="toolbar-group" role="group" aria-label="Timeframe">
-        {timeframeButtons(['D1']).map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            className={`btn tf${item.label === 'D1' ? ' active' : ''}`}
-            aria-pressed={item.label === 'D1'}
-            disabled={item.disabled}
-            title={item.reason ?? 'daily bars'}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <span className="toolbar-sep" />
-      <div className="toolbar-group" role="group" aria-label="Actions">
-        <button type="button" className="btn glyph" onClick={onData} aria-label="Data" title="Data — show or hide the Data Manager dock">
-          <Icon name="data" />
-        </button>
-        <button type="button" className="btn glyph" onClick={onResearch} aria-label="Research" title="Research — open the research case document">
-          <Icon name="research" />
-        </button>
-        <button type="button" className="btn glyph" onClick={onRun} aria-label="Run" title="Run — open Strategy Development to launch a run">
-          <Icon name="run" />
-        </button>
-        <button type="button" className="btn glyph" disabled aria-label="Stop" title="Stop — the terminal owns no running process; cancel a job from the Jobs table">
-          <Icon name="stop" />
-        </button>
-        <button
-          type="button"
-          className="btn glyph"
-          onClick={onReport}
-          disabled={!linked.runId}
-          aria-label="Report"
-          title={linked.runId ? 'Report — open the selected run’s performance report' : 'Report — select a run first'}
-        >
-          <Icon name="report" />
-        </button>
-      </div>
-      <span className="toolbar-sep" />
-      <label className="toolbar-profile">
-        <span className="toolbar-label">Profile</span>
-        <select
-          className="field"
-          aria-label="Profile"
-          value={profile}
-          onChange={(event) => setSettings({ profile: event.target.value as Profile })}
-        >
-          {Object.values(PROFILES).map((manifest) => (
-            <option key={manifest.id} value={manifest.id}>
-              {manifest.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ContextBar />
-      <div className="spacer" />
-      <div className="toolbar-search">
-        <Icon name="search" size={12} />
-        <input
-          className="toolbar-search-field"
-          type="text"
-          readOnly
-          value=""
-          placeholder="Search  Ctrl+K"
-          aria-label="Search commands"
-          title="Search commands, runs and symbols (Ctrl+K / ⌘K)"
-          onClick={onSearch}
-          onKeyDown={(event) => event.key === 'Enter' && onSearch()}
-        />
-      </div>
-      <SettingsMenu />
-    </div>
-  )
 }

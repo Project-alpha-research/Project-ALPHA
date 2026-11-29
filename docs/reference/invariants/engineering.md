@@ -131,6 +131,9 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 - A shared helper has one module. Canonical JSON (sorted keys, compact separators) lives in
   `packages/alpha-core/src/alpha_core/fingerprint.py`. A new copy in `packages`, `apps` or
   `scripts` fails semgrep rule `alpha-one-home-canonical-json`.
+- Hashing a whole file lives in the same module (`sha256_file`, 1 MiB chunks). A new whole-file
+  read, `hashlib.file_digest` or chunk loop in `packages`, `apps` or `scripts` fails semgrep rule
+  `alpha-one-home-file-hash`. Hashing bytes already in memory is not a copy.
 - The files that held a copy when a rule was added are recorded lines in `.semgrep/alpha.yml`,
   between the rule's `one-home exclusions` markers. The list may only shrink.
 - To remove a copy, delete the copy and its exclusion line in one pull request. A listed file that

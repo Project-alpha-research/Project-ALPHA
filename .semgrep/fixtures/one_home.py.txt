@@ -1,6 +1,7 @@
 # One-home fixture (tests/unit/test_semgrep_one_home.py). Each section belongs to one rule in
 # .semgrep/alpha.yml. In a section, a `# finding` line means the next line must be flagged by that
 # rule; no other line may be. A later one-home rule appends its own section.
+import hashlib
 import json
 
 
@@ -30,3 +31,19 @@ def canonical_json_copies(value):
     g = json.dumps(value, sort_keys=False, separators=(",", ":"))
     h = json.dumps(value, sort_keys=True, separators=(", ", ": "))
     return a, b, c, d, e, f, g, h
+
+
+# section: alpha-one-home-file-hash
+def file_hash_copies(path, handle, data):
+    # finding
+    a = hashlib.sha256(path.read_bytes()).hexdigest()
+    # finding
+    b = hashlib.file_digest(handle, "sha256").hexdigest()
+    digest = hashlib.sha256()
+    # finding
+    for chunk in iter(lambda: handle.read(1 << 20), b""):
+        digest.update(chunk)
+    # Hashing bytes already in memory is not a copy.
+    c = hashlib.sha256(data).hexdigest()
+    d = hashlib.sha256(b"".join([data, data])).hexdigest()
+    return a, b, digest.hexdigest(), c, d

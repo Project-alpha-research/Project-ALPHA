@@ -42,6 +42,12 @@ RULES = (
         "packages/alpha-core/src/alpha_core/fingerprint.py",
         "alpha-one-home-canonical-json",
     ),
+    OneHomeRule(
+        "alpha-one-home-file-hash",
+        rf"sha256\({_ARGS}\.read_bytes\(|file_digest\(|iter\(\s*lambda\s*:{_ARGS}\.read\(",
+        "packages/alpha-core/src/alpha_core/fingerprint.py",
+        "alpha-one-home-file-hash",
+    ),
 )
 
 
@@ -100,6 +106,15 @@ def test_canonical_json_marker_matches_a_copy_only() -> None:
     assert marker.search('json.dumps(\n    x,\n    separators=(",", ":"),\n    sort_keys=True,\n)')
     assert not marker.search("json.dumps(x, sort_keys=True, indent=2)")
     assert not marker.search('json.dumps(x, separators=(",", ":"))\nsorted(y, sort_keys=True)')
+
+
+def test_file_hash_marker_matches_a_copy_only() -> None:
+    marker = re.compile(RULES[1].marker)
+    assert marker.search("hashlib.sha256(path.read_bytes()).hexdigest()")
+    assert marker.search('hashlib.sha256((root / "a.csv").read_bytes())')
+    assert marker.search('hashlib.file_digest(handle, "sha256")')
+    assert marker.search('for chunk in iter(lambda: handle.read(1024 * 1024), b""):')
+    assert not marker.search("hashlib.sha256(data).hexdigest()\ntext = path.read_bytes()")
 
 
 @pytest.mark.parametrize("rule", RULES, ids=lambda rule: rule.rule_id)

@@ -3,6 +3,25 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import type { components } from '../../src/api/generated'
 import { studySeries } from './technicalFixture'
+import {
+  CRYPTO_ASSET_MASTER_ID,
+  CRYPTO_COINGECKO_MANIFEST_ID,
+  CRYPTO_COVERAGE,
+  CRYPTO_OPTION_MANIFEST_ID,
+  CRYPTO_POOL_MANIFEST_ID,
+  CRYPTO_SNAPSHOT_ID,
+  CRYPTO_SOLANA_POOL_MANIFEST_ID,
+  FIGURE_ITEM,
+  FIGURE_META,
+  FIGURE_SVG,
+  HEAVY_LIBRARY_RUN,
+  HEAVY_RUN_ID,
+  LIBRARY_RUN,
+  RESEARCH_GATE_WATERMARK,
+  WATERMARKED_RUN_DETAIL,
+  WATERMARKED_RUN_ID,
+  WATERMARKED_RUN_ITEM,
+} from './recordFixtures'
 
 /** A CLI refusal the API relays as 400 with its message (e.g. a study longer than the window). */
 class Refusal { readonly detail: string; constructor(detail: string) { this.detail = detail } }
@@ -56,7 +75,6 @@ const PROJECT_VIEWPORTS: Record<string, { width: number; height: number }> = {
   'chromium-wide': { width: 1920, height: 1080 },
 }
 
-const HEAVY_RUN_ID = '0123456789abcdef'
 const HEAVY_BAR_COUNT = 25_000
 const HEAVY_ANNOTATION_COUNT = 200
 const HEAVY_START_TS = Date.UTC(1957, 0, 1) / 1_000
@@ -286,355 +304,6 @@ const EMPTY_NATIVE_TEARSHEET = {
   },
 }
 
-const ML_EXCHANGE_ID = 'a'.repeat(32)
-const ML_EXPERIMENT = {
-  experiment_id: ML_EXCHANGE_ID,
-  project_id: null,
-  status: 'trained',
-  universe_size: 20,
-  aligned_sessions: 756,
-  feature_recipe: 'alpha158',
-  model: 'lightgbm',
-  folds: 1,
-  snapshot_hash: 'b'.repeat(64),
-  config_hash: 'c'.repeat(64),
-  replay_run_id: null,
-  diagnostic_only: true,
-  counterfactual_refit: false,
-  metrics: { ic: 0.042, rank_ic: 0.051, turnover: 0.08, costed_return: 0.11 },
-}
-const ML_DIAGNOSTIC_TEARSHEET = {
-  available: true,
-  exchange_id: ML_EXCHANGE_ID,
-  authority: 'qlib_diagnostic_only',
-  label: 'OOS replay validated — model not recomputed under counterfactual',
-  counterfactual_refit: false,
-  versions: { worker: 'worker-1', pyqlib: '0.9.7', lightgbm: '4.6.0' },
-  feature_recipe: {
-    name: 'Alpha158-style',
-    feature_count: 2,
-    names: ['KMID', 'KLEN'],
-    vwap_source: 'causal daily OHLCV',
-  },
-  label_recipe: {
-    name: 'next_session_open_to_open',
-    definition: 'next-session open-to-open return',
-    decision: 'close_t',
-    entry: 'open_t_plus_1',
-  },
-  score_distribution: {
-    min: -0.8,
-    max: 0.9,
-    mean: 0.04,
-    std: 0.22,
-    q05: -0.34,
-    q25: -0.12,
-    q50: 0.03,
-    q75: 0.17,
-    q95: 0.41,
-  },
-  ic: {
-    mean: 0.042,
-    rank_mean: 0.051,
-    by_target: [
-      { target_ts: '2025-01-02T00:00:00Z', ic: 0.03, rank_ic: 0.04, sample_count: 20 },
-      { target_ts: '2025-01-03T00:00:00Z', ic: 0.054, rank_ic: 0.062, sample_count: 20 },
-    ],
-  },
-  quantile_returns: [
-    { quantile: 1, mean_return: -0.002, observations: 8 },
-    { quantile: 2, mean_return: -0.0005, observations: 8 },
-    { quantile: 3, mean_return: 0.0002, observations: 8 },
-    { quantile: 4, mean_return: 0.0011, observations: 8 },
-    { quantile: 5, mean_return: 0.0024, observations: 8 },
-  ],
-  portfolio: {
-    selection: 'long_only_top_quintile_equal_weight',
-    declared_costs: { fee_bps: 1, slippage_bps: 2 },
-    periods: 2,
-    gross_total_return: 0.013,
-    costed_total_return: 0.011,
-    benchmark_total_return: 0.004,
-    costed_excess_total_return: 0.007,
-    mean_turnover: 0.08,
-    timeline: [
-      { target_ts: '2025-01-02T00:00:00Z', gross_return: 0.006, costed_return: 0.005, benchmark_return: 0.002, excess_return: 0.003, turnover: 0.07, gross_equity: 1.006, costed_equity: 1.005, benchmark_equity: 1.002 },
-      { target_ts: '2025-01-03T00:00:00Z', gross_return: 0.007, costed_return: 0.006, benchmark_return: 0.002, excess_return: 0.004, turnover: 0.09, gross_equity: 1.013, costed_equity: 1.011, benchmark_equity: 1.004 },
-    ],
-  },
-  feature_importance: [
-    { feature: 'KMID', mean_gain: 0.61, mean_split_count: 31 },
-    { feature: 'KLEN', mean_gain: 0.39, mean_split_count: 19 },
-  ],
-  feature_importance_truncated: false,
-  folds: [{
-    fold: 0,
-    fit_count: 1,
-    train_rows: 10_000,
-    validation_rows: 2_000,
-    test_rows: 2_000,
-    best_iteration: 2,
-    model_hash: 'd'.repeat(64),
-    normalization: {
-      method: 'train_only_median_then_zscore',
-      statistics_hash: 'e'.repeat(64),
-      all_missing_train_features: 0,
-    },
-    training_history: {
-      train: { l2: [0.4, 0.3] },
-      valid: { l2: [0.45, 0.34] },
-    },
-    boundaries: {
-      train_start: '2022-01-03T00:00:00Z',
-      train_end: '2023-12-29T00:00:00Z',
-      validation_start: '2024-01-02T00:00:00Z',
-      validation_end: '2024-06-28T00:00:00Z',
-      test_start: '2024-07-01T00:00:00Z',
-      test_end: '2024-12-31T00:00:00Z',
-    },
-  }],
-  timeline_total: 2,
-  timeline_offset: 0,
-  timeline_limit: 500,
-  timeline_has_more: false,
-}
-
-// spec §15 / ADR-0026 (R6g): a run launched under an owner research-gate override permanently
-// carries this marker; the SPA relays it on the run browser, run story, and tear sheet, and the
-// Operations desk lists every active override.
-const RESEARCH_GATE_WATERMARK = 'EXPLORATORY / RESEARCH GATE NOT COMPLETED'
-const WATERMARKED_RUN_ID = 'fade0000000000ab'
-
-const WATERMARKED_RUN_ITEM: components['schemas']['RunListItem'] = {
-  run_id: WATERMARKED_RUN_ID,
-  kind: 'portfolio',
-  command: 'backtest_portfolio',
-  label: 'SPY, TLT',
-  display_name: 'backtest_portfolio D1 — SPY, TLT · run fade0000',
-  market: 'unknown',
-  symbol: null,
-  symbols: ['SPY', 'TLT'],
-  snapshot_id: null,
-  snapshot_hash: null,
-  passed: null,
-  verdict: null,
-  evidence: null,
-  research_gate_watermark: RESEARCH_GATE_WATERMARK,
-  run_context_kind: 'governed_project',
-  run_context_project_id: 'project-overridden',
-  run_context_watermark: RESEARCH_GATE_WATERMARK,
-  rule_test_labels: null,
-  mtime: 1,
-}
-
-const WATERMARKED_RUN_DETAIL: components['schemas']['RunDetail'] = {
-  run_id: WATERMARKED_RUN_ID,
-  kind: 'portfolio',
-  mtime: 1,
-  display_name: 'backtest_portfolio D1 — SPY, TLT · run fade0000',
-  market: 'unknown',
-  manifest: {
-    command: 'backtest_portfolio',
-    symbols: ['SPY', 'TLT'],
-    research_gate: { state: 'overridden', watermark: RESEARCH_GATE_WATERMARK },
-    run_context: {
-      schema_version: 1,
-      kind: 'governed_project',
-      project_id: 'project-overridden',
-      research_gate_state: 'overridden',
-      watermark: 'EXPLORATORY',
-    },
-  },
-  research_gate_watermark: RESEARCH_GATE_WATERMARK,
-  run_context_kind: 'governed_project',
-  run_context_project_id: 'project-overridden',
-  run_context_watermark: RESEARCH_GATE_WATERMARK,
-  rule_test: null,
-  has_equity: false,
-  has_trades: false,
-  has_tearsheet: false,
-  has_forecast: false,
-  has_nulls: false,
-  has_trials: false,
-  has_forecast_paths: false,
-  has_propfirm_paths: false,
-  has_origins: false,
-  has_portfolio_analytics: false,
-}
-
-const CRYPTO_MANIFEST_ID = '6'.repeat(64)
-const CRYPTO_OPTION_MANIFEST_ID = '7'.repeat(64)
-const CRYPTO_QUARANTINED_ID = '8'.repeat(64)
-const CRYPTO_SNAPSHOT_ID = '9'.repeat(64)
-const CRYPTO_ASSET_MASTER_ID = 'd'.repeat(64)
-const CRYPTO_COINGECKO_MANIFEST_ID = 'e'.repeat(64)
-const CRYPTO_COINGECKO_DETAIL_MANIFEST_ID = '4'.repeat(64)
-const CRYPTO_POOL_MANIFEST_ID = 'f'.repeat(64)
-const CRYPTO_SOLANA_POOL_MANIFEST_ID = '0'.repeat(64)
-const CRYPTO_COVERAGE: components['schemas']['CryptoCoverageResponse'] = {
-  verification: 'metadata_only',
-  items: [
-    {
-      manifest_id: CRYPTO_MANIFEST_ID,
-      provider: 'bybit',
-      venue: 'bybit',
-      market_type: 'linear',
-      family: 'funding',
-      instrument: 'BTCUSDT',
-      base_asset: 'BTC',
-      quote_asset: 'USDT',
-      frequency: 'funding_interval',
-      units: 'dimensionless_rate',
-      timestamp_convention: 'provider_event_utc',
-      state: 'qualified',
-      failures: [],
-      warnings: [],
-      observed_start: '2026-06-01T00:00:00Z',
-      observed_end: '2026-08-14T16:00:00Z',
-      row_count: 200,
-      artifact_sha256: 'a'.repeat(64),
-      method_version: 'crypto-quality-v1',
-      fetched_at: '2026-08-15T00:00:00Z',
-    },
-    {
-      manifest_id: CRYPTO_OPTION_MANIFEST_ID,
-      provider: 'bybit',
-      venue: 'bybit',
-      market_type: 'option',
-      family: 'option_quotes',
-      instrument: 'BTC',
-      base_asset: 'BTC',
-      quote_asset: 'USDT',
-      frequency: 'point_in_time_chain',
-      units: 'provider_native',
-      timestamp_convention: 'provider_event_utc',
-      state: 'qualified',
-      failures: [],
-      warnings: [],
-      observed_start: '2026-08-15T00:00:00Z',
-      observed_end: '2026-08-15T00:00:00Z',
-      row_count: 582,
-      artifact_sha256: 'b'.repeat(64),
-      method_version: 'crypto-quality-v1',
-      fetched_at: '2026-08-15T00:00:00Z',
-    },
-    {
-      manifest_id: CRYPTO_QUARANTINED_ID,
-      provider: 'bybit',
-      venue: 'bybit',
-      market_type: 'option',
-      family: 'option_quotes',
-      instrument: 'BTC',
-      base_asset: 'BTC',
-      quote_asset: 'USD',
-      frequency: 'point_in_time_chain',
-      units: 'provider_native',
-      timestamp_convention: 'provider_event_utc',
-      state: 'quarantined',
-      failures: ['quote_identity_mismatch'],
-      warnings: [],
-      observed_start: '2026-08-14T00:00:00Z',
-      observed_end: '2026-08-14T00:00:00Z',
-      row_count: 582,
-      artifact_sha256: 'c'.repeat(64),
-      method_version: 'crypto-quality-v1',
-      fetched_at: null,
-    },
-    {
-      manifest_id: CRYPTO_COINGECKO_DETAIL_MANIFEST_ID,
-      provider: 'coingecko',
-      venue: 'coingecko',
-      market_type: 'reference',
-      family: 'asset_metadata',
-      instrument: 'bitcoin',
-      base_asset: 'BTC',
-      quote_asset: null,
-      frequency: 'point_in_time_detail',
-      units: 'reference_only',
-      timestamp_convention: 'provider_observation_utc',
-      state: 'qualified',
-      failures: [],
-      warnings: [],
-      observed_start: '2026-08-15T00:01:00Z',
-      observed_end: '2026-08-15T00:01:00Z',
-      row_count: 1,
-      artifact_sha256: '4'.repeat(64),
-      method_version: 'crypto-quality-v1',
-      fetched_at: '2026-08-15T00:01:00Z',
-    },
-    {
-      manifest_id: CRYPTO_COINGECKO_MANIFEST_ID,
-      provider: 'coingecko',
-      venue: 'coingecko',
-      market_type: 'reference',
-      family: 'asset_metadata',
-      instrument: 'all',
-      base_asset: null,
-      quote_asset: null,
-      frequency: 'catalog_snapshot',
-      units: 'metadata',
-      timestamp_convention: 'fetch_knowledge_utc',
-      state: 'qualified',
-      failures: [],
-      warnings: [],
-      observed_start: '2026-08-15T00:00:00Z',
-      observed_end: '2026-08-15T00:00:00Z',
-      row_count: 20_000,
-      artifact_sha256: 'd'.repeat(64),
-      method_version: 'crypto-quality-v1',
-      fetched_at: '2026-08-15T00:00:00Z',
-    },
-    {
-      manifest_id: CRYPTO_POOL_MANIFEST_ID,
-      provider: 'geckoterminal',
-      venue: 'geckoterminal',
-      market_type: 'dex',
-      family: 'dex_pools',
-      instrument: 'eth',
-      base_asset: 'ETH',
-      quote_asset: 'USD',
-      frequency: 'catalog_snapshot',
-      units: 'provider_native',
-      timestamp_convention: 'fetch_knowledge_utc',
-      state: 'qualified',
-      failures: [],
-      warnings: [],
-      observed_start: '2026-08-15T00:00:00Z',
-      observed_end: '2026-08-15T00:00:00Z',
-      row_count: 100,
-      artifact_sha256: 'e'.repeat(64),
-      method_version: 'crypto-quality-v1',
-      fetched_at: '2026-08-15T00:00:00Z',
-    },
-    {
-      manifest_id: CRYPTO_SOLANA_POOL_MANIFEST_ID,
-      provider: 'geckoterminal',
-      venue: 'geckoterminal',
-      market_type: 'dex',
-      family: 'dex_pools',
-      instrument: 'solana',
-      base_asset: 'SOL',
-      quote_asset: 'USD',
-      frequency: 'catalog_snapshot',
-      units: 'provider_native',
-      timestamp_convention: 'fetch_knowledge_utc',
-      state: 'qualified',
-      failures: [],
-      warnings: [],
-      observed_start: '2026-08-15T00:00:00Z',
-      observed_end: '2026-08-15T00:00:00Z',
-      row_count: 100,
-      artifact_sha256: 'f'.repeat(64),
-      method_version: 'crypto-quality-v1',
-      fetched_at: '2026-08-15T00:00:00Z',
-    },
-  ],
-  count: 6,
-  canonical_next_action: 'Select qualified families for a snapshot.',
-  automatic_fallback: false,
-  execution_authority: false,
-}
-
 // R6h (spec §15): an `open` research-required gate disables strategy-creation and
 // optimisation affordances on the Develop desk with the reason and a link to the case;
 // grandfathered (`not_required`) projects and non-research contexts stay fully enabled.
@@ -644,12 +313,10 @@ interface MockOptions {
   settings?: Record<string, unknown>
   chartBundle?: unknown
   trades?: unknown[]
-  mlDiagnostics?: boolean
   jobs?: unknown[]
   researchGateOverride?: boolean
   /** Opt-in so the screenshot baselines keep an empty, deterministic Library rail. */
   runs?: unknown[]
-  capturedOwnerAction?: (body: Record<string, unknown>) => void
   /** Extra GET fixtures keyed by pathname, served before the built-in table. */
   extraGet?: Record<string, unknown>
   /** Sees every POST (pathname, body); a non-undefined return is served as the 200 JSON reply. */
@@ -668,87 +335,6 @@ interface MockOptions {
   storageUnmounted?: boolean
 }
 
-const FIGURE_ITEM = {
-  figure_id: 'equity_curve',
-  section: 'performance',
-  title: 'Equity curve',
-  summary: 'Equity over the backtest period.',
-  available: true,
-  unavailable_reason: null,
-  panel_count: 1,
-} satisfies components['schemas']['FigureCatalogueItem']
-
-const FIGURE_META = {
-  figure_id: 'equity_curve',
-  title: 'Equity curve',
-  subtitle: 'SPY · ts_momentum',
-  question: 'Did the equity grow, and how smoothly?',
-  plain_language_answer: 'Equity rose steadily.',
-  uncertainty: 'One path; no confidence band.',
-  caveat: 'In-sample only.',
-  caption: 'Equity curve of the run.',
-  alt_text: 'Line chart of equity rising from 100,000 to 112,000.',
-  x_label: 'Date',
-  panels: [{ panel_id: 'equity', y_label: 'Equity', y_unit: 'USD', legend: ['equity'], note: null }],
-  source_artifacts: ['equity_curve.parquet'],
-  truncation_note: null,
-  format: 'svg',
-  width_in: 11,
-  height_in: 5,
-  renderer_version: 1,
-  cache_key: 'figkey',
-  etag: 'etag-1',
-  image_url: '/api/runs/run-1/figures/equity_curve/image?fmt=svg&variant=plain&key=figkey',
-  variant: 'plain',
-  explanation: [
-    'The horizontal axis is the date.',
-    'The line is equity after costs.',
-    'Look at how deep the dips go.',
-    'The chart cannot tell you what comes next.',
-  ],
-} satisfies components['schemas']['FigureMetadata']
-
-const FIGURE_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="440" height="200" viewBox="0 0 440 200">'
-  + '<rect width="440" height="200" fill="#ffffff"/><polyline points="10,180 200,120 430,20" fill="none" stroke="#316ac5" stroke-width="3"/></svg>'
-
-const LIBRARY_RUN = {
-  run_id: 'abcdef0123456789',
-  kind: 'runs',
-  command: 'backtest run',
-  display_name: 'ma_crossover D1 — SPY · 2020-01-01 → 2020-12-31 · run abcdef01',
-  market: 'unknown',
-  label: 'SPY · ts_momentum',
-  symbol: 'SPY',
-  strategy: 'ts_momentum',
-  mtime: 1_700_000_000,
-  passed: null,
-  verdict: null,
-  evidence: null,
-}
-
-export const HEAVY_LIBRARY_RUN: components['schemas']['RunListItem'] = {
-  run_id: HEAVY_RUN_ID,
-  kind: 'runs',
-  command: 'backtest_run',
-  label: 'AAPL · causal trace fixture',
-  display_name: 'ma_crossover D1 — AAPL · causal-fixture · run ' + HEAVY_RUN_ID.slice(0, 8),
-  market: 'unknown',
-  symbol: 'AAPL',
-  symbols: null,
-  snapshot_id: 'causal-fixture',
-  snapshot_hash: 'f'.repeat(64),
-  passed: null,
-  verdict: null,
-  evidence: null,
-  research_gate_watermark: null,
-  run_context_kind: 'standalone_sandbox',
-  run_context_project_id: null,
-  run_context_watermark: 'STANDALONE_UNQUALIFIED',
-  rule_test_labels: null,
-  mtime: 1_700_000_100,
-}
-
 export async function openHeavyPrice(page: Page): Promise<void> {
   await openTask(page, 'Results', 'Run library')
   await backtestLeaf(page, 'causal-fixture').click()
@@ -763,25 +349,6 @@ function responseFor(route: Route, options: MockOptions): unknown {
   if (options.capturedPost && route.request().method() === 'POST') {
     const served = options.capturedPost(url.pathname, (route.request().postDataJSON() ?? {}) as Record<string, unknown>)
     if (served !== undefined) return served
-  }
-  if (url.pathname === '/api/owner-auth/actions/challenge') {
-    options.capturedOwnerAction?.(route.request().postDataJSON() as Record<string, unknown>)
-    return {
-      challenge_id: '00000000-0000-4000-8000-000000000001',
-      expires_at: '2026-08-13T02:01:00Z',
-      confirmation_token: 'a'.repeat(64),
-      binding: route.request().postDataJSON(),
-      public_key: {
-        challenge: 'AQID',
-        rpId: 'localhost',
-        timeout: 60_000,
-        allowCredentials: [],
-        userVerification: 'required',
-      },
-    }
-  }
-  if (url.pathname === '/api/owner-auth/actions/perform') {
-    return { authorization: { receipt_id: 'receipt-1' }, result: { status: 'recorded' } }
   }
   if (url.pathname === '/api/crypto-data/catalog') {
     return {
@@ -1021,15 +588,6 @@ function responseFor(route: Route, options: MockOptions): unknown {
       },
       next_action: 'Select this dataset for a frozen snapshot.',
     } satisfies components['schemas']['CryptoQualityResponse']
-  }
-  if (options.mlDiagnostics && url.pathname === '/api/ml/experiments') {
-    return { items: [ML_EXPERIMENT], limit: 50, offset: 0, has_more: false }
-  }
-  if (
-    options.mlDiagnostics &&
-    url.pathname === `/api/ml/exchanges/${ML_EXCHANGE_ID}/tear-sheet`
-  ) {
-    return ML_DIAGNOSTIC_TEARSHEET
   }
   if (/^\/api\/runs\/[a-f0-9]{16}\/equity$/.test(url.pathname)) return { ts: [], equity: [], drawdown: [] }
   if (/^\/api\/runs\/[a-f0-9]{16}\/series$/.test(url.pathname)) {

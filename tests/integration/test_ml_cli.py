@@ -294,3 +294,10 @@ def test_rank_ensemble_replay_publishes_diagnostics_and_cost_sensitivity(
     assert sensitivity.get_column("total_return").is_finite().all()
     returns = sensitivity.get_column("total_return").to_list()
     assert returns == sorted(returns, reverse=True)
+
+
+def test_ml_help_lists_every_command() -> None:
+    result = CliRunner().invoke(app, ["ml", "--help"])
+    assert result.exit_code == 0, result.output
+    for command in ("import", "replay", "compare", "train", "evaluate", "prepare-replay"):
+        assert command in result.output

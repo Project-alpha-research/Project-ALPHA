@@ -210,10 +210,10 @@ class ProposalHistory:
 
         context.update(fields)
         if self.component == "experiment" and os.environ.get("ALPHA_FACTOR_DISCUSS") == "1":
-            discussion = importlib.import_module(
-                f"{__package__}.discussion" if __package__ else "discussion"
+            prompts = importlib.import_module(
+                f"{__package__}.discussion_prompts" if __package__ else "discussion_prompts"
             )
-            context["hypothesis_and_feedback"] += discussion.run_choices(
+            context["hypothesis_and_feedback"] += prompts.run_choices(
                 Path(os.environ["ALPHA_FACTOR_RUN_DIR"])
             )
         if self.receipt is not None:
@@ -286,6 +286,7 @@ def judge_sha256() -> str:
         "alpha_factor_judge.py",
         "alpha_factor_hypothesis.py",
         "discussion.py",
+        "discussion_prompts.py",
         "alpha_factor_data.py",
         "factor_loop_entry.py",
         "idea_families.py",

@@ -67,7 +67,7 @@ isolated workers keep their own suites. Tests must never read the guarded
 - What runs where:
   - `gate.py check --all`: `-m "not platform and not network and not slow_oracle"`.
   - `gate.py check`: `-m "not network and not slow_oracle"` over the `gate_select.py` selection.
-  - CI on main after each merge (`gate.py component backend-tests --shard I/6`, six shards of whole files;
+  - CI in the merge queue (`gate.py component backend-tests --shard I/6`, six shards of whole files;
     each stops after ten failures). A pull request runs the `gate.py check --tests-only` selection instead (the `quick` job):
     `pytest -q -n auto --dist worksteal -m "not network and not slow_oracle" --cov`. Changed lines of
     product source must be 85% covered (`[tool.diff_cover]`); the global figure is reported, not gated.
@@ -80,11 +80,11 @@ isolated workers keep their own suites. Tests must never read the guarded
   defines it: a renamed parametrised case makes pytest refuse the run). A changed script or test
   helper, or any change when grimp fails (with a note), maps by a text search of test imports.
   Importers join nearest first while their seconds in `scripts/gate_test_durations.json` (unmeasured:
-  the median) fit `SELECTION_BUDGET_SECONDS` (2400); a note counts files left to the run on main. A changed
-  `conftest.py` is left to the run on main. It also always runs fast whole-repository rules (for example
+  the median) fit `SELECTION_BUDGET_SECONDS` (2400); a note counts files left to the full run. A changed
+  `conftest.py` is left to the full run. It also always runs fast whole-repository rules (for example
   `tests/unit/test_context_names_exist.py`: context pages name only what exists), and the guard, golden and drift
   tests that read files they do not import (the list is `ALWAYS` in `gate_select.py`).
-  Every test runs on main after the merge; a failure there is fixed or reverted at once.
+  Every test runs in the merge queue and nightly on main.
 - Keep fixes in the test file for the behaviour they cover. New test filenames must avoid `fixups` and numbered suffixes.
 - A new file's name decides its tier: `tests/_tiers.py` moves files with listed prefixes out of
   the fast local tier. Never add the `platform` marker by hand.

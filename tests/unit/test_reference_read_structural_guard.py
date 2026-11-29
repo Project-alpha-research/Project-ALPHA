@@ -11,6 +11,7 @@ from alpha_cli.toolbox import runner
 from alpha_cli.toolbox.contract import REFERENCE_LABEL, Result, ToolSpec
 from alpha_cli.toolbox.families.context import PUBLISHED_FACTORS
 from alpha_cli.toolbox.families.market import ATTRIBUTION
+from tests.unit._product_sources import product_python_files
 from tests.unit.published_factors_support import planted_home
 from tests.unit.test_spine_tools import RUN
 
@@ -26,8 +27,7 @@ HOME = "apps/alpha-cli/src/alpha_cli/toolbox/reference.py"
 
 
 def _sources() -> list[Path]:
-    roots = [*ROOT.glob("packages/*/src"), *ROOT.glob("apps/*/src"), ROOT / "workers"]
-    return [p for root in roots for p in root.rglob("*.py") if ".venv" not in p.parts]
+    return product_python_files(ROOT)
 
 
 def _imported(tree: ast.AST) -> list[tuple[str, str]]:

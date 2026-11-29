@@ -172,7 +172,7 @@ def test_missing_provider_configuration_refuses(missing: str) -> None:
 def test_memory_reembeds_models_and_skips_failures(tmp_path: Path) -> None:
     from types import SimpleNamespace
 
-    from workers.rdagent.research_memory import EmbeddingMemory
+    from workers.rdagent.embedding_memory import EmbeddingMemory
 
     sidecar = tmp_path / "embeddings.json"
     events = tmp_path / "reembedded.jsonl"
@@ -219,7 +219,7 @@ def test_memory_budget_failure_stops_without_skip(tmp_path: Path) -> None:
     from types import SimpleNamespace
 
     from tests.unit._rdagent_support import coder_parts
-    from workers.rdagent.research_memory import EmbeddingMemory
+    from workers.rdagent.embedding_memory import EmbeddingMemory
 
     ns = coder_parts()
 
@@ -422,7 +422,7 @@ def test_coder_uses_current_vectors_for_queries_and_new_nodes(
     from types import ModuleType, SimpleNamespace
 
     from tests.unit._rdagent_support import coder_parts
-    from workers.rdagent.research_memory import EmbeddingMemory
+    from workers.rdagent.embedding_memory import EmbeddingMemory
 
     class Backend:
         def _create_embedding_with_cache(self, input_content_list: list[str]) -> list[list[float]]:

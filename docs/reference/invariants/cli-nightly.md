@@ -44,7 +44,7 @@ sources:
 - `nightly_status.readiness` decides. Two latest non-partial runs, on two UTC dates, each with no blocking defect, with all
   three paths run (`full`), a `computed` rule-test step and a `computed` setup step.
   A computed rule test is a matched recheck, or a first normal run with `executed: true`.
-- N4 (follow update) counts only if a follow exists; N0 is an opt-in refresh: [cli-follow.md](cli-follow.md#nightly-n4-n0).
+- N4 (follow update) counts only if a follow exists; N0 is an opt-in refresh: [cli-follow-checks.md](cli-follow-checks.md#nightly-n4-n0).
 - Partial `--only` runs are ignored. Old records read `unknown` and never qualify.
 
 ## Failure marker and notice

@@ -19,7 +19,9 @@ from typing import Annotated, Final, Literal, TypedDict, cast
 import polars as pl
 import typer
 
-from alpha_cli._crypto_acquisition import AcquisitionPlan as _AcquisitionPlan
+from alpha_cli._crypto_acquisition import (
+    AcquisitionPlan as _AcquisitionPlan,
+)
 from alpha_cli._crypto_acquisition import bybit_plan, option_quote_frame
 from alpha_cli._crypto_acquisition_errors import FixtureAccountingBlocked, plain_error
 from alpha_cli._crypto_analysis import (

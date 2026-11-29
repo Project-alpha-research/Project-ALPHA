@@ -1,9 +1,7 @@
 ---
 owner: command line runs and validation
 sources:
-  - apps/alpha-cli/src/alpha_cli/_artifacts.py
-  - apps/alpha-cli/src/alpha_cli/_analytics_artifacts.py
-  - apps/alpha-cli/src/alpha_cli/_execution_trace_schemas.py
+  - apps/alpha-cli/src/alpha_cli/_*artifacts.py
   - apps/alpha-cli/src/alpha_cli/artifact_contract.py
   - apps/alpha-cli/src/alpha_cli/_identity.py
   - apps/alpha-cli/src/alpha_cli/_seeds.py

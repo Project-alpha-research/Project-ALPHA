@@ -60,6 +60,7 @@ request only when its paths (or the workflow and gate files) change, and always 
 | `afml-worker` job | AFML worker lint, types, parity, look-ahead; root checks over it (`AFML_ROOT_TESTS`) | PR (paths) | ~3 min |
 | `ci-ok` job | any job failing or cancelled; a skip counts only when `changes` said so | PR | 4 s |
 | `harness-nightly` job: semgrep, determinism double-run, raise-site coverage | results that change with hash seed or time zone | Nightly | 13.4 min |
+| `backend-tests-full` job: all root tests but `network`, `slow_oracle`, unsharded | any test a merge broke (main's full check) | Nightly | ~70 min |
 | `slow-oracles` job: every `slow_oracle` test | the same as the `quant` job, for statistics not touched by a pull request | Nightly | 1.1 min |
 | `frontend-full` job: browser journeys at all four viewports | layout breaking at the minimum or wide viewports | Nightly | 23.3 min |
 | `mutation-sweep` job: dispatches the weekly sweep on demand | (see the weekly rows) | Nightly (manual) | — |

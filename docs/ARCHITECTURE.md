@@ -150,9 +150,6 @@ another package is named.
 | `crypto/` | `crypto_data_cmds`, `_crypto_panel` | Crypto manifests, asset masters, coverage profiles/batches, backfill ledgers and `storage-config.json`. |
 | `quantpad/` | none (code removed 2026-11-14) | Old QuantPad archive manifests; nothing reads or writes them any more. |
 
-Native fixture/rule jobs also use per-job `payload-<job_id>` directories directly under the
-control-store data root (`native_supervisor`, `_native_fixture_store`).
-
 Nothing a test or a case produces is committed to git. Everything is under the data directory
 (`ALPHA_DATA_DIR`, default `data/`, git-ignored; [layout](ARCHITECTURE.md#runtime-data-directory-layout)):
 `runs/<run_id>/` (immutable runs; a rule test adds `diagnostics.json`), `ledger/trials.jsonl` (every rule trial,

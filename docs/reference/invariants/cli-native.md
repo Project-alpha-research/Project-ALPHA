@@ -2,7 +2,6 @@
 owner: command line native upstream loops
 sources:
   - apps/alpha-cli/src/alpha_cli/_native_*.py
-  - apps/alpha-cli/src/alpha_cli/native_*.py
   - apps/alpha-cli/src/alpha_cli/rdagent_cmds.py
   - apps/alpha-cli/src/alpha_cli/rdagent_run_*.py
   - tests/unit/test_rdagent_run_command.py
@@ -49,19 +48,11 @@ project-wide rule is [research integrity § Models and isolated workers](researc
 
 ## Synthetic only
 
-- Native fixture jobs run only in a disposable workspace that carries the `synthetic-only` marker, with a canonical
-  UUID job id (`native_supervisor.py`). The one exception is a daily workspace, which needs the exact approved daily
-  authority and a canonical persistent store.
-- There is no production activation and no caller-supplied command: fixtures are the closed set `success`, `failure`,
-  `wait`, `descendant`, `escape`, `native_loop`.
 - Engineering approval of a synthetic rule never establishes market evidence (`_native_rule_protocol.py`). Real
   discovery through this lane is blocked before any data is read.
 - Synthetic position artifacts (`_native_rule_artifacts.py`) are distinct from statistical research evidence.
 - `ml_native_plan.py` and `ml_refit.py` produce inert diagnostics or metadata with no
   admission, registration or fit authority.
-- A stock RDLoop invocation is consumed once, atomically, in the control store before spawn
-  (`_native_stock_launch.consume_before_spawn`); there is no refund or usage ledger, and a stopped, cancelled or
-  re-measured owner cannot consume.
 
 ## Launch identity
 
@@ -82,12 +73,12 @@ project-wide rule is [research integrity § Models and isolated workers](researc
   `evaluator` hashes bind code structure, not bytes ([ADR-0045](../../adr/0045-approvals-bind-code-structure.md),
   `_structural_digest.py`); locks, the measured runtime and non-Python files stay bound by bytes.
 - For daily studies the `code` hash also covers `DAILY_GUARD_FILES`: every `_native_daily_rule_*` guard,
-  `_native_loop_admission.py`, `_native_rule_*` modules, `_native_fixture_store.py`, `native_supervisor.py`,
+  `_native_loop_admission.py`, `_native_rule_*` modules,
   `control_store.py`, `_control_json.py`, `owner_auth.py`, `_artifacts.py`, `artifact_contract.py`, `durable_lease.py`,
   `research_analysis_plan.py`, `crypto_price_snapshot_query.py`, `crypto_bulk_store.py`,
   `_control_schema.py`, `_native_daily_rule_history.py`, `_ml_observation_store.py`, `job_capacity.py`,
   `job_rows.py`, `job_store.py`, `home_db.py`, `paper_resources.py`, `run_store.py`, `run_context.py`, `_native_tearsheet.py`, `research_readiness.py`,
-  `research_runtime.py`, `_native_stock_launch.py`, `native_stock_fixture.py`, the package `__init__.py`, and the
+  `research_runtime.py`, the package `__init__.py`, and the
   worker `daily_container_entry.py` ([ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)).
 - Every `alpha_cli` import in a bound file, at module level or inside a function, must reach a bound file or a reviewed
   exemption whose import never executes on a daily path (`tests/unit/test_daily_guard_boundary.py::REVIEWED_OUTSIDE`);
@@ -107,24 +98,14 @@ project-wide rule is [research integrity § Models and isolated workers](researc
 
 ## Process ownership
 
-- The supervisor supports only the `linux-posix-v1` profile, requires the default SIGCHLD disposition and records the
-  host boot and PID namespace identity.
-- The child never receives the control-store path or the owner lock descriptor. Process-group cleanup is not a sandbox
-  against hostile same-user Python.
-- Only the live issuing process with the retained owner lock may act as owner; a different process fails.
 - Stale-heartbeat reconciliation skips jobs with a native claim: lease age proves no process ended, so capacity and the
   reservation stay held until the owner records cleanup.
 - The daily rule container (`_native_daily_rule_container.py`) gets no Docker socket, credentials, shell, checkout parent
   or mutable package path, and needs supported Linux resource enforcement.
-- Per-job `payload-<job_id>` directories sit directly under the control-store data root.
 
 ## Results and inspection
 
 - Results are validated from the same bounded receipt bytes observed after child cleanup (`NativeLaunch.verify_result`),
   capped at `MAX_NATIVE_RECEIPT_BYTES`.
-- `_native_daily_rule_restore.py` restores only missing immutable daily evidence and keeps current authority and
-  reservations.
 - Never start a replacement job, borrow a reservation or reset counters from inspection output; reconcile through the
   original owner process. Cross-owner restart continuation does not exist.
-- Keep `native_supervisor` start-up free of the native-loop admission stack, `alpha_research` and scipy. Enforced by
-  `tests/unit/test_native_supervisor_import_boundary.py`.

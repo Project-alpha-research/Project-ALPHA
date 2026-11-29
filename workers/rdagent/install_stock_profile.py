@@ -4,7 +4,7 @@
 profile remains the default with its original bytes and identity schema.
 ``--profile ui`` selects ui-requirements.lock and ui-profile.json for the log viewer.
 
-The bundle is the layout ``StockFixtureLaunch`` measures: ``<bundle>/venv/bin/python``,
+The bundle layout is ``<bundle>/venv/bin/python``,
 ``<bundle>/venv/pyvenv.cfg`` and ``<bundle>/dependencies.lock.txt``. This helper never installs or
 downloads anything; ``scripts/setup_rdagent.sh --with-stock-runtime`` installs the lock with
 ``uv pip install --require-hashes --no-deps`` first. It then proves the installed distributions

@@ -55,8 +55,8 @@ Being uninstalled somewhere, or having skipped tests, means work is left, not th
 - **Workspaces:** `workers/rdagent`
 - **Capabilities:** `ai-stock-research`, `ai-research-team`, `rdagent-run-viewer`,
   `rdagent-workstation-panel`, `rdagent-idea-journey`
-- Code: [worker](../../../../workers/rdagent/README.md); `apps/alpha-cli/src/alpha_cli/native_supervisor.py`; `scripts/setup_rdagent.sh`.
-- Tests: `tests/smoke/test_rdagent_smoke.py`, `tests/unit/test_native_loop_conformance.py`, `tests/unit/test_rdagent_*.py`.
+- Code: [worker](../../../../workers/rdagent/README.md); `scripts/setup_rdagent.sh`.
+- Tests: `tests/unit/test_native_loop_conformance.py`, `tests/unit/test_rdagent_*.py`.
 - How to change it: [workers/rdagent/CONTEXT.md](../../../../workers/rdagent/CONTEXT.md).
 - **Plan:** [stage 9](../../../roadmap/production-scope-2.md#9-rd-agent-and-qlib-engines).
 

@@ -30,6 +30,9 @@ start supported actions. It never does the work itself: each action is a call to
 
 See the capabilities below on `uv run python scripts/status.py`. Start it with `uv run alpha-web`.
 It serves on `http://127.0.0.1:8801`; `ALPHA_WEB_PORT` sets the port and `ALPHA_DATA_DIR` sets the data folder. `alpha-web --help` prints this and exits.
+Light is the default; the Light, Dim and Dark switch is in `apps/alpha-web/frontend/src/theme/`.
+Screens that exist for the new golden paths: [Setup Lab](setup-lab.md) (stored results only) and
+Kronos Studio ([forecasting](forecasting.md)).
 
 A run made by `alpha test` (a rule test) opens with its own first section, above the summary:
 
@@ -58,23 +61,14 @@ The rule-test capability itself belongs to the [command line](command-line.md); 
 
 ## Decisions and open questions
 
-- Decided 2026-11-14 ([decisions log](../owner-decisions.md), later volumes): keep the user interface; it is how the owner understands the project, and every
-  kept capability should be visible there in plain English
-  ([log](../owner-decisions-2.md#2026-11-14-keep-the-user-interface)). Charts come with text, in a quant
-  style ([log](../owner-decisions-2.md#2026-11-14-the-interface-shows-charts-with-text-in-a-quant-style-and-is-finished-later)).
-- Decided 2026-11-18: the screen chrome must not be all black. Light is the default (a Light, Dim or Dark
-  switch exists in `apps/alpha-web/frontend/src/theme/`); single charts may be dark. UI design is then
-  deferred again, "get the project working first"; only the RD-Agent view is reshaped
-  ([log](../owner-decisions-5.md#2026-11-18-the-workstation-must-not-be-all-black-ui-design-waits)).
-- Decided 2026-11-18: the idea-journey layout is approved and is the style to reuse for other result views
-  ([log](../owner-decisions-5.md#2026-11-18-the-idea-journey-layout-is-approved)).
-- Open: when to resume Workstation design, and what design the owner wants; ask for reference screenshots.
-- Screens that exist for the new golden paths: [Setup Lab](setup-lab.md) (stored results only) and
-  Kronos Studio ([forecasting](forecasting.md)). Neither may be removed when slimming.
+- Decisions: [by topic](../decisions-by-topic.md#the-screen), from the [owner decisions log](../owner-decisions.md).
+- Open: when to resume Workstation design ("get the project working first" until then), and what design the
+  owner wants; ask for reference screenshots.
 
 ## Never
 
 - Never run the engine, read the database directly, or grant authority from the browser.
 - Never hand-edit the generated browser bundle.
+- Never remove the Setup Lab or Kronos Studio screens when slimming.
 - The rules: [web API invariants](../../invariants/web-api.md) and
   [web frontend invariants](../../invariants/web-frontend.md).

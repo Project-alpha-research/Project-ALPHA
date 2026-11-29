@@ -1,3 +1,4 @@
+// The crypto data screen: download, coverage, quality, derived features, asset lists, snapshots and storage.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { api } from '../api/client'

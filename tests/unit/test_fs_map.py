@@ -53,7 +53,22 @@ def test_unknown_workspace_is_an_error(tmp_path: Path) -> None:
     assert fs.main(["--root", str(tmp_path), "map", "apps/none"]) == 2
 
 
-def test_every_alpha_cli_module_has_a_description() -> None:
-    lines = fs_map.code_map(ROOT, "apps/alpha-cli").splitlines()
-    missing = [ln for ln in lines if fs_map.NO_TEXT in ln and "__init__.py" not in ln]
-    assert missing == []
+def test_every_workspace_module_has_a_description() -> None:
+    workspaces = [
+        f"{top}/{path.name}"
+        for top in ("packages", "apps", "workers")
+        for path in sorted((ROOT / top).iterdir())
+        if path.is_dir()
+    ]
+    assert "apps/alpha-cli" in workspaces
+    missing: list[str] = []
+    for workspace in workspaces:
+        folder = ""
+        for line in fs_map.code_map(ROOT, workspace).splitlines():
+            if not line.startswith("  "):
+                folder = line.rsplit(" (", 1)[0]
+                continue
+            name = line.split()[0]
+            if fs_map.NO_TEXT in line and name != "__init__.py" and "/_vendor/" not in folder:
+                missing.append(folder + name)
+    assert missing == [], f"{len(missing)} files have no description:\n" + "\n".join(missing)

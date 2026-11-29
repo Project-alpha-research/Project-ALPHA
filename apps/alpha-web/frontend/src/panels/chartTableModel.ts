@@ -1,3 +1,4 @@
+// Splits chart bars and trace events into pages, and writes the bars as a CSV file.
 import type { Candle, ChartTraceEvent } from '../api/types'
 
 export const CHART_TABLE_PAGE_SIZE = 100

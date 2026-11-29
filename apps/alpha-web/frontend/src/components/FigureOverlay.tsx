@@ -1,3 +1,4 @@
+// Full-screen view of one figure with zoom, save as PNG or SVG, and copy to the clipboard.
 /**
  * A figure maximised (artboard 3-Chart-maximised): a header line `<figure> — <run> (maximised)`,
  * a toolbar with Save PNG, Save SVG, Copy, Close and zoom, and `Esc restores · run … · UTC` on

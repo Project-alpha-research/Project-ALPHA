@@ -1,3 +1,4 @@
+// Setup Lab screen: a stored setup run's matches, average path after a match, and trades after costs.
 import { useEffect, useState } from 'react'
 import { getJSON } from '../api/client'
 import { SetupReadingBlock } from '../components/ReadingBlock'

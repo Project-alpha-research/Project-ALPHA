@@ -1,3 +1,4 @@
+// Drop-down that switches the Workstation between the light, dim and dark themes.
 import { useTheme } from './themeState'
 import { chooseTheme, themeNames } from './themes'
 

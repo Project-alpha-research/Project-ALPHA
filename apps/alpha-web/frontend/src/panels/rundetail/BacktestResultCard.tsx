@@ -1,3 +1,4 @@
+// Card with a backtest run's headline result, read from its recorded equity series.
 import { Timestamp } from '../../util/formatTime'
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'

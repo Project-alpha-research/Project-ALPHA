@@ -1,3 +1,4 @@
+// Checklist showing which conditions of the selected rule set hold for the chosen symbol and date.
 import { Timestamp } from '../util/formatTime'
 import { useEffect, useState } from 'react'
 import { api, type ArchiveChartDataset } from '../api/client'

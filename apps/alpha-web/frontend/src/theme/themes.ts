@@ -1,3 +1,4 @@
+// The theme names, how the chosen theme is saved and applied, and the light and dark chart palettes.
 export const themeNames = ['light', 'dim', 'dark'] as const
 type Theme = typeof themeNames[number]
 const key = 'alpha.theme.v1'

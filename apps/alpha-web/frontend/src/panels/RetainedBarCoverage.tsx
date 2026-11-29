@@ -1,3 +1,4 @@
+// Form that checks which daily bars a stored crypto dataset holds over a date range, and lists gaps.
 import { Timestamp } from '../util/formatTime'
 import { useEffect, useRef, useState } from 'react'
 import { inspectRetainedCoverage, type RetainedCoverageResponse } from '../api/retainedCoverage'

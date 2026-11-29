@@ -1,3 +1,4 @@
+// Dialog that pins one chart panel to a chosen market, archive or recorded run.
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { RunListItem } from '../api/types'

@@ -1,3 +1,4 @@
+// View of the crypto asset master lists, with buttons to freeze and verify a version.
 import type {
   CryptoAssetMaster,
   CryptoAssetMasters,

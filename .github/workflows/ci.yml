@@ -62,10 +62,11 @@ jobs:
         run: uv run --no-project --python 3.12 python scripts/gate.py component backend-static
 
   quick:
-    # The pull-request check (owner decision 2026-11-22): lint, types, import rules and the tests
-    # mapped from the changed files, which always include the bias guards, the quick oracles and
-    # the acceptance tests. The full suite below runs on main after the merge. A pull request used
-    # to start nine jobs; about ten open at once filled the 20-job limit and each waited an hour.
+    # The pull-request check (owner decision 2026-11-22): the tests mapped from the changed files,
+    # which always include the bias guards, the quick oracles and the acceptance tests. Lint, types
+    # and import rules run once, in the static job (owner decision 2026-11-28). The full suite
+    # below runs on main after the merge. A pull request used to start nine jobs; about ten open
+    # at once filled the 20-job limit and each waited an hour.
     if: github.event_name == 'pull_request' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -77,7 +78,7 @@ jobs:
         with:
           bundle: "true"
       - name: Fast check on the changed files
-        run: uv run python scripts/gate.py check
+        run: uv run python scripts/gate.py check --tests-only
 
   tests:
     name: tests (${{ matrix.shard }}/6)

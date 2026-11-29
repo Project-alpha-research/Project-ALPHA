@@ -298,8 +298,13 @@ CHECK_PYTEST_MARKERS = "not network and not slow_oracle"
 FAST_TIER_MARKERS = "not platform and not network and not slow_oracle"
 
 
-def check_steps(root: Path, test_paths: list[str] | None) -> list[tuple[str, list[str]]]:
-    """The fast local check; ``test_paths`` None runs the whole fast tier instead of a selection."""
+def check_steps(
+    root: Path, test_paths: list[str] | None, *, tests_only: bool = False
+) -> list[tuple[str, list[str]]]:
+    """The fast local check; ``test_paths`` None runs the whole fast tier instead of a selection.
+
+    ``tests_only`` keeps only the pytest step: the CI ``static`` job already runs the others.
+    """
     harness_files = [rel for rel in HARNESS_SCRIPTS if (root / rel).is_file()]
     workers = str(max(1, min(3, (os.cpu_count() or 2) // 2)))
     pytest = ["uv", "run", "pytest", "-q", "-n", workers]
@@ -307,6 +312,8 @@ def check_steps(root: Path, test_paths: list[str] | None) -> list[tuple[str, lis
         pytest += ["-m", FAST_TIER_MARKERS]
     else:
         pytest += ["-m", CHECK_PYTEST_MARKERS, *test_paths]
+    if tests_only:
+        return [("pytest", pytest)]
     return [
         ("ruff check", ["uv", "run", "ruff", "check", "."]),
         ("ruff format", ["uv", "run", "ruff", "format", "--check", "."]),
@@ -318,7 +325,12 @@ def check_steps(root: Path, test_paths: list[str] | None) -> list[tuple[str, lis
 
 
 def run_check(
-    root: Path, *, run_all: bool = False, base: str | None = None, runner: EnvRunner | None = None
+    root: Path,
+    *,
+    run_all: bool = False,
+    base: str | None = None,
+    tests_only: bool = False,
+    runner: EnvRunner | None = None,
 ) -> int:
     """Run every check step, print one line each, then a plain-English summary. Writes nothing."""
     import gate_components  # deferred: gate_components imports gate
@@ -331,7 +343,8 @@ def run_check(
         selection = gate_select.select(root, changed)
     failed: list[str] = []
     started = time.monotonic()
-    for name, command in check_steps(root, None if selection is None else selection.pytest_paths()):
+    test_paths = None if selection is None else selection.pytest_paths()
+    for name, command in check_steps(root, test_paths, tests_only=tests_only):
         ok, seconds, output = run(command, cwd=root)
         print(f"[check] {name}: {'PASS' if ok else 'FAIL'} ({seconds:.1f}s)", flush=True)
         if not ok:
@@ -346,6 +359,8 @@ def run_check(
             f"the research guards plus {len(selection.mapped)} test file(s) mapped from "
             f"{changed_count} changed path(s) and {len(selection.last_failed)} last failure(s)"
         )
+    if tests_only:
+        scope += ". Lint and types were left to the static job"
     for note in () if selection is None else selection.notes:
         print(f"[check] note: {note}")
     if failed:
@@ -961,6 +976,9 @@ def build_parser() -> argparse.ArgumentParser:
     check_p = sub.add_parser("check", help="fast local check: lint, types, mapped tests")
     check_p.add_argument("--all", action="store_true", help="run the whole fast test tier")
     check_p.add_argument("--base", default=None, help="comparison base (default origin/main)")
+    check_p.add_argument(
+        "--tests-only", action="store_true", help="run only the tests (CI static runs the rest)"
+    )
     preflight_p = sub.add_parser("preflight", help="read-only environment readiness report")
     preflight_p.add_argument("--json", action="store_true")
     component_p = sub.add_parser("component", help="one CI job's steps, as CI runs them")
@@ -1035,7 +1053,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "baseline":
         _reexec_with_pydantic(root)
     if args.command == "check":
-        return run_check(root, run_all=args.all, base=args.base)
+        return run_check(root, run_all=args.all, base=args.base, tests_only=args.tests_only)
     if args.command == "component":
         from gate_components import run_component
 

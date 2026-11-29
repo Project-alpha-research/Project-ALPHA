@@ -51,20 +51,22 @@ describe('workstation desks stylesheet split', () => {
     }
   })
 
-  it('main.tsx loads workstationDesks.css directly after index.css and runDetailTabs.css', () => {
+  it('main.tsx loads workstationDesks.css directly after index.css, runDetail.css and runDetailTabs.css', () => {
     const lines = read(mainPath).split('\n').map((line) => line.trim())
     const at = lines.findIndex((line) => /^import ['"]\.\/index\.css['"];?$/.test(line))
     expect(at).toBeGreaterThanOrEqual(0)
-    expect(lines[at + 1]).toMatch(/^import ['"]\.\/runDetailTabs\.css['"];?$/)
-    expect(lines[at + 2]).toMatch(/^import ['"]\.\/workstationDesks\.css['"];?$/)
+    expect(lines[at + 1]).toMatch(/^import ['"]\.\/runDetail\.css['"];?$/)
+    expect(lines[at + 2]).toMatch(/^import ['"]\.\/runDetailTabs\.css['"];?$/)
+    expect(lines[at + 3]).toMatch(/^import ['"]\.\/workstationDesks\.css['"];?$/)
   })
 
-  it('the e2e harness page loads workstationDesks.css directly after index.css and runDetailTabs.css', () => {
+  it('the e2e harness page loads workstationDesks.css directly after index.css, runDetail.css and runDetailTabs.css', () => {
     const lines = read(harnessPath).split('\n').map((line) => line.trim())
     const at = lines.findIndex((line) => /^import ['"]\.\.\/src\/index\.css['"];?$/.test(line))
     expect(at).toBeGreaterThanOrEqual(0)
-    expect(lines[at + 1]).toMatch(/^import ['"]\.\.\/src\/runDetailTabs\.css['"];?$/)
-    expect(lines[at + 2]).toMatch(/^import ['"]\.\.\/src\/workstationDesks\.css['"];?$/)
+    expect(lines[at + 1]).toMatch(/^import ['"]\.\.\/src\/runDetail\.css['"];?$/)
+    expect(lines[at + 2]).toMatch(/^import ['"]\.\.\/src\/runDetailTabs\.css['"];?$/)
+    expect(lines[at + 3]).toMatch(/^import ['"]\.\.\/src\/workstationDesks\.css['"];?$/)
   })
 
   it('index.css keeps the three palette blocks', () => {

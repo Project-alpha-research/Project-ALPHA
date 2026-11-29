@@ -46,14 +46,15 @@ describe('figure report stylesheet split', () => {
     expect(report).toContain('.figure-rail')
   })
 
-  it('main.tsx loads figureReport.css directly after evidencePanels.css, which follows index.css, runDetailTabs.css and workstationDesks.css', () => {
+  it('main.tsx loads figureReport.css directly after evidencePanels.css, which follows index.css, runDetail.css, runDetailTabs.css and workstationDesks.css', () => {
     const lines = read(mainPath).split('\n').map((line) => line.trim())
     const at = lines.findIndex((line) => /^import ['"]\.\/index\.css['"];?$/.test(line))
     expect(at).toBeGreaterThanOrEqual(0)
-    expect(lines[at + 1]).toMatch(/^import ['"]\.\/runDetailTabs\.css['"];?$/)
-    expect(lines[at + 2]).toMatch(/^import ['"]\.\/workstationDesks\.css['"];?$/)
-    expect(lines[at + 3]).toMatch(/^import ['"]\.\/evidencePanels\.css['"];?$/)
-    expect(lines[at + 4]).toMatch(/^import ['"]\.\/figureReport\.css['"];?$/)
+    expect(lines[at + 1]).toMatch(/^import ['"]\.\/runDetail\.css['"];?$/)
+    expect(lines[at + 2]).toMatch(/^import ['"]\.\/runDetailTabs\.css['"];?$/)
+    expect(lines[at + 3]).toMatch(/^import ['"]\.\/workstationDesks\.css['"];?$/)
+    expect(lines[at + 4]).toMatch(/^import ['"]\.\/evidencePanels\.css['"];?$/)
+    expect(lines[at + 5]).toMatch(/^import ['"]\.\/figureReport\.css['"];?$/)
   })
 
   it('the e2e harness page loads figureReport.css too', () => {

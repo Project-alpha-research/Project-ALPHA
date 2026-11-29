@@ -191,6 +191,33 @@ def _mean_or_none(values: Sequence[float]) -> float | None:
     return float(np.mean(values)) if values else None
 
 
+def _cross_section_ic(resolved: pd.DataFrame) -> tuple[float | None, float | None]:
+    """Pearson and rank IC of one cross-section; None when degenerate or non-finite."""
+    score_values = resolved["score"].to_numpy(dtype="float64")
+    return_values = resolved["realized_return"].to_numpy(dtype="float64")
+    ic: float | None = None
+    rank_ic: float | None = None
+    if float(np.std(score_values)) > 0.0 and float(np.std(return_values)) > 0.0:
+        ic = float(np.corrcoef(score_values, return_values)[0, 1])
+        score_rank = resolved["score"].rank(method="average").to_numpy(dtype="float64")
+        return_rank = resolved["realized_return"].rank(method="average").to_numpy(dtype="float64")
+        if float(np.std(score_rank)) > 0.0 and float(np.std(return_rank)) > 0.0:
+            rank_ic = float(np.corrcoef(score_rank, return_rank)[0, 1])
+    if ic is not None and not math.isfinite(ic):
+        ic = None
+    if rank_ic is not None and not math.isfinite(rank_ic):
+        rank_ic = None
+    return ic, rank_ic
+
+
+def _add_quantile_returns(resolved: pd.DataFrame, quantile_values: dict[int, list[float]]) -> None:
+    """Append each realized return to its score quintile, lowest score first."""
+    ascending = resolved.sort_values(["score", "symbol"], ascending=[True, True], kind="mergesort")
+    for position, value in enumerate(ascending["realized_return"]):
+        quantile = min(5, position * 5 // len(ascending) + 1)
+        quantile_values[quantile].append(float(value))
+
+
 def _diagnostic_signal_analysis(
     request: WorkerRequest, predictions: pl.DataFrame
 ) -> dict[str, Any]:
@@ -228,26 +255,11 @@ def _diagnostic_signal_analysis(
         ]
         if not np.isfinite(resolved["realized_return"].to_numpy(dtype="float64")).all():
             continue
-        score_values = resolved["score"].to_numpy(dtype="float64")
-        return_values = resolved["realized_return"].to_numpy(dtype="float64")
-        ic: float | None = None
-        rank_ic: float | None = None
-        if float(np.std(score_values)) > 0.0 and float(np.std(return_values)) > 0.0:
-            ic = float(np.corrcoef(score_values, return_values)[0, 1])
-            score_rank = resolved["score"].rank(method="average").to_numpy(dtype="float64")
-            return_rank = (
-                resolved["realized_return"].rank(method="average").to_numpy(dtype="float64")
-            )
-            if float(np.std(score_rank)) > 0.0 and float(np.std(return_rank)) > 0.0:
-                rank_ic = float(np.corrcoef(score_rank, return_rank)[0, 1])
-        if ic is not None and math.isfinite(ic):
+        ic, rank_ic = _cross_section_ic(resolved)
+        if ic is not None:
             ic_values.append(ic)
-        else:
-            ic = None
-        if rank_ic is not None and math.isfinite(rank_ic):
+        if rank_ic is not None:
             rank_ic_values.append(rank_ic)
-        else:
-            rank_ic = None
         ic_timeline.append(
             {
                 "target_ts": target_timestamp.isoformat(),
@@ -265,20 +277,10 @@ def _diagnostic_signal_analysis(
                 tied_cross_sections += 1
             else:
                 quantile_cross_sections += 1
-                ascending = resolved.sort_values(
-                    ["score", "symbol"], ascending=[True, True], kind="mergesort"
-                )
-                for position, value in enumerate(ascending["realized_return"]):
-                    quantile = min(5, position * 5 // len(ascending) + 1)
-                    quantile_values[quantile].append(float(value))
+                _add_quantile_returns(resolved, quantile_values)
 
         else:
-            ascending = resolved.sort_values(
-                ["score", "symbol"], ascending=[True, True], kind="mergesort"
-            )
-            for position, value in enumerate(ascending["realized_return"]):
-                quantile = min(5, position * 5 // len(ascending) + 1)
-                quantile_values[quantile].append(float(value))
+            _add_quantile_returns(resolved, quantile_values)
 
         if request.payload["schema_version"] == 3:
             continue

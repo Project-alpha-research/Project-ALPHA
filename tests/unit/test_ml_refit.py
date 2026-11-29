@@ -312,16 +312,20 @@ def _plan_inputs(
     tests = worker / "tests"
     tests.mkdir()
     names = (
-        "real.py",
-        "features.py",
-        "feature_recipes.py",
-        "native_feature_corrections.py",
-        "contract.py",
-        "tabular.py",
-        "tabular_contract.py",
-        "tabular_adapters.py",
-        "fit_provenance.py",
-    ) + (("upstream_alpha158.py",) if upstream else ()) + (("diagnostics.py",) if split else ())
+        (
+            "real.py",
+            "features.py",
+            "feature_recipes.py",
+            "native_feature_corrections.py",
+            "contract.py",
+            "tabular.py",
+            "tabular_contract.py",
+            "tabular_adapters.py",
+            "fit_provenance.py",
+        )
+        + (("upstream_alpha158.py",) if upstream else ())
+        + (("diagnostics.py",) if split else ())
+    )
     for name in names:
         (source / name).write_text(f"# synthetic source {name}\n")
     for name in ("refit_harness.py", "test_fake_worker.py"):

@@ -237,11 +237,7 @@ rules:
         # one-home exclusions alpha-one-home-file-hash begin
         - "/apps/alpha-cli/src/alpha_cli/_data_health.py"
         - "/apps/alpha-cli/src/alpha_cli/_hypothesis_scan.py"
-        - "/apps/alpha-cli/src/alpha_cli/_native_daily_rule_container.py"
-        - "/apps/alpha-cli/src/alpha_cli/_native_daily_rule_projection.py"
-        - "/apps/alpha-cli/src/alpha_cli/_native_loop_admission.py"
         - "/apps/alpha-cli/src/alpha_cli/_native_rule_environment.py"
-        - "/apps/alpha-cli/src/alpha_cli/_native_rule_projection.py"
         - "/apps/alpha-cli/src/alpha_cli/artifact_contract.py"
         - "/apps/alpha-cli/src/alpha_cli/control_store.py"
         - "/apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py"

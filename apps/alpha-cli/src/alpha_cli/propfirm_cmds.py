@@ -17,7 +17,7 @@ from typing import Any
 
 import typer
 
-from alpha_cli import _artifacts, _propfirm, _runner
+from alpha_cli import _analytics_artifacts, _artifacts, _propfirm, _runner
 from alpha_cli._artifacts import sanitize
 from alpha_core import DataError
 from alpha_core.config import AlphaSettings
@@ -167,7 +167,7 @@ def run(
     rdir = settings.data_dir / "propfirm" / run_id
     rdir.mkdir(parents=True, exist_ok=True)
     # per-path outcomes BEFORE the manifest (manifest.json is the run-exists marker)
-    _artifacts.write_propfirm_paths(
+    _analytics_artifacts.write_propfirm_paths(
         rdir,
         passed=out.result.path_passed,
         busted=out.result.path_busted,

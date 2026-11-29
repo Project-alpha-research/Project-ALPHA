@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 import polars as pl
 from pydantic import ValidationError
 
-from alpha_cli import _artifacts, _gauntlet, _runner
+from alpha_cli import _analytics_artifacts, _artifacts, _gauntlet, _runner
 from alpha_cli._identity import RunIdentity
 from alpha_cli._strategies import surrogate_for
 from alpha_cli.artifact_contract import artifact_contract, verify_manifest_artifacts
@@ -353,7 +353,7 @@ def _record_periods(
             "relative_return": (1 + strategy["total_return"]) / (1 + benchmark["total_return"]) - 1,
         }
     result["periods"] = periods
-    _artifacts.write_tradable_comparison(
+    _analytics_artifacts.write_tradable_comparison(
         Path(result["run_dir"]), dates[warmup:], equity[warmup:], markets["tradable"]
     )
     scored_result = replace(

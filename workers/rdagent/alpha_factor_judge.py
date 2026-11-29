@@ -906,7 +906,7 @@ class AlphaFactorHypothesisGen(QlibFactorHypothesisGen):
         context, flag = prepare(trace)
         append_swing_context(context, os.environ.get("ALPHA_FACTOR_TRIAL_LEDGER"))
         if os.environ.get("ALPHA_FACTOR_DISCUSS") == "1":
-            context["hypothesis_and_feedback"] += FamilyGuard.discussion_tools().run_choices(
+            context["hypothesis_and_feedback"] += FamilyGuard.discussion_prompts().run_choices(
                 Path(os.environ["ALPHA_FACTOR_RUN_DIR"])
             )
         return context, flag
@@ -944,7 +944,7 @@ class AlphaFactorFeedback(Experiment2Feedback):
             combined_result=exp.stdout,
         )
         if os.environ.get("ALPHA_FACTOR_DISCUSS") == "1":
-            user += FamilyGuard.discussion_tools().feedback_block(
+            user += FamilyGuard.discussion_prompts().feedback_block(
                 Path(os.environ["ALPHA_FACTOR_RUN_DIR"])
             )
         reply = APIBackend().build_messages_and_create_chat_completion(
@@ -1053,6 +1053,15 @@ class FamilyGuard:
         package = family_definitions().__package__
         return importlib.import_module(f"{package}.discussion" if package else "discussion")
 
+    @staticmethod
+    def discussion_prompts() -> Any:
+        import importlib
+
+        package = family_definitions().__package__
+        return importlib.import_module(
+            f"{package}.discussion_prompts" if package else "discussion_prompts"
+        )
+
     def admit(self, exp: Any, closed: set[str], proposed: set[str]) -> None:
         if os.environ.get("ALPHA_FACTOR_DISCUSS") != "1":
             return
@@ -1089,7 +1098,7 @@ class FamilyGuard:
     def plain_refusals(refused: list[str], closed: set[str], *, details: bool = False) -> list[str]:
         groups = recorded_family_groups()
         limit = int(os.environ.get("ALPHA_FACTOR_FAMILY_SWITCH_AFTER", "3"))
-        words = FamilyGuard.discussion_tools()
+        words = FamilyGuard.discussion_prompts()
         reasons = []
         for key in refused:
             if key in closed:
@@ -1125,7 +1134,8 @@ class FamilyGuard:
         source = family_definitions().universe_source(os.environ.get("ALPHA_FACTOR_RUN_DIR"))
         offered = family_definitions().offered_families(closed, source)
         plain = "".join(
-            "\n- " + ": ".join(self.discussion_tools().family_words(key)) for key in sorted(offered)
+            "\n- " + ": ".join(self.discussion_prompts().family_words(key))
+            for key in sorted(offered)
         )
         return family_permissions(closed, proposed) + (
             "\nClosed idea types in plain words:" + plain if plain else ""

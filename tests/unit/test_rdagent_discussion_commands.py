@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 from alpha_cli import rdagent_discussion
 from alpha_cli.ledger_cmds import ledger_app
 from alpha_cli.rdagent_journey_words import idea_step
-from workers.rdagent import discussion
+from workers.rdagent import discussion, discussion_prompts
 
 
 def example(folder: Path) -> None:
@@ -25,7 +25,7 @@ def example(folder: Path) -> None:
                 "run_id": "example",
                 "round": int(folder.name.split("-")[1]),
                 "wait_minutes": 30,
-                "caution": discussion.CAUTION,
+                "caution": discussion_prompts.CAUTION,
                 "remaining": {"calls": 6, "usd": 10},
                 "deadline": "2026-11-18T05:30:00+00:00",
                 "families": "Closed families: illiquidity. open families: drawdown.",
@@ -117,7 +117,7 @@ def test_commands(tmp_path: Path) -> None:
     args = ["--run-dir", str(tmp_path)]
     result = runner.invoke(ledger_app, ["proposal", *args])
     assert result.exit_code == 0, result.output
-    assert result.output == EXPECTED.format(run=tmp_path, caution=discussion.CAUTION)
+    assert result.output == EXPECTED.format(run=tmp_path, caution=discussion_prompts.CAUTION)
     result = runner.invoke(ledger_app, ["reply", *args, "--as", "owner", "--drop", "typo"])
     assert result.exit_code != 0 and all(n in result.output for n in ("typo", "Funding", "Volume"))
     assert not (folder / "reply.json").exists()
@@ -425,13 +425,13 @@ def test_family_limit_and_old_decision_while_waiting(tmp_path: Path) -> None:
         + "; ".join(list(rdagent_discussion.FAMILY_WORDS)[:7])
         + ". open families: none."
     )
-    value["caution"] = discussion.CAUTION
+    value["caution"] = discussion_prompts.CAUTION
     value["on_timeout"] = "stop"
     path.write_text(json.dumps(value))
     text = rdagent_discussion.proposal_text(tmp_path)
     assert "and 2 more." in text and "open families:" not in text
     assert text.splitlines()[1].endswith("the run stops and builds nothing.")
-    assert discussion.CAUTION in text
+    assert discussion_prompts.CAUTION in text
     assert "Previous" in rdagent_discussion.proposal_text(tmp_path, last_decision=True)
 
 
@@ -596,11 +596,14 @@ def test_usage_uses_run_counters_instead_of_step_labels(tmp_path: Path) -> None:
 def test_family_meanings_match_worker_and_glossary() -> None:
     glossary = (Path(__file__).resolve().parents[2] / "docs/reference/glossary.md").read_text()
     for key, words in rdagent_discussion.FAMILY_WORDS.items():
-        assert discussion.family_words(key) == words
+        assert discussion_prompts.family_words(key) == words
         assert f"| {key} | {words[0]} | {words[1]} |" in glossary
     for key in ("other: lower_shadow", "unknown"):
-        assert discussion.family_words(key) == rdagent_discussion.family_words(key)
-    assert discussion.NAMED_TYPE in glossary and " | ".join(discussion.UNKNOWN_TYPE) in glossary
+        assert discussion_prompts.family_words(key) == rdagent_discussion.family_words(key)
+    assert (
+        discussion_prompts.NAMED_TYPE in glossary
+        and " | ".join(discussion_prompts.UNKNOWN_TYPE) in glossary
+    )
     # Run 8 stored these families; an open unmatched name reads as new, a closed one by its name.
     assert rdagent_discussion.plain_family("other: first") == "new (not one of the known types)"
     assert rdagent_discussion.plain_family("other: lower_shadow", closed=True) == (

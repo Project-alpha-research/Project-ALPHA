@@ -17,7 +17,8 @@ from typing import TYPE_CHECKING, Any, cast
 import pytest
 
 if TYPE_CHECKING:
-    from workers.rdagent.model_gateway import ChatResult, Gateway
+    from workers.rdagent.gateway_chat import ChatResult
+    from workers.rdagent.model_gateway import Gateway
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -487,7 +488,7 @@ def test_queue_timeout(mod: ModuleType, tmp_path: Path) -> None:
         ) -> ChatResult:
             entered.set()
             assert release.wait(5)
-            return cast("ChatResult", mod.ChatResult("{}", "injected"))
+            return cast("ChatResult", mod.chat_impl.ChatResult("{}", "injected"))
 
     gw = mod.Gateway(
         mod.Settings(
@@ -510,7 +511,9 @@ def test_queue_timeout(mod: ModuleType, tmp_path: Path) -> None:
 
 def test_codex_usage_limit_after_long_message(mod: ModuleType, tmp_path: Path) -> None:
     exe, _ = fake_codex(tmp_path, [{"type": "error", "message": "x" * 400 + " quota"}])
-    backend = mod.CodexChat(mod.Settings(data_dir=tmp_path, run_id="x", codex_bin=str(exe)))
+    backend = mod.chat_impl.CodexChat(
+        mod.Settings(data_dir=tmp_path, run_id="x", codex_bin=str(exe))
+    )
     with pytest.raises(mod.GatewayError) as error:
         backend.complete({}, "prompt", "instructions", "medium", None)
     assert error.value.code == "codex_usage_limit"
@@ -650,7 +653,9 @@ def test_ollama_preserves_input_and_usage(
 @pytest.mark.parametrize("usage", [{"input_tokens": -1}, {"output_tokens": "2"}, [1]])
 def test_codex_rejects_invalid_usage(mod: ModuleType, tmp_path: Path, usage: object) -> None:
     exe, _ = fake_codex(tmp_path, [{"type": "turn.completed", "usage": usage}])
-    backend = mod.CodexChat(mod.Settings(data_dir=tmp_path, run_id="x", codex_bin=str(exe)))
+    backend = mod.chat_impl.CodexChat(
+        mod.Settings(data_dir=tmp_path, run_id="x", codex_bin=str(exe))
+    )
     with pytest.raises(mod.GatewayError) as error:
         backend.complete({}, "prompt", "instructions", "medium", None)
     assert error.value.status == 502

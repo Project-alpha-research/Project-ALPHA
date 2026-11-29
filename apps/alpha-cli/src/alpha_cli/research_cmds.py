@@ -2226,7 +2226,7 @@ def run_research(
                             "Revise the implementation under a new reviewed lineage or close it."
                         ),
                     )
-                except Exception as phase_error:
+                except Exception as phase_error:  # noqa: BLE001
                     failure += f"; checkpoint errors: phase checkpoint: {phase_error}"
             raise DataError(
                 f"synthetic pilot failed and was checkpointed: {failure}"

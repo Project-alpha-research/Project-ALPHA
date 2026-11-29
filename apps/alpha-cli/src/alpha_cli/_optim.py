@@ -185,7 +185,7 @@ def _evaluate_task(task: _ConfigTask) -> _TaskEvaluation:
             raise DataError(f"OOS stream too short ({returns.size}) to evaluate the trial")
         if not np.all(np.isfinite(returns)):
             raise DataError("OOS returns contain non-finite values")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return _TaskEvaluation(oos_returns=(), error=_error_message(exc))
     return _TaskEvaluation(
         oos_returns=tuple(float(value) for value in returns.tolist()),
@@ -254,7 +254,7 @@ def run_optimization(
 
                 cache_seed = seed if seed is not None else 7
                 spec = prepare_spec_for_engine(bars, spec, data_dir=data_dir, seed=cache_seed)[0]
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 outcomes_by_index[trial_index] = _negative_outcome(
                     trial_index, config, "failed", _error_message(exc)
                 )
@@ -305,7 +305,7 @@ def _run_configs(tasks: list[_ConfigTask], max_workers: int | None) -> list[_Tas
         try:
             with ProcessPoolExecutor(max_workers=max_workers, mp_context=ctx) as pool:
                 return list(pool.map(_evaluate_task, tasks))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             error = f"WorkerPoolError: {_error_message(exc)}"
             return [_TaskEvaluation(oos_returns=(), error=error) for _ in tasks]
     return [_evaluate_task(task) for task in tasks]

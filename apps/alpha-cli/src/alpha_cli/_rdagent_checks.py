@@ -178,6 +178,6 @@ def post_judge_checks(run: Path, record: Row) -> tuple[Row, str]:
                 f" After the verdict, ALPHA ran its fixed checks ({SET}) on {row['name']}."
                 f" {ABOUT} They are information, not a target. " + " ".join(readings)
             )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return {"set": SET, "note": f"{type(exc).__name__}: {exc}"}, ""
     return {"set": SET, "factors": factors}, "".join(suffix)

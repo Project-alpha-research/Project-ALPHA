@@ -389,7 +389,7 @@ def _trial(
         row.update(p=row["measures"]["p"], outcome="INSUFFICIENT")
     except ReservedDataError:
         raise
-    except Exception as error:  # A failed declared trial still counts; its error is evidence.
+    except Exception as error:  # noqa: BLE001  # A failed declared trial still counts; its error is evidence.
         row["error"] = f"{type(error).__name__}: {error}"
         return row
     frame.write_parquet(folder / "series.parquet")

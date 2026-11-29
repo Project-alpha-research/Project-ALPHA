@@ -165,7 +165,7 @@ class _Backend:
         for _ in range(3):
             try:
                 return self._create_embedding_with_cache([content])[0]
-            except Exception:  # upstream retries every failure, then forgets it
+            except Exception:  # upstream retries every failure, then forgets it  # noqa: BLE001
                 continue
         raise RuntimeError("Failed to create chat completion after 3 retries.")
 

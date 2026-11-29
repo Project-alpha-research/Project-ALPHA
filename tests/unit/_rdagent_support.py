@@ -225,10 +225,10 @@ def judge_namespace() -> dict[str, Any]:
         if hasattr(data, name):
             ns[name] = getattr(data, name)
     _drop_leaked_worker_modules()
-    tree = ast.parse((WORKER / "alpha_factor_judge.py").read_text())
     nodes: list[ast.stmt] = [
         node
-        for node in tree.body
+        for file in ("alpha_factor_judge.py", "alpha_factor_runner.py")
+        for node in ast.parse((WORKER / file).read_text()).body
         if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign))
     ]
     exec(compile(ast.Module(body=nodes, type_ignores=[]), "<loop-fixups>", "exec"), ns)

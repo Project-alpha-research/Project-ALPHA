@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { HEAVY_LIBRARY_RUN, LIBRARY_RUN } from './recordFixtures'
+import { HEAVY_BAR_COUNT, heavyChartBundle } from './chartBundleFixtures'
 import {
   backtestLeaf,
   documentTab,
   DOCUMENTS,
   expectReleaseAccessibility,
-  HEAVY_BAR_COUNT,
-  heavyChartBundle,
   openDocument,
   openHeavyPrice,
   openTask,

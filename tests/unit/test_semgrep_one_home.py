@@ -23,6 +23,8 @@ MAIN_REF = "origin/main"
 RULES_REL = ".semgrep/alpha.yml"
 FIXTURE = ROOT / ".semgrep/fixtures/one_home.py.txt"
 FRESH_PATH = "packages/alpha-data/src/alpha_data/_one_home_probe.py"
+# uv's hint when it is offline and the pinned semgrep is not in its cache.
+_UV_OFFLINE_MISS = "Packages were unavailable because the network was disabled"
 # A call whose arguments nest at most two levels of parentheses.
 _ARGS = r"(?:[^()]|\((?:[^()]|\([^()]*\))*\))*?"
 
@@ -159,6 +161,22 @@ def test_exclusions_are_not_stale(rule: OneHomeRule) -> None:
     )
 
 
+def semgrep_not_fetchable_offline(returncode: int, output: str) -> bool:
+    """True only when uv could not fetch the pinned semgrep because its network is disabled."""
+    return returncode != 0 and _UV_OFFLINE_MISS in " ".join(output.split())  # uv wraps lines
+
+
+def test_only_an_offline_uv_cache_miss_skips_the_semgrep_run() -> None:
+    miss = (
+        "Because semgrep was not found in the cache and you require semgrep==1.181.0, ...\n"
+        "hint: Packages were unavailable because the network\n      was disabled. When\n"
+    )
+    assert semgrep_not_fetchable_offline(1, miss)
+    assert not semgrep_not_fetchable_offline(0, miss)
+    assert not semgrep_not_fetchable_offline(7, "Invalid rule schema")
+    assert not semgrep_not_fetchable_offline(1, "Failed to fetch: dns error")
+
+
 def _findings(tree: Path, target: str, rule_id: str) -> set[int]:
     result = semgrep_runner.run_semgrep(
         [
@@ -177,6 +195,11 @@ def _findings(tree: Path, target: str, rule_id: str) -> set[int]:
         timeout=600,
     )
     output = semgrep_runner.combine_output(result.stdout, result.stderr)
+    if semgrep_not_fetchable_offline(result.returncode, output):
+        pytest.skip(
+            f"uv is offline and semgrep {semgrep_runner.SEMGREP_VERSION} is not in its cache: "
+            "semgrep cannot run (CI has the network and runs this test)"
+        )
     assert result.returncode == 0, f"Semgrep failed with exit code {result.returncode}: {output}"
     payload = json.loads(result.stdout or "")
     assert not payload.get("errors"), f"Semgrep failed: {payload['errors']}"

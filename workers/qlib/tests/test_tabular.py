@@ -20,8 +20,8 @@ from alpha_qlib_worker.contract import (
     sha256_file,
     validate_request,
 )
+from alpha_qlib_worker.diagnostics import _diagnostic_signal_analysis
 from alpha_qlib_worker.real import (
-    _diagnostic_signal_analysis,
     _MemoryDataset,
     _normalize_features,
     _qlib_frame,

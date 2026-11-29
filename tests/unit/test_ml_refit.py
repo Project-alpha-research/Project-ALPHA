@@ -304,6 +304,7 @@ def _plan_inputs(
     changed_seed: int | None = None,
     feature_version: int = 1,
     upstream: bool = False,
+    split: bool = False,
 ) -> tuple[Path, Path, Path, str, Path]:
     worker = tmp_path / "worker"
     source = worker / "src" / "alpha_qlib_worker"
@@ -320,7 +321,7 @@ def _plan_inputs(
         "tabular_contract.py",
         "tabular_adapters.py",
         "fit_provenance.py",
-    ) + (("upstream_alpha158.py",) if upstream else ())
+    ) + (("upstream_alpha158.py",) if upstream else ()) + (("diagnostics.py",) if split else ())
     for name in names:
         (source / name).write_text(f"# synthetic source {name}\n")
     for name in ("refit_harness.py", "test_fake_worker.py"):
@@ -667,3 +668,36 @@ def test_ten_file_protocol_hash_is_not_satisfied_by_a_nine_file_worker(
     (worker / "src" / "alpha_qlib_worker" / "upstream_alpha158.py").write_text("# partial\n")
     with pytest.raises(MLContractError, match="incomplete upstream"):
         plan_refit(original, changed, protocol_path=protocol, expected_protocol_sha256=digest)
+
+
+def test_split_inventory_binds_every_module_split_out_of_real_py(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original, changed, protocol, digest, worker = _plan_inputs(
+        tmp_path, monkeypatch, feature_version=3, upstream=True, split=True
+    )
+    report = plan_refit(original, changed, protocol_path=protocol, expected_protocol_sha256=digest)
+    assert set(ml_refit._SPLIT_WORKER_SOURCES) <= set(report["worker_source_files"])
+    assert len(report["worker_source_files"]) == 10 + len(ml_refit._SPLIT_WORKER_SOURCES)
+    (worker / "src" / "alpha_qlib_worker" / "diagnostics.py").write_text("# edited\n")
+    with pytest.raises(MLContractError, match="differs from the frozen protocol"):
+        plan_refit(original, changed, protocol_path=protocol, expected_protocol_sha256=digest)
+
+
+def test_split_tier_without_upstream_tier_is_incomplete(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original, changed, protocol, digest, _ = _plan_inputs(
+        tmp_path, monkeypatch, feature_version=2, split=True
+    )
+    with pytest.raises(MLContractError, match="incomplete split"):
+        plan_refit(original, changed, protocol_path=protocol, expected_protocol_sha256=digest)
+
+
+def test_worker_source_inventory_matches_the_real_worker_fingerprint() -> None:
+    worker = Path(__file__).resolve().parents[2] / "workers" / "qlib"
+    real = (worker / "src" / "alpha_qlib_worker" / "real.py").read_text()
+    body = real.split("def source_fingerprint() -> str:", 1)[1].split("return", 1)[0]
+    fingerprinted = {line.strip().strip(",").strip('"') for line in body.splitlines()}
+    fingerprinted -= {"", "sources = (", ")"}
+    assert fingerprinted == set(ml_refit._worker_source_names(worker))

@@ -187,6 +187,47 @@ def _approve(
         owner_auth.verify_local_confirmation(**confirm)
 
 
+def _in_deep_research(tmp_path: Path, *, project_id: str = PROJECT_ID) -> str:
+    """Put one owner-approved fixed rule contract in deep research without running D0.
+
+    The rule D0 artifact reader is retired, so the deep-research phase row is written
+    directly; only the try-count guards on the native D1 reservation are under test.
+    """
+    from datetime import timedelta
+
+    from alpha_cli.control_store import _at
+    from tests.unit.test_research_control_store import START
+
+    _approve(tmp_path, project_id=project_id)
+    store = ControlStore(tmp_path)
+    cid = str(store.research_case_summary(project_id)["active_contract_id"])
+    store.transition_research_phase(
+        project_id,
+        to_phase="pilot",
+        contract_id=cid,
+        actor="owner:local-confirmation",
+        reason="Approved synthetic fixture",
+        next_action="Enter deep research",
+        responsibility="codex",
+        at=START + timedelta(minutes=7),
+    )
+    with store._transaction(write=True) as connection:
+        ControlStore._append_research_phase_event(
+            connection,
+            project_id=project_id,
+            contract_id=cid,
+            phase="deep_research",
+            actor="synthetic-test-agent",
+            reason="Synthetic fixture row for the try-count guards",
+            next_action="Reserve one synthetic native trial",
+            responsibility="codex",
+            blocker=None,
+            recovery=None,
+            at=_at(START + timedelta(minutes=11)),
+        )
+    return cid
+
+
 def test_rule_approval_requires_real_consumed_confirmation(tmp_path: Path) -> None:
     _approve(tmp_path)
 
@@ -240,6 +281,74 @@ def test_real_discovery_is_blocked_without_reading_data() -> None:
     assert result["effects_started"] is False
     assert "snapshot_sha256" in cast(list[str], result["missing_fields"])
     assert "owner_frozen_contract" in cast(list[str], result["missing_fields"])
+
+
+def test_reapproved_renamed_project_cannot_reset_trial_exposure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import timedelta
+
+    import tests.unit.test_research_control_store as fixtures
+    from tests.unit.test_research_control_store import START, _native_d1_job
+
+    first_job = "99aa3c1e-854b-4c96-b91f-f023820f2851"
+    second_job = "26fa5abb-a18f-40d0-bef5-05cb0573160a"
+    second_project = "ad1357e3-4ddc-42fa-968a-aedc503324bb"
+    root = tmp_path
+    cid = _in_deep_research(root)
+    store = ControlStore(root)
+    _, reservation = _native_d1_job(
+        store, cid, job_id=first_job, started_at=START + timedelta(minutes=12)
+    )
+    assert store.get_job(first_job)["job_id"] == first_job
+    with store._transaction(write=False) as connection:
+        assert not connection.execute(
+            "SELECT 1 FROM job_events WHERE job_id=? AND event_type LIKE 'native_%'",
+            (first_job,),
+        ).fetchall()
+    before = store.research_case_summary(PROJECT_ID)["elapsed_budget"]
+    store.record_research_attempt(
+        PROJECT_ID,
+        cid,
+        kind="d1-deep-research",
+        status="failed",
+        config_fingerprint=str(reservation["config_fingerprint"]),
+        budget_used={},
+        error="Synthetic inert proposal stopped before any process claim",
+        details={"attempt_number": 1, "evidence_zone": "D1"},
+        launch_reservation_id=str(reservation["reservation_id"]),
+        at=START + timedelta(minutes=13),
+    )
+    store.set_job_status(
+        first_job,
+        "failed",
+        terminal_error="Synthetic no-process failure",
+        at=START + timedelta(minutes=13),
+    )
+    store.transition_research_execution(
+        PROJECT_ID,
+        to_state="failed",
+        contract_id=cid,
+        actor="system",
+        reason="Inert synthetic trial failed",
+        next_action="Inspect retained charge",
+        responsibility="owner",
+        blocker="No process was started",
+        recovery="No retry allowed",
+        at=START + timedelta(minutes=14),
+    )
+    assert store.heavyweight_job_capacity()["active_count"] == 0
+    assert store.research_case_summary(PROJECT_ID)["elapsed_budget"] == before
+    second_cid = _in_deep_research(root, project_id=second_project)
+    assert second_cid != cid
+    with monkeypatch.context() as scoped:
+        # Select the second synthetic project in the existing inert-job fixture helper.
+        scoped.setattr(fixtures, "PROJECT_ID", second_project)
+        with pytest.raises(DataError, match="one trial exposure"):
+            _native_d1_job(
+                store, second_cid, job_id=second_job, started_at=START + timedelta(minutes=12)
+            )
 
 
 @pytest.mark.parametrize("costed", [False, True])

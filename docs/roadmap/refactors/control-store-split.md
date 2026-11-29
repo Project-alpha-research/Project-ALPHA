@@ -77,7 +77,7 @@ the 34 waiting features, and its 18 oversized methods hold 3,599 of the 21,389 l
    that each of the six patched module attributes is still read through `control_store`.
    Migration tests from versions 1-6 already exist in `tests/unit/test_research_control_store.py`.
 2. **Module helpers out** (519-907 and 1797-2011, about 600 lines) to `_control_values.py`,
-   re-exported from `control_store` so the seven bound importers keep their import lines. Proof: the
+   re-exported from `control_store` so the modules that import these helpers keep their import lines. Proof: the
    step 1 tests, `gate.py check --all`, smoke.
 3. **Schema and migrations out** (910-1794, about 880 lines) to `_control_migrations.py`; move the
    six patch targets' tests to patch the new module in the same change (step 1's test fails until

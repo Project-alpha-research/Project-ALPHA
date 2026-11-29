@@ -3,6 +3,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import '../src/index.css'
+import '../src/runDetailTabs.css'
 import '../src/workstationDesks.css'
 import '../src/evidencePanels.css'
 import '../src/figureReport.css'

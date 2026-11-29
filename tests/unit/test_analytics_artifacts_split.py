@@ -1,4 +1,4 @@
-"""The analytics writers and execution-trace schemas live in their own modules, not in _artifacts."""
+"""Analytics writers and execution-trace schemas live in their own modules, not in _artifacts."""
 
 from __future__ import annotations
 

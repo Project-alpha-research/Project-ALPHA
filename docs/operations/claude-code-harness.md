@@ -51,7 +51,7 @@ to load at launch (Claude Code 2.1.322), which would put every workspace file in
 | SessionStart | `session-start` | Bounded pointers to CLAUDE.md, the root CONTEXT.md, the delivery-pipeline stage commands, `scripts/fs.py orient|search` and the local check. No scanning or telemetry. |
 | PreToolUse: Read/Edit/Write/MultiEdit | `pre-file-guard` | Denies hidden-holdout paths, including resolved symlinks and nested edit paths. |
 | PreToolUse: alpha MCP | `pre-mcp-guard` | Retains denial of owner research decisions, overrides and holdout reveal. |
-| PostToolUse: Edit/Write/MultiEdit | `post-edit-documents` | Retired: does nothing (pages are checked by a weekly sweep). The entry stays so the settings file does not change. |
+| PostToolUse: Edit/Write/MultiEdit | `post-edit-documents` | Retired: does nothing (pages are checked by `gate.py check`). The entry stays so the settings file does not change. |
 | PreToolUse: Bash/WebFetch/MCP | `pre-owner-action-guard` | Denies tool input naming owner-action routes or owner-auth enrollment/recovery, including decoded references. |
 
 The adapter no longer requires acknowledgments before source edits, checks Stop

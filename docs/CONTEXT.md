@@ -28,8 +28,8 @@ Documents describe the code; they never grant authority. Every fact has one home
 
 ## How to change it
 
-- Contract: `tests/unit/test_filesystem_contract.py`. A page holds purpose, reasoning and limits; a weekly
-  sweep fixes drift: [document lifecycle](reference/invariants/documentation.md#document-lifecycle).
+- Contract: `tests/unit/test_filesystem_contract.py`. A page holds purpose, reasoning and limits; the names
+  test and the context coupling step of `gate.py check` catch drift: [document lifecycle](reference/invariants/documentation.md#document-lifecycle).
 - Check: `uv run pytest -q tests/unit/test_docs_links.py tests/unit/test_filesystem_contract.py`,
   then `uv run python scripts/gate.py check`.
 

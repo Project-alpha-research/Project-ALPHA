@@ -276,6 +276,7 @@ HARNESS_SCRIPTS = (
     "scripts/git_guard.py",
     "scripts/wheel_smoke.py",
     "scripts/check_semgrep_contracts.py",
+    "scripts/check_context_coupling.py",
     "scripts/fs.py",
     "scripts/fs_orient.py",
     "scripts/fs_search.py",
@@ -296,14 +297,21 @@ HARNESS_SCRIPTS = (
 
 CHECK_PYTEST_MARKERS = "not network and not slow_oracle"
 FAST_TIER_MARKERS = "not platform and not network and not slow_oracle"
+# A deleted or renamed file must not leave a context page naming it (check_context_coupling.py).
+CONTEXT_COUPLING_COMMAND = ("uv", "run", "python", "scripts/check_context_coupling.py")
 
 
 def check_steps(
-    root: Path, test_paths: list[str] | None, *, tests_only: bool = False
+    root: Path,
+    test_paths: list[str] | None,
+    *,
+    tests_only: bool = False,
+    base: str | None = None,
 ) -> list[tuple[str, list[str]]]:
     """The fast local check; ``test_paths`` None runs the whole fast tier instead of a selection.
 
     ``tests_only`` keeps only the pytest step: the CI ``static`` job already runs the others.
+    ``base`` is passed on to the context coupling step, which resolves it as this check does.
     """
     harness_files = [rel for rel in HARNESS_SCRIPTS if (root / rel).is_file()]
     workers = str(max(1, min(3, (os.cpu_count() or 2) // 2)))
@@ -321,6 +329,7 @@ def check_steps(
         # One mypy run: pyproject's strict config covers the harness scripts too.
         ("mypy", [*FULL_GATE_MYPY_COMMAND, *harness_files]),
         ("pytest", pytest),
+        ("context coupling", [*CONTEXT_COUPLING_COMMAND, *(["--base", base] if base else [])]),
     ]
 
 
@@ -344,7 +353,7 @@ def run_check(
     failed: list[str] = []
     started = time.monotonic()
     test_paths = None if selection is None else selection.pytest_paths()
-    for name, command in check_steps(root, test_paths, tests_only=tests_only):
+    for name, command in check_steps(root, test_paths, tests_only=tests_only, base=base):
         ok, seconds, output = run(command, cwd=root)
         print(f"[check] {name}: {'PASS' if ok else 'FAIL'} ({seconds:.1f}s)", flush=True)
         if not ok:

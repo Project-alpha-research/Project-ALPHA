@@ -189,6 +189,7 @@ def _backend_static(root: Path) -> list[Step]:
             ("ruff check", ["uv", "run", "ruff", "check", "."]),
             ("ruff format", ["uv", "run", "ruff", "format", "--check", "."]),
             ("import contracts", ["uv", "run", "lint-imports"]),
+            ("context coupling", [*gate.CONTEXT_COUPLING_COMMAND]),
             # One mypy run: pyproject's strict config covers packages, apps, tests and harness.
             ("mypy", [*gate.FULL_GATE_MYPY_COMMAND, *harness_files]),
             ("harness lint", [sys.executable, "scripts/gate.py", "lint-harness"]),

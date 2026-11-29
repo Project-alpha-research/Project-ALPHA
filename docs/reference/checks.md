@@ -34,6 +34,7 @@ request only when its paths (or the workflow and gate files) change, and always 
 | `static` job: `uv lock --check`, `uv sync --locked` | a dependency change without its lock file | PR | 7 s (job 1.4 min) |
 | `static`: ruff lint and format | style and simple bug patterns (unused names, bad comparisons) | PR | 1 s |
 | `static`: import contracts (`lint-imports`) | a layer import the DAG forbids; a kept feature reaching old research-case code | PR | 0.4 s |
+| `static`: context coupling (also last in `gate.py check`) | a deleted or renamed file still named by an unchanged context page | PR | not measured here |
 | `static`: mypy, one strict run over packages, apps, tests and harness scripts | type errors | PR | 45 s |
 | `static`: harness lint and doctor | a removed deny rule, unwired hook, lowered coverage floor or `-x` in CI | PR | 0.2 s |
 | `static`: semgrep over the whole repo, plus its rule contracts | wall clock, unseeded RNG, negative shift, silent except, JSON/file-hash copies | PR | 13 s |

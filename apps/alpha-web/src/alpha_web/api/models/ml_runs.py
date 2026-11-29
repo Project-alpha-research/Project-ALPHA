@@ -47,3 +47,5 @@ class MlStoredRun(StrictModel):
 class MlStoredRunList(StrictModel):
     total: int
     items: list[MlStoredRun]
+    # Runs among the newest ones tried that could not be read and are not in `items`.
+    skipped: int

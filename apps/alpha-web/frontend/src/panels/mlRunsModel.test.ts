@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MlStoredRun } from '../api/types'
-import { EMPTY_STATE_TEXT, FIRST_RUN_COMMAND, foldRows, fraction, readingWords } from './mlRunsModel'
+import { EMPTY_STATE_TEXT, FIRST_RUN_COMMAND, foldRows, fraction, readingWords, skippedRunsNote } from './mlRunsModel'
 
 function run(extra: Partial<MlStoredRun['metrics']> = {}): MlStoredRun {
   return {
@@ -36,6 +36,12 @@ describe('machine learning window words', () => {
 
   it('lays the fold table out as readable days', () => {
     expect(foldRows(run().folds)).toEqual([{ fold: 0, trained: '2020-01-01 to 2020-02-20', tested: '2020-03-02 to 2020-03-31' }])
+  })
+
+  it('names how many stored runs could not be read, and says nothing when all were', () => {
+    expect(skippedRunsNote(0)).toBeNull()
+    expect(skippedRunsNote(3)).toBe('3 stored runs could not be read and are not listed.')
+    expect(skippedRunsNote(1)).toBe('1 stored run could not be read and is not listed.')
   })
 
   it('tells how to make the first run, and does not start one', () => {

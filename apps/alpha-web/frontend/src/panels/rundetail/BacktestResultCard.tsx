@@ -2,10 +2,10 @@ import { Timestamp } from '../../util/formatTime'
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { RunDetail } from '../../api/types'
-import { backtestResult, backtestSource } from './backtestResultModel'
+import { backtestResult, backtestSource, summaryUnavailableText } from './backtestResultModel'
 
 type Result = ReturnType<typeof backtestResult>
-type Read = { key: string; result: Result }
+type Read = { key: string; result: Result; failure: { cause: unknown } | null }
 
 export function BacktestResultCard({ detail, runId }: { detail: RunDetail; runId: string }) {
   const source = backtestSource(detail, runId)
@@ -16,14 +16,14 @@ export function BacktestResultCard({ detail, runId }: { detail: RunDetail; runId
     let live = true
     setRead(null)
     api.equity(runId).then(series => {
-      if (live) setRead({ key, result: backtestResult(series) })
-    }).catch(() => { if (live) setRead({ key, result: null }) })
+      if (live) setRead({ key, result: backtestResult(series), failure: null })
+    }).catch((cause: unknown) => { if (live) setRead({ key, result: null, failure: { cause } }) })
     return () => { live = false }
   }, [key, runId])
   const selected = read?.key === key ? read : null
   if (!source || (selected && !selected.result)) return <section aria-label="Backtest result card">
     <h2>Backtest result</h2><p>Run: <span className="mono">{runId}</span></p>
-    <p role="status">Summary unavailable: required run evidence is missing or invalid.</p>
+    <p role="status">{summaryUnavailableText(selected?.failure ?? null)}</p>
     {source ? <p>Source: equity_curve.parquet · SHA-256: <span className="mono">{source.sha256}</span></p> : null}
   </section>
   if (!selected?.result) return <section aria-label="Backtest result card">

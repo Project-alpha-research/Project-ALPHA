@@ -1,5 +1,6 @@
 import type { RunDetail } from '../../api/types'
 import { asObj } from '../../util/format'
+import { plainError } from '../recentTestsModel'
 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const exact = (value: number): string => Object.is(value, -0) ? '-0' : String(value)
@@ -48,4 +49,11 @@ export function backtestResult(input: unknown): {
     .replace('T', ' ').replace('.000Z', ' UTC')
   return { observations: String(ts.length), timestampUnixSeconds: exact(lastTimestamp), timestampUtc,
     drawdown: exact(drawdown[drawdown.length - 1]) }
+}
+
+const INVALID_EVIDENCE = 'Summary unavailable: required run evidence is missing or invalid.'
+
+/** Text for an unavailable summary: a failed equity read names its reason; invalid or missing evidence keeps the fixed sentence. */
+export function summaryUnavailableText(failure: { cause: unknown } | null): string {
+  return failure ? `Summary unavailable: ${plainError(failure.cause, 'the recorded equity curve')}` : INVALID_EVIDENCE
 }

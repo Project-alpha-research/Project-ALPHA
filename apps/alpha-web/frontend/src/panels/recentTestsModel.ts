@@ -56,6 +56,14 @@ export function filterChoices(rows: readonly RecentRun[]): { assets: string[]; i
   return { assets: unique(rows.map(r => r.symbol)), ideas: unique(rows.map(ideaName)), readings: unique(rows.map(r => r.evidence)) }
 }
 
+/** The line under the table when stored tests could not be read; null when none were left out. */
+export function skippedNote(skipped: number): string | null {
+  if (skipped <= 0) return null
+  return skipped === 1
+    ? '1 stored test could not be read and is not listed.'
+    : `${skipped} stored tests could not be read and are not listed.`
+}
+
 export function formatSharpe(value: number | null): string {
   return value === null || !Number.isFinite(value) ? '—' : value.toFixed(2)
 }

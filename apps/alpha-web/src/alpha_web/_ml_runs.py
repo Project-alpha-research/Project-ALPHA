@@ -111,13 +111,14 @@ def _row(record: Mapping[str, Any], *, data_dir: Path) -> dict[str, Any]:
 
 
 def ml_runs(*, data_dir: Path) -> dict[str, Any]:
-    """The newest stored ML runs; an unreadable run is skipped."""
+    """The newest stored ML runs; an unreadable run is left out and counted in `skipped`."""
     listed = _runs.query_runs(data_dir=data_dir, limit=ALL_RUNS)
     found = [r for r in listed["items"] if r.get("command") == "ml_replay"]
     items: list[dict[str, Any]] = []
+    skipped = 0
     for record in found[:MAX_RUNS]:
         try:
             items.append(_row(record, data_dir=data_dir))
         except (DataError, OSError, ValueError, KeyError, pl.exceptions.PolarsError):
-            continue
-    return {"total": len(found), "items": items}
+            skipped += 1
+    return {"total": len(found), "items": items, "skipped": skipped}

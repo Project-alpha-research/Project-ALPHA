@@ -38,7 +38,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | `static`: context coupling (also last in `gate.py check`) | a deleted or renamed file still named by an unchanged context page | PR | not measured here |
 | `static`: mypy, one strict run over packages, apps, tests and harness scripts | type errors | PR | 45 s |
 | `static`: harness lint and doctor | a removed deny rule, unwired hook, lowered coverage floor or `-x` in CI | PR | 0.2 s |
-| `static`: semgrep over the whole repo, plus its rule contracts | wall clock, unseeded RNG, negative shifts, silent except, JSON/file-hash copies | PR | 13 s |
+| `static`: semgrep over the whole repo, plus its rule contracts | wall clock, unseeded RNG, negative shifts, silent except, one-home copies | PR | 13 s |
 | `static`: OpenAPI freshness and authority | a web route changed without regenerating `openapi.json`, or an unsafe operation | PR | 3 s |
 | `static`: wheel build and wheel smoke | a package that no longer builds or imports, or a web wheel without its SPA | PR | 5 s |
 | `quick` job: `gate.py check --tests-only` (mapped tests only; `static` runs lint, types) | a failure near the change; guards, quick oracles | PR | ~7 min |

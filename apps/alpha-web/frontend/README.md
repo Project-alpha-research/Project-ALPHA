@@ -147,7 +147,7 @@ focused commands.
 The ordinary Playwright lane launches its own real backend at localhost:8802 and refuses to reuse an unknown server.
 Set `ALPHA_PLAYWRIGHT_PORT=8803` (or another free port) when another checkout is testing concurrently. The app store, bulk store and working directory are temporary; bars for SPY and BTC/USDT are
 labelled synthetic test fixtures, not market evidence. Paper routing is disabled. Mocked tests
-remain useful for deterministic owner-auth, failure, latency and artifact cases; they do not prove
+remain useful for deterministic failure, latency and artifact cases; they do not prove
 live provider or physical Touch ID acceptance. Real-backend tests exercise persisted research,
 workspace, rule, scan, chart and job workflows separately.
 

@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
-from zoneinfo import ZoneInfo
 
 import pytest
 from typer.testing import CliRunner, Result
@@ -162,15 +161,21 @@ def test_alpaca_readiness_fetches_spy_etf_and_classifies_failures(
 ) -> None:
     from alpha_core import DataError
 
+    class _Frozen(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> datetime:  # type: ignore[override]
+            return NOW.astimezone(tz) if tz is not None else NOW
+
     fetch = Mock(return_value=Mock(bars=Mock(height=10)))
     factory = Mock(return_value=Mock(fetch=fetch))
     monkeypatch.setattr(provider_readiness, "AlpacaAdapter", factory)
+    monkeypatch.setattr(provider_readiness, "datetime", _Frozen)
     result = provider_readiness.run_explicit_check(tmp_path, "alpaca")
     assert result["verification_state"] == "verified"
     factory.assert_called_once_with(asset_class="etf")
     symbol, start, end = fetch.call_args.args
     assert symbol == "SPY" and start == end - timedelta(days=14)
-    assert end == datetime.now(ZoneInfo("America/New_York")).date() - timedelta(days=1)
+    assert end == date(2024, 4, 30)
     for code, state in (
         (401, "authentication_failed"),
         (403, "entitlement_denied"),

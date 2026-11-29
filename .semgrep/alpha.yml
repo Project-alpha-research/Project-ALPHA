@@ -226,6 +226,55 @@ rules:
       - pattern: json.dumps(..., sort_keys=True, ..., separators=(",", ":"), ...)
       - pattern: json.dumps(..., separators=(",", ":"), ..., sort_keys=True, ...)
 
+  - id: alpha-one-home-file-hash
+    languages: [python]
+    severity: ERROR
+    message: "Hashing a whole file has one home: use alpha_core.fingerprint.sha256_file. Hashing bytes already in memory is fine."
+    paths:
+      include: ["/packages/", "/apps/", "/scripts/"]
+      exclude:
+        - "/packages/alpha-core/src/alpha_core/fingerprint.py"
+        # one-home exclusions alpha-one-home-file-hash begin
+        - "/apps/alpha-cli/src/alpha_cli/_data_health.py"
+        - "/apps/alpha-cli/src/alpha_cli/_hypothesis_scan.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_daily_rule_container.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_daily_rule_projection.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_loop_admission.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_rule_environment.py"
+        - "/apps/alpha-cli/src/alpha_cli/_native_rule_projection.py"
+        - "/apps/alpha-cli/src/alpha_cli/artifact_contract.py"
+        - "/apps/alpha-cli/src/alpha_cli/control_store.py"
+        - "/apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/data_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/labels_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/ledger_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/ml_contract.py"
+        - "/apps/alpha-cli/src/alpha_cli/ml_run.py"
+        - "/apps/alpha-cli/src/alpha_cli/rdagent_journey.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_crypto_runtime.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_data_audit.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_diagnostic_cmds.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_protocols.py"
+        - "/apps/alpha-cli/src/alpha_cli/research_suggestions.py"
+        - "/apps/alpha-cli/src/alpha_cli/spine/setup_study.py"
+        - "/apps/alpha-cli/src/alpha_cli/spine/setup_trade.py"
+        - "/packages/alpha-data/src/alpha_data/pipeline.py"
+        - "/packages/alpha-data/src/alpha_data/snapshot.py"
+        - "/packages/alpha-data/src/alpha_data/snapshot_reuse.py"
+        - "/scripts/capture_c04_risk_basis_fixture.py"
+        - "/scripts/harness_quant.py"
+        - "/scripts/mutation_fragment.py"
+        - "/scripts/mutation_sweep.py"
+        - "/scripts/playwright_evidence.py"
+        # one-home exclusions alpha-one-home-file-hash end
+    # Only a whole-file hash: `hashlib.sha256(data)` over bytes in memory is not flagged
+    # (.semgrep/fixtures/one_home.py.txt). A pattern holding a colon is quoted for YAML.
+    pattern-either:
+      - pattern: hashlib.sha256($P.read_bytes(...))
+      - pattern: hashlib.file_digest(...)
+      - pattern: 'iter(lambda: $F.read(...), b"")'
+
   # ---- suppression hygiene -----------------------------------------------------------------
   - id: alpha-type-ignore-without-code
     languages: [python]

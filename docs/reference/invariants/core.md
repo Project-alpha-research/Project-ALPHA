@@ -113,7 +113,8 @@ here reaches the whole repository.
 - Code: `packages/alpha-core/src/alpha_core/` (`types.py`, `errors.py`, `protocols.py`, `config.py`,
   `corporate.py`, `costs.py`, `atomic.py`). The package has no tests of its own; they live in the root suite.
 - `fingerprint.py` (`canonical_json`) is the one home of canonical JSON: sorted keys, compact
-  separators, NaN fails loud. `tests/unit/test_core_fingerprint.py`;
+  separators, NaN fails loud. `sha256_file` is the one home of hashing a whole file, read in
+  1 MiB chunks. `tests/unit/test_core_fingerprint.py`;
   [engineering § One home per helper](engineering.md#one-home-per-helper).
 - Tests: `tests/unit/test_core_types.py`, `tests/unit/test_core_atomic.py`, `tests/unit/test_bar_invariants.py`,
   `tests/unit/test_corporate_actions.py`, `tests/unit/test_universe_store.py`,

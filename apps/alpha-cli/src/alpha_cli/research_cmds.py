@@ -21,12 +21,6 @@ from alpha_cli._cli_json import emit as _emit
 from alpha_cli._cli_json import json_object_option as _object
 from alpha_cli._hypothesis_scan import verified_screening_reference
 from alpha_cli._research_cmd_parts import (
-    _D1_NEXT_ACTION_AFTER as _D1_NEXT_ACTION_AFTER,
-)
-from alpha_cli._research_cmd_parts import (
-    _D2_NEXT_ACTION_AFTER as _D2_NEXT_ACTION_AFTER,
-)
-from alpha_cli._research_cmd_parts import (
     _D2_NEXT_ACTION_DURING as _D2_NEXT_ACTION_DURING,
 )
 from alpha_cli._research_cmd_parts import (
@@ -70,24 +64,6 @@ from alpha_cli._research_cmd_parts import (
 )
 from alpha_cli._research_cmd_parts import (
     _post_d0_route as _post_d0_route,
-)
-from alpha_cli._research_cmd_parts import (
-    _record_completed_d0 as _record_completed_d0,
-)
-from alpha_cli._research_cmd_parts import (
-    _record_completed_d1 as _record_completed_d1,
-)
-from alpha_cli._research_cmd_parts import (
-    _record_completed_d2 as _record_completed_d2,
-)
-from alpha_cli._research_cmd_parts import (
-    _recover_completed_d0 as _recover_completed_d0,
-)
-from alpha_cli._research_cmd_parts import (
-    _recover_completed_d1 as _recover_completed_d1,
-)
-from alpha_cli._research_cmd_parts import (
-    _recover_completed_d2 as _recover_completed_d2,
 )
 from alpha_cli._research_cmd_parts import (
     _require_resolved_material as _require_resolved_material,
@@ -172,6 +148,30 @@ from alpha_cli.research_runtime import (
 )
 from alpha_cli.research_runtime import (
     registered_d0_operator as registered_d0_operator,
+)
+from alpha_cli.research_stage_completion import (
+    _D1_NEXT_ACTION_AFTER as _D1_NEXT_ACTION_AFTER,
+)
+from alpha_cli.research_stage_completion import (
+    _D2_NEXT_ACTION_AFTER as _D2_NEXT_ACTION_AFTER,
+)
+from alpha_cli.research_stage_completion import (
+    _record_completed_d0 as _record_completed_d0,
+)
+from alpha_cli.research_stage_completion import (
+    _record_completed_d1 as _record_completed_d1,
+)
+from alpha_cli.research_stage_completion import (
+    _record_completed_d2 as _record_completed_d2,
+)
+from alpha_cli.research_stage_completion import (
+    _recover_completed_d0 as _recover_completed_d0,
+)
+from alpha_cli.research_stage_completion import (
+    _recover_completed_d1 as _recover_completed_d1,
+)
+from alpha_cli.research_stage_completion import (
+    _recover_completed_d2 as _recover_completed_d2,
 )
 from alpha_cli.study_semantic import VerifiedBlindSemanticReadV1
 from alpha_core import DataError

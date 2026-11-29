@@ -1,4 +1,4 @@
-// Shared building blocks for the Run Detail tabs: sections, metric grids, and the ExplainCard —
+// Shared building blocks for the Run Detail tabs: sections, metrics, and the ExplainCard —
 // the one component that renders any Explained story in the active explanation mode
 // (narrative teaches, terse annotates; the toggle lives in state/settings).
 

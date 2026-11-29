@@ -1,8 +1,6 @@
-// Toolbar (spec 2026-09-01 §4.2 item 3; artboard 1-Terminal): chart-type, crosshair, grid and
-// zoom glyphs that drive the price chart through `chartControls`; timeframes (only what the data
-// house serves is enabled); Data / Research / Run / Stop / Report glyphs; the Profile combo; the
-// symbol · venue · timeframe combo; and the `Search Ctrl+K` field. Every enabled button opens a real surface; Stop is disabled
-// because the terminal owns no running process (jobs cancel from the Jobs table).
+// Chart controls (spec 2026-09-01 §4.2 item 3; artboard 1-Terminal): chart-type, crosshair, grid and
+// zoom glyphs that drive the price chart through `chartControls`, and the workspace-mode attribute.
+
 
 import { useEffect } from 'react'
 

@@ -191,12 +191,12 @@ def test_json_retries(
         reply = gw.chat(request(response_format={"type": "json_object"}))
         assert json.loads(reply["choices"][0]["message"]["content"])["fake"] is True
     assert logged(gw)[-1]["attempts"] == attempts
-    assert gw.budget.status()["months"][mod.month()]["calls"] == attempts
+    assert gw.budget.status()["months"][mod.budget_impl.month()]["calls"] == attempts
 
 
 def test_budget_caps_and_atomic_concurrency(mod: ModuleType, tmp_path: Path) -> None:
     settings = mod.Settings(data_dir=tmp_path, run_id="a", run_max_calls=7)
-    budget = mod.Budget(settings)
+    budget = mod.budget_impl.Budget(settings)
 
     def reserve(_: int) -> bool:
         try:
@@ -218,7 +218,7 @@ def test_budget_caps_and_atomic_concurrency(mod: ModuleType, tmp_path: Path) -> 
 @pytest.mark.parametrize("cap", ["run_max_usd", "month_max_usd"])
 def test_usd_reservation_and_settlement(mod: ModuleType, tmp_path: Path, cap: str) -> None:
     settings = mod.Settings(data_dir=tmp_path, run_id="a", run_max_usd=1, month_max_usd=1)
-    budget = mod.Budget(settings)
+    budget = mod.budget_impl.Budget(settings)
     ticket = budget.reserve(0.8)
     budget.settle(ticket, 0.2)
     assert budget.status()["runs"]["a"]["usd"] == pytest.approx(0.2)
@@ -676,7 +676,7 @@ def test_ollama_rejects_invalid_token_count(
 
 def test_budget_lock_failure_is_openai_shaped(mod: ModuleType, tmp_path: Path) -> None:
     # Isolate the lock primitive; no gateway or data directory is started here.
-    budget = object.__new__(mod.Budget)
+    budget = object.__new__(mod.budget_impl.Budget)
     budget.lock_path = tmp_path  # Opening a directory as a lock file must fail closed.
     with pytest.raises(mod.GatewayError) as error, budget.locked():
         pytest.fail("unreadable lock granted a reservation")

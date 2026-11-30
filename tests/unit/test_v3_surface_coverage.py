@@ -14,6 +14,8 @@ from fastapi import HTTPException
 from alpha_mcp import _control
 from alpha_web import (
     _ml,
+    _ml_exchanges,
+    _ml_experiment_list,
     _ml_experiment_preflight,
     _ml_job_process,
     _ml_job_runner,
@@ -51,16 +53,14 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
 
     for name in ("readiness", "service_status"):
         monkeypatch.setattr(_ml_service_status, name, record(name))
+    for name in ("list_exchanges", "exchange_detail", "exchange_result", "evaluate_exchange"):
+        monkeypatch.setattr(_ml_exchanges, name, record(name))
+    monkeypatch.setattr(_ml_experiment_list, "list_experiments", record("list_experiments"))
     for name in (
         "list_input_bundles",
         "input_bundle",
         "launch_input_generation",
-        "list_exchanges",
-        "list_experiments",
         "launch_experiment_generation",
-        "exchange_detail",
-        "exchange_result",
-        "evaluate_exchange",
         "exchange_tearsheet",
         "replay_tearsheet",
         "launch_action",
@@ -125,7 +125,7 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
 
 def test_ml_projection_parsers_and_safe_resource_pages(tmp_path: Path) -> None:
     with pytest.raises(_ml_json.MlNotFoundError, match="invalid exchange_id"):
-        _ml.exchange_result("../escape", data_dir=tmp_path)
+        _ml_exchanges.exchange_result("../escape", data_dir=tmp_path)
     with pytest.raises(_ml_json.MlError, match="invalid immutable"):
         _ml_json._json_object(tmp_path / "missing.json", "record")
 
@@ -169,7 +169,7 @@ def test_ml_projection_parsers_and_safe_resource_pages(tmp_path: Path) -> None:
     exchanges = tmp_path / "control" / "ml" / "exchanges"
     empty = exchanges / ("2" * 32)
     empty.mkdir(parents=True)
-    exchange_page = _ml.list_exchanges(data_dir=tmp_path, limit=10, offset=0)
+    exchange_page = _ml_exchanges.list_exchanges(data_dir=tmp_path, limit=10, offset=0)
     assert exchange_page["items"][0]["status"] == "empty"
     prepared = exchanges / ("3" * 32)
     prepared.mkdir()
@@ -178,7 +178,7 @@ def test_ml_projection_parsers_and_safe_resource_pages(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     with pytest.raises(_ml_json.MlNotFoundError, match="result is not available"):
-        _ml.exchange_result("3" * 32, data_dir=tmp_path)
+        _ml_exchanges.exchange_result("3" * 32, data_dir=tmp_path)
     tear = _ml.exchange_tearsheet(
         "3" * 32,
         data_dir=tmp_path,
@@ -228,16 +228,21 @@ def test_ml_readiness_status_and_diagnostic_fallbacks(
     assert status["active_job_id"] == "job-1"
     assert "active" in cast(str, status["message"])
 
-    assert _ml._job_exchange({"request": "invalid"}) is None
-    assert _ml._job_exchange({"request": {"exchange_id": "bad"}}) is None
-    assert _ml._diagnostic_metrics(None) == {
+    assert _ml_experiment_list._job_exchange({"request": "invalid"}) is None
+    assert _ml_experiment_list._job_exchange({"request": {"exchange_id": "bad"}}) is None
+    assert _ml_experiment_list._diagnostic_metrics(None) == {
         "ic": None,
         "rank_ic": None,
         "turnover": None,
         "costed_return": None,
     }
-    assert _ml._diagnostic_metrics({"diagnostics": "invalid"})["ic"] is None
-    assert _ml._diagnostic_metrics({"diagnostics": {"signal_analysis": "invalid"}})["ic"] is None
+    assert _ml_experiment_list._diagnostic_metrics({"diagnostics": "invalid"})["ic"] is None
+    assert (
+        _ml_experiment_list._diagnostic_metrics({"diagnostics": {"signal_analysis": "invalid"}})[
+            "ic"
+        ]
+        is None
+    )
 
 
 def test_ml_durable_job_execution_journals_success_failure_and_timeout(

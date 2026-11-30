@@ -8,7 +8,14 @@ import polars as pl
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import Field, JsonValue, field_validator, model_validator
 
-from alpha_web import _ml, _ml_experiment_preflight, _ml_json, _ml_service_status
+from alpha_web import (
+    _ml,
+    _ml_exchanges,
+    _ml_experiment_list,
+    _ml_experiment_preflight,
+    _ml_json,
+    _ml_service_status,
+)
 from alpha_web.api._common import data_dir
 from alpha_web.api.ml_diagnostic_models import (
     MlCosts,
@@ -422,7 +429,7 @@ def get_exchanges(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
 ) -> dict[str, object]:
-    return _ml.list_exchanges(data_dir=data_dir(), limit=limit, offset=offset)
+    return _ml_exchanges.list_exchanges(data_dir=data_dir(), limit=limit, offset=offset)
 
 
 @router.get("/experiments", response_model=MlExperimentPage)
@@ -433,7 +440,7 @@ def get_experiments(
 ) -> dict[str, object]:
     """Project-aware summaries over immutable worker exchange experiments."""
     try:
-        return _ml.list_experiments(
+        return _ml_experiment_list.list_experiments(
             data_dir=data_dir(), project_id=project_id, limit=limit, offset=offset
         )
     except (RuntimeError, OSError) as exc:
@@ -480,7 +487,7 @@ def generate_experiment(body: MlExperimentGenerateRequest) -> dict[str, object]:
 @router.get("/exchanges/{exchange_id}", response_model=MlExchangeDetail)
 def get_exchange(exchange_id: OpaqueId) -> dict[str, object]:
     try:
-        return _ml.exchange_detail(exchange_id, data_dir=data_dir())
+        return _ml_exchanges.exchange_detail(exchange_id, data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -489,7 +496,7 @@ def get_exchange(exchange_id: OpaqueId) -> dict[str, object]:
 def get_exchange_result(exchange_id: OpaqueId) -> dict[str, object]:
     """Validated portable worker completion metadata; model objects never cross this route."""
     try:
-        return _ml.exchange_result(exchange_id, data_dir=data_dir())
+        return _ml_exchanges.exchange_result(exchange_id, data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -498,7 +505,7 @@ def get_exchange_result(exchange_id: OpaqueId) -> dict[str, object]:
 def get_evaluation(exchange_id: OpaqueId) -> dict[str, object]:
     """Validated portable score diagnostics; not an ALPHA verdict."""
     try:
-        return _ml.evaluate_exchange(exchange_id, data_dir=data_dir())
+        return _ml_exchanges.evaluate_exchange(exchange_id, data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 

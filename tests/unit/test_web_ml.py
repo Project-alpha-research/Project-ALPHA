@@ -24,6 +24,8 @@ from alpha_cli.ml_contract import SUPPORTED_CONTRACT_SCHEMA_VERSIONS
 from alpha_web import (
     _catalog,
     _ml,
+    _ml_exchanges,
+    _ml_experiment_list,
     _ml_experiment_preflight,
     _ml_job_process,
     _ml_job_runner,
@@ -252,7 +254,7 @@ def ml_response_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple
             "membership_status": membership_status,
         }
 
-    monkeypatch.setattr(_ml, "_run_json", run_json)
+    monkeypatch.setattr(_ml_exchanges, "_run_json", run_json)
     return TestClient(create_app()), exchange
 
 
@@ -285,7 +287,7 @@ def test_ml_responses_preserve_existing_artifact_versions(
 
     assert response.status_code == 200
     if not suffix:
-        expected = _ml.exchange_detail(EXCHANGE_ID, data_dir=exchange.parents[3])
+        expected = _ml_exchanges.exchange_detail(EXCHANGE_ID, data_dir=exchange.parents[3])
         assert response.json() == expected
         assert response.json()["contract"]["schema_version"] == schema_version
         assert response.json()["contract"]["model"]["name"] == model
@@ -437,7 +439,7 @@ def test_exchange_projection_omits_raw_paths_and_bounds_diagnostics(
 ) -> None:
     _write_exchange(tmp_path)
     monkeypatch.setattr(
-        _ml,
+        _ml_exchanges,
         "_run_json",
         lambda args, **kwargs: (
             {"status": "validated", "membership_status": "current_membership_warning"}
@@ -450,7 +452,7 @@ def test_exchange_projection_omits_raw_paths_and_bounds_diagnostics(
         ),
     )
 
-    detail = _ml.exchange_detail(EXCHANGE_ID, data_dir=tmp_path)
+    detail = _ml_exchanges.exchange_detail(EXCHANGE_ID, data_dir=tmp_path)
     tear = _ml.exchange_tearsheet(
         EXCHANGE_ID,
         data_dir=tmp_path,
@@ -578,7 +580,7 @@ def test_existing_exchanges_project_to_frontend_ml_experiments(
 ) -> None:
     _write_exchange(tmp_path)
     monkeypatch.setattr(
-        _ml,
+        _ml_experiment_list,
         "_durable_jobs",
         lambda **_: [
             {
@@ -598,7 +600,9 @@ def test_existing_exchanges_project_to_frontend_ml_experiments(
         ],
     )
 
-    page = _ml.list_experiments(data_dir=tmp_path, project_id="project-1", limit=10, offset=0)
+    page = _ml_experiment_list.list_experiments(
+        data_dir=tmp_path, project_id="project-1", limit=10, offset=0
+    )
 
     item = page["items"][0]
     assert item["experiment_id"] == EXCHANGE_ID
@@ -713,7 +717,7 @@ def test_qlib_suite_projects_managed_exchange_and_canonical_replay(
 ) -> None:
     _write_exchange(tmp_path)
     monkeypatch.setattr(
-        _ml,
+        _ml_experiment_list,
         "_durable_jobs",
         lambda **_: [
             {
@@ -729,7 +733,9 @@ def test_qlib_suite_projects_managed_exchange_and_canonical_replay(
         ],
     )
 
-    page = _ml.list_experiments(data_dir=tmp_path, project_id="project-1", limit=10, offset=0)
+    page = _ml_experiment_list.list_experiments(
+        data_dir=tmp_path, project_id="project-1", limit=10, offset=0
+    )
 
     item = page["items"][0]
     assert item["experiment_id"] == EXCHANGE_ID
@@ -739,7 +745,7 @@ def test_qlib_suite_projects_managed_exchange_and_canonical_replay(
 
 def test_exchange_ids_and_input_bundles_are_traversal_safe(tmp_path: Path) -> None:
     with pytest.raises(_ml_json.MlNotFoundError, match="invalid exchange_id"):
-        _ml.exchange_detail("../secret", data_dir=tmp_path)
+        _ml_exchanges.exchange_detail("../secret", data_dir=tmp_path)
 
     input_dir = tmp_path / "control" / "ml" / "inputs" / INPUT_ID
     input_dir.mkdir(parents=True)
@@ -758,11 +764,11 @@ def test_exchange_projection_rejects_duplicate_or_nonfinite_control_json(tmp_pat
     exchange.mkdir(parents=True)
     (exchange / "request.json").write_text('{"schema_version":1,"schema_version":2}')
     with pytest.raises(_ml_json.MlError, match="duplicate key"):
-        _ml.exchange_detail(EXCHANGE_ID, data_dir=tmp_path)
+        _ml_exchanges.exchange_detail(EXCHANGE_ID, data_dir=tmp_path)
 
     (exchange / "request.json").write_text('{"schema_version":NaN}')
     with pytest.raises(_ml_json.MlError, match="non-finite"):
-        _ml.exchange_detail(EXCHANGE_ID, data_dir=tmp_path)
+        _ml_exchanges.exchange_detail(EXCHANGE_ID, data_dir=tmp_path)
 
 
 def test_canonical_replay_tearsheet_reads_only_declared_ml_artifacts(tmp_path: Path) -> None:

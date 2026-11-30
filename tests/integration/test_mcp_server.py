@@ -16,7 +16,7 @@ from pathlib import Path
 import anyio
 import pytest
 
-from alpha_cli.control_store import ControlStore
+from alpha_cli.job_store import JobStore
 from alpha_core import DataError
 from alpha_data.snapshot import create_snapshot
 from alpha_data.store import ParquetStore
@@ -75,7 +75,7 @@ def test_forecast_run_tool_returns_manifest(
     assert manifest["model"]["model_id"] == "fake"
     assert server.get_run(manifest["run_id"])["run_id"] == manifest["run_id"]
     assert any(r["run_id"] == manifest["run_id"] for r in server.list_runs())
-    jobs = ControlStore(tmp_path).list_jobs()
+    jobs = JobStore(tmp_path).list_jobs()
     assert len(jobs) == 1
     assert jobs[0]["kind"] == "kronos_forecast"
     assert jobs[0]["status"] == "succeeded"
@@ -209,7 +209,7 @@ def test_control_plane_tools_round_trip_through_cli(
     )
     assert job["status"] == "queued"
     assert server.list_development_jobs(limit=1)["items"][0]["job_id"] == job["job_id"]
-    ControlStore(tmp_path).append_job_event(
+    JobStore(tmp_path).append_job_event(
         job["job_id"], event_type="log", payload={"message": "latest"}
     )
     journal = server.get_development_job(job["job_id"], event_limit=1)

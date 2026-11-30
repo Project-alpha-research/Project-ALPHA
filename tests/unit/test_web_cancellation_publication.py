@@ -11,7 +11,7 @@ from typing import Any, Literal, cast
 import pytest
 
 from alpha_cli import durable_lease
-from alpha_cli.control_store import ControlStore
+from alpha_cli.job_store import JobStore
 from alpha_web import _catalog, _invoke
 
 
@@ -22,7 +22,7 @@ from alpha_web import _catalog, _invoke
 def test_cancel_publication_is_truthful_and_never_repeats_a_terminal_transition(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str
 ) -> None:
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job_id = "77777777-7777-4777-8777-777777777777"
     writes: list[str] = []
     reads: list[str] = []
@@ -103,7 +103,7 @@ def test_cancel_publication_is_truthful_and_never_repeats_a_terminal_transition(
 def test_cancel_publication_cli_timeout_keeps_capacity_within_existing_budget(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job_id = "88888888-8888-4888-8888-888888888888"
     store.create_job(kind="ml_train", request={"fixture": True}, job_id=job_id)
     store.set_job_status(job_id, "running")

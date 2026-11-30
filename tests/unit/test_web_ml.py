@@ -18,8 +18,8 @@ from fastapi.exceptions import ResponseValidationError
 from fastapi.testclient import TestClient
 
 from alpha_cli.artifact_contract import artifact_contract
-from alpha_cli.control_store import ControlStore
 from alpha_cli.durable_lease import DEFAULT_TERMINATE_GRACE_SECONDS
+from alpha_cli.job_store import JobStore
 from alpha_cli.ml_contract import SUPPORTED_CONTRACT_SCHEMA_VERSIONS
 from alpha_web import _catalog, _ml
 from alpha_web.api import ml as ml_api
@@ -995,7 +995,7 @@ def test_silent_ml_child_honours_audited_cancellation_and_releases_capacity(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, journal_startup_delay: float
 ) -> None:
     job_id = "88888888-8888-4888-8888-888888888888"
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     store.create_job(kind="ml_train", request={"test": "cancel"}, job_id=job_id)
     store.set_job_status(job_id, "running")
     monkeypatch.setattr(_ml, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.03)
@@ -1072,7 +1072,7 @@ def test_lost_heartbeat_response_reconciles_audited_cancellation_after_cleanup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cancel_requested: bool
 ) -> None:
     job_id = "77777777-7777-4777-8777-777777777777"
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     store.create_job(kind="ml_train", request={"test": "lost heartbeat"}, job_id=job_id)
     store.set_job_status(job_id, "running")
     children: list[subprocess.Popen[str]] = []

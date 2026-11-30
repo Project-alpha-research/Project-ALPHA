@@ -28,7 +28,7 @@ always work end to end on real data:
 - Owner acts need explicit local owner confirmation; no route reaches live capital.
   [Owner](docs/reference/invariants/research-integrity.md#owner-authority),
   [capital](docs/reference/invariants/research-integrity.md#no-live-capital)
-  (tests: `tests/unit/test_owner_local_confirmation.py`, `tests/unit/test_generic_command_catalog.py`)
+  (test: `tests/unit/test_generic_command_catalog.py`)
 - UI, MCP, model output, account state and passing checks confer no authority; infer no approvals.
   [Rule](docs/reference/invariants/research-integrity.md#owner-authority) (test: `tests/unit/test_claude_harness_hooks.py`)
 - Obey the layered import DAG (`uv run lint-imports`); web and MCP run `alpha` as a subprocess for

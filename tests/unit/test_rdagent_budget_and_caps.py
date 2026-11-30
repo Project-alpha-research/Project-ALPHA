@@ -13,6 +13,7 @@ import pytest
 
 from tests.unit._rdagent_support import _Backend, _upstream_graph, coder_parts, failed_call
 from tests.unit._rdagent_support import unfinished_session as unfinished_session
+from workers.rdagent import gateway_provider
 from workers.rdagent import model_gateway as gateway
 
 
@@ -61,7 +62,7 @@ def test_gateway_counts_timeout_retry_only_after_reservation(
     def timed_out(*args: Any) -> dict[str, Any]:
         raise gateway.GatewayError(504, "provider_timeout", "provider read timed out")
 
-    monkeypatch.setattr(gateway, "_post_json", timed_out)
+    monkeypatch.setattr(gateway_provider, "_post_json", timed_out)
     # The gateway refuses a data dir inside any git checkout, so this test uses the system
     # temp folder directly.
     with tempfile.TemporaryDirectory(

@@ -616,7 +616,7 @@ def test_api_forwarding_and_actual_prices(
             },
         }
 
-    monkeypatch.setattr(mod, "post_json", provider)
+    monkeypatch.setattr(mod.provider_impl, "post_json", provider)
     result = mod.ApiChat(settings).complete(payload, "prompt", "system", "medium", None)
     assert captured == [
         (
@@ -643,7 +643,7 @@ def test_ollama_preserves_input_and_usage(
         captured.append((url, body))
         return {"embeddings": [[1.0, 2.0], [3.0, 4.0]], "prompt_eval_count": 17}
 
-    monkeypatch.setattr(mod, "post_json", provider)
+    monkeypatch.setattr(mod.provider_impl, "post_json", provider)
     backend = mod.OllamaEmbeddings(mod.Settings(data_dir=tmp_path, run_id="x"))
     result = backend.embed(texts)
     assert captured == [
@@ -668,7 +668,9 @@ def test_ollama_rejects_invalid_token_count(
     mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        mod, "post_json", lambda *args: {"embeddings": [[1.0]], "prompt_eval_count": -3}
+        mod.provider_impl,
+        "post_json",
+        lambda *args: {"embeddings": [[1.0]], "prompt_eval_count": -3},
     )
     backend = mod.OllamaEmbeddings(mod.Settings(data_dir=tmp_path, run_id="x"))
     with pytest.raises(mod.GatewayError) as error:
@@ -724,7 +726,7 @@ def test_openrouter_requires_parameters_and_settles_the_charged_cost(
         bodies.append(body)
         return {"choices": [{"message": {"content": '{"ok": true}'}}], "usage": dict(usage)}
 
-    monkeypatch.setattr(mod, "post_json", provider)
+    monkeypatch.setattr(mod.provider_impl, "post_json", provider)
     payload = request(temperature=0.5, response_format={"type": "json_object"})
     result = mod.ApiChat(settings).complete(payload, "p", "s", "medium", None)
     assert bodies[0]["provider"] == {"require_parameters": True}
@@ -760,7 +762,7 @@ def test_plain_api_route_adds_no_openrouter_fields(
             "usage": {"prompt_tokens": 1, "completion_tokens": 1},
         }
 
-    monkeypatch.setattr(mod, "post_json", provider)
+    monkeypatch.setattr(mod.provider_impl, "post_json", provider)
     mod.ApiChat(settings).complete(request(), "p", "s", "medium", None)
     assert "provider" not in bodies[0] and "usage" not in bodies[0]
 
@@ -779,7 +781,7 @@ def test_gateway_settles_the_budget_on_openrouter_cost_and_logs_the_estimate(
             "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "cost": 0.0007},
         }
 
-    monkeypatch.setattr(mod, "post_json", provider)
+    monkeypatch.setattr(mod.provider_impl, "post_json", provider)
     gw = mod.Gateway(
         mod.Settings(
             data_dir=tmp_path,
@@ -840,7 +842,7 @@ def test_a_stuck_provider_call_ends_as_provider_timeout_and_is_retried_within_th
         time.sleep(5)  # longer than the limit; the gateway must not wait for it
         return _reply()
 
-    monkeypatch.setattr(mod, "_post_json", stuck)
+    monkeypatch.setattr(mod.provider_impl, "_post_json", stuck)
     gw = _api_gateway(mod, tmp_path, api_timeout=0.2)
     started = time.monotonic()
     with pytest.raises(mod.GatewayError) as error:
@@ -863,7 +865,7 @@ def test_an_empty_reply_is_retried_once_then_succeeds(
     monkeypatch.setenv("ALPHA_GATEWAY_API_KEY", "sk-test-not-real")
     monkeypatch.setenv("ALPHA_GATEWAY_API_BASE", "https://example.com/api/v1")
     replies = [_reply(None), _reply()]
-    monkeypatch.setattr(mod, "_post_json", lambda *args: replies.pop(0))
+    monkeypatch.setattr(mod.provider_impl, "_post_json", lambda *args: replies.pop(0))
     gw = _api_gateway(mod, tmp_path)
     gw.chat(request(response_format={"type": "json_object"}))
     row = logged(gw)[-1]
@@ -876,7 +878,7 @@ def test_retries_stop_at_the_call_cap(
 ) -> None:
     monkeypatch.setenv("ALPHA_GATEWAY_API_KEY", "sk-test-not-real")
     monkeypatch.setenv("ALPHA_GATEWAY_API_BASE", "https://example.com/api/v1")
-    monkeypatch.setattr(mod, "_post_json", lambda *args: _reply(None))
+    monkeypatch.setattr(mod.provider_impl, "_post_json", lambda *args: _reply(None))
     gw = _api_gateway(mod, tmp_path, run_max_calls=1, provider_retries=3)
     with pytest.raises(mod.GatewayError) as error:
         gw.chat(request())

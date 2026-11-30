@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from . import gateway_embeddings as embeddings_impl
-    from .model_gateway import Settings
+    from .gateway_provider import Settings
 else:
     if not __package__:
         sys.path.insert(0, str(Path(__file__).resolve().parent))

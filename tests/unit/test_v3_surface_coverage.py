@@ -12,7 +12,7 @@ import pytest
 from fastapi import HTTPException
 
 from alpha_mcp import _control
-from alpha_web import _ml, _ml_job_process, _ml_json
+from alpha_web import _ml, _ml_job_process, _ml_job_runner, _ml_json
 from alpha_web.api import ml as ml_api
 
 
@@ -241,18 +241,20 @@ def test_ml_durable_job_execution_journals_success_failure_and_timeout(
         journal.append(args)
         return {"status": "ok"}
 
-    monkeypatch.setattr(_ml, "_journal", journal_call)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal_call)
     monkeypatch.setattr(
-        _ml,
+        _ml_job_runner,
         "_run_process",
         lambda *args, **kwargs: (2, "", f"{tmp_path}/secret failure"),
     )
-    _ml._execute_job("job-fail", "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60)
+    _ml_job_runner._execute_job(
+        "job-fail", "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60
+    )
     assert journal[-1][3] == "failed"
     assert str(tmp_path) not in " ".join(journal[-1])
 
     monkeypatch.setattr(
-        _ml,
+        _ml_job_runner,
         "_run_process",
         lambda *args, **kwargs: (
             0,
@@ -260,7 +262,7 @@ def test_ml_durable_job_execution_journals_success_failure_and_timeout(
             "",
         ),
     )
-    _ml._execute_job(
+    _ml_job_runner._execute_job(
         "job-success", "replay", ["ml", "replay"], data_dir=tmp_path, timeout_seconds=60
     )
     assert "--result-run-id" in journal[-1]
@@ -270,12 +272,14 @@ def test_ml_durable_job_execution_journals_success_failure_and_timeout(
         del args, kwargs
         raise subprocess.TimeoutExpired(["alpha"], 60)
 
-    monkeypatch.setattr(_ml, "_run_process", timeout)
-    _ml._execute_job("job-timeout", "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60)
+    monkeypatch.setattr(_ml_job_runner, "_run_process", timeout)
+    _ml_job_runner._execute_job(
+        "job-timeout", "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60
+    )
     assert "exceeded 60 seconds" in " ".join(journal[-1])
 
-    monkeypatch.setattr(_ml, "_run_process", lambda *args, **kwargs: (0, "not-json", ""))
-    _ml._execute_job(
+    monkeypatch.setattr(_ml_job_runner, "_run_process", lambda *args, **kwargs: (0, "not-json", ""))
+    _ml_job_runner._execute_job(
         "job-invalid", "import", ["ml", "import"], data_dir=tmp_path, timeout_seconds=60
     )
     assert journal[-1][3] == "failed"
@@ -291,29 +295,31 @@ def test_ml_pipeline_journals_each_terminal_branch(
         journal.append(args)
         return {"status": "ok"}
 
-    monkeypatch.setattr(_ml, "_journal", journal_call)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal_call)
     monkeypatch.setattr(
-        _ml,
+        _ml_job_runner,
         "_run_process",
         lambda *args, **kwargs: (0, '{"status":"prepared","rows":20}', ""),
     )
-    _ml._execute_pipeline("job-success", [("prepare", ["ml", "prepare"], 60)], data_dir=tmp_path)
+    _ml_job_runner._execute_pipeline(
+        "job-success", [("prepare", ["ml", "prepare"], 60)], data_dir=tmp_path
+    )
     assert journal[-1][3] == "succeeded"
 
-    monkeypatch.setattr(_ml, "_run_process", lambda *args, **kwargs: (2, "", "failed"))
-    _ml._execute_pipeline("job-fail", [("prepare", ["ml"], 60)], data_dir=tmp_path)
+    monkeypatch.setattr(_ml_job_runner, "_run_process", lambda *args, **kwargs: (2, "", "failed"))
+    _ml_job_runner._execute_pipeline("job-fail", [("prepare", ["ml"], 60)], data_dir=tmp_path)
     assert journal[-1][3] == "failed"
 
     def timeout(*args: object, **kwargs: object) -> NoReturn:
         del args, kwargs
         raise subprocess.TimeoutExpired(["alpha"], 60)
 
-    monkeypatch.setattr(_ml, "_run_process", timeout)
-    _ml._execute_pipeline("job-timeout", [("prepare", ["ml"], 60)], data_dir=tmp_path)
+    monkeypatch.setattr(_ml_job_runner, "_run_process", timeout)
+    _ml_job_runner._execute_pipeline("job-timeout", [("prepare", ["ml"], 60)], data_dir=tmp_path)
     assert "exceeded 60 seconds" in " ".join(journal[-1])
 
-    monkeypatch.setattr(_ml, "_run_process", lambda *args, **kwargs: (0, "invalid", ""))
-    _ml._execute_pipeline("job-invalid", [("prepare", ["ml"], 60)], data_dir=tmp_path)
+    monkeypatch.setattr(_ml_job_runner, "_run_process", lambda *args, **kwargs: (0, "invalid", ""))
+    _ml_job_runner._execute_pipeline("job-invalid", [("prepare", ["ml"], 60)], data_dir=tmp_path)
     assert journal[-1][3] == "failed"
 
 
@@ -333,7 +339,7 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
 
     def start_job(
         job_id: str,
-        action: _ml.MlAction,
+        action: _ml_job_runner.MlAction,
         args: list[str],
         *,
         data_dir: Path,
@@ -343,7 +349,7 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
         started.append((action, args, timeout_seconds))
         assert job_id == "job-1"
 
-    monkeypatch.setattr(_ml, "_journal", journal_call)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal_call)
     monkeypatch.setattr(_ml, "_start_job", start_job)
     for action in ("train", "import", "prepare-replay", "replay"):
         result = _ml.launch_action(
@@ -371,7 +377,7 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
             raise RuntimeError("heavyweight job capacity is occupied by suite:kronos job x")
         return {"job_id": "job-1"}
 
-    monkeypatch.setattr(_ml, "_journal", busy_journal)
+    monkeypatch.setattr(_ml_job_runner, "_journal", busy_journal)
     with pytest.raises(_ml_json.MlBusyError, match="heavyweight"):
         _ml.launch_action(
             "train",

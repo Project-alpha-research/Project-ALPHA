@@ -142,8 +142,8 @@ Rules for the pinned RD-Agent worker in `workers/rdagent/`. The other workers ar
 
 Flat entry scripts and pinned locks that run Microsoft RD-Agent's native loops (synthetic fixtures, rule and costed probes, the stock RDLoop) in their own
 environments for the CLI's native job supervisor, plus `model_gateway.py` (RD-Agent's local model route) and the ALPHA-judged factor loop
-(`factor_loop_launch.py`, `factor_loop_entry.py`, `alpha_factor_judge.py`, `alpha_factor_runner.py`, `alpha_factor_feedback.py`, `alpha_factor_coder.py`,
-`alpha_factor_data.py`; ADR-0049) with its cross-run research memory (`research_memory.py`) and its universe files (`universes/*.json`, ADR-0055), and
+(`factor_loop_launch.py`, `factor_loop_entry.py` and the judge, runner, feedback, scenario, coder, data and hypothesis files `alpha_factor_*.py`;
+ADR-0049) with its cross-run research memory (`research_memory.py`) and its universe files (`universes/*.json`, ADR-0055), and
 RD-Agent's own run viewer (`rdagent_viewer.py`, `rdagent_ui_entry.py`, `ui-requirements.lock`; local only). The judge leaves human-authored rule trials
 (`AlphaRuleTrialV1`, written by `alpha_cli.rdagent_rule_family`) out of RD-Agent's proposal summary. It is a separate uv project (`package = false`) with its
 own lock; no ALPHA package imports it, though its probes import ALPHA packages inside qualified profile environments. It has no market, inference or evidence

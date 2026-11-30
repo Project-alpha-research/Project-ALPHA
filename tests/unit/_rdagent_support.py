@@ -228,7 +228,12 @@ def judge_namespace() -> dict[str, Any]:
     _drop_leaked_worker_modules()
     nodes: list[ast.stmt] = [
         node
-        for file in ("alpha_factor_judge.py", "alpha_factor_runner.py", "alpha_factor_feedback.py")
+        for file in (
+            "alpha_factor_judge.py",
+            "alpha_factor_runner.py",
+            "alpha_factor_feedback.py",
+            "alpha_factor_scenario.py",
+        )
         for node in ast.parse((WORKER / file).read_text()).body
         if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign))
     ]

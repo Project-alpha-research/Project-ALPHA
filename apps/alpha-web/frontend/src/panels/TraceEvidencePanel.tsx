@@ -1,3 +1,4 @@
+// Paged list of a run's decision and trade events, with an inspector for the selected one.
 import { Timestamp } from '../util/formatTime'
 import { useEffect, useMemo, useState } from 'react'
 

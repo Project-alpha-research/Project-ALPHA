@@ -1,3 +1,4 @@
+// Chart of one recorded time series exactly as the server returned it, with a values table.
 import { withAlpha } from '../util/tokens'
 import { formatTime } from '../util/formatTime'
 import { useEffect, useRef } from 'react'

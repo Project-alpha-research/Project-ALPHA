@@ -35,7 +35,7 @@ look at it, measure it, then trade it with declared exits. It is a way of workin
   ([setup causality](../../invariants/study.md#setup-causality)).
 - A condition may read a context series (positioning or short volume) declared in a `[context]` table. The find
   then counts the days the condition was true and its separate spells, and the screen shows the plain label
-  `short-context-history` under three years of such data ([rules](../../invariants/cli-setups.md#setup-context)).
+  `short-context-history` under three years of such data ([rules](../../invariants/cli-setups-context.md#setup-context)).
 - `alpha setup find <spec>` records every match and counts separate occurrences (days within ten bars of
   each other are one). It draws contact sheets that stop at the entry open: nothing after entry is computed
   or drawn until the outcome is asked for.
@@ -71,7 +71,7 @@ capabilities on `uv run python scripts/status.py` and the tool cards for [find](
 - Tests owed: a backend test for every route, including the failure path (`tests/unit/test_web_setup_runs.py`), a vitest test for new model logic
   (`setupLabModel.test.ts`) and a browser spec when behaviour changes (`frontend/e2e/setup-lab.spec.ts`). Colours follow the
   [theme contract](../../invariants/web-frontend.md#workstation-themes-and-readability).
-- Screenshots (owner decision 2026-10-07): one baseline per platform, `*-darwin.png` and `*-linux.png`, both at a 2% pixel tolerance. Re-take the Linux ones in
+- Screenshots (an owner decision): one baseline per platform, `*-darwin.png` and `*-linux.png`, both at a 2% pixel tolerance. Re-take the Linux ones in
   the `mcr.microsoft.com/playwright:v<version>-noble` container (`--platform linux/amd64`) against a locally started backend, never by copying macOS images.
 - The default browser lane starts its own backend on port 8802 (set `ALPHA_PLAYWRIGHT_PORT` for another; never 8801). Its SPY and BTC/USDT bars are synthetic
   fixtures, labelled as such, not market evidence ([web invariants](../../invariants/web-frontend.md#tests)).
@@ -92,7 +92,7 @@ capabilities on `uv run python scripts/status.py` and the tool cards for [find](
 
 ## Decisions and open questions
 
-- Decided 2026-11-18 (orchestrator's order, reversible; see the [decisions log](../owner-decisions.md), volume 4): Setup Lab comes first.
+- Decisions: [by topic](../decisions-by-topic.md#the-screen), from the [owner decisions log](../owner-decisions.md).
 - Open: the reserve policy for setups. Today every setup read is cut at 2023-12-31 and study and trade refuse a find that saw
   the reserved period ([reserved period](../reserved-period.md#locks-it-out-rule-tests-and-setups);
   [ideas and things considered](../ideas-and-considered.md#open-questions)).

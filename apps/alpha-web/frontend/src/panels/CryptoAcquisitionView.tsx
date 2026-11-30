@@ -1,3 +1,4 @@
+// Form for choosing which crypto market data to download, with a size estimate before it starts.
 import type {
   CryptoAcquisitionRequest,
   CryptoCapabilityItem,

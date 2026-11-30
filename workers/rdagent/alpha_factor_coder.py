@@ -42,11 +42,11 @@ from rdagent.components.coder.factor_coder import FactorCoSTEER
 from rdagent.core.serialization import dump, load
 
 if TYPE_CHECKING:
+    from .embedding_memory import EmbeddingMemory, gateway_embedding
     from .loop_guard import CriticEvaluator, ProviderGuard
-    from .research_memory import EmbeddingMemory, gateway_embedding
 else:
+    from embedding_memory import EmbeddingMemory, gateway_embedding
     from loop_guard import CriticEvaluator, ProviderGuard
-    from research_memory import EmbeddingMemory, gateway_embedding
 
 
 def _code_sha256(unit: Any) -> str | None:

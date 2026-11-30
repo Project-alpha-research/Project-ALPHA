@@ -1,3 +1,4 @@
+// The chart workspace: one to four chart panels in a chosen layout, each with its own data source.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { ArchiveChartSelect } from '../components/ArchiveChartSelect'

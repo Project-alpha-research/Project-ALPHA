@@ -1,3 +1,4 @@
+// Builds the tear sheet's linked Bokeh charts (price, equity, drawdown) sharing one time axis.
 import type { ChartPalette } from '../../theme/themes'
 import { figure } from '@bokeh/bokehjs/build/js/lib/api/figure'
 import { gridplot } from '@bokeh/bokehjs/build/js/lib/api/gridplot'

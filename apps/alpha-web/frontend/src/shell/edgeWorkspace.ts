@@ -1,3 +1,4 @@
+// Says when rule conditions can be checked for the current selection, and names the desk result tabs.
 import type { ArchiveChartDataset } from '../api/client'
 import type { LinkedState } from '../context/linked'
 

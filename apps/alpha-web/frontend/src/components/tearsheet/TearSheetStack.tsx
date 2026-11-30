@@ -1,3 +1,4 @@
+// Interactive tear sheet of one run: price, equity against buy and hold, and drawdown, with a readout.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../api/client'
 import type { RunSeries } from '../../api/types'

@@ -1,3 +1,4 @@
+// Helpers for run views: chart evidence markers, run filters, forecast end returns and calendar rows.
 import type {
   ChartAnnotation,
   ChartBundle,

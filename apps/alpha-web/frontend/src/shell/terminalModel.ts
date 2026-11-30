@@ -1,3 +1,4 @@
+// Short function codes (CHART, DATA, JOBS…) for the command line, and the saved desk layout.
 import type { Profile } from '../state/settings'
 import { workflowPages, type PageId } from './workflowModel'
 

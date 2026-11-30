@@ -1,3 +1,4 @@
+// Paged table and exact CSV of the price chart's bars, for readers who cannot see the chart.
 import { Timestamp } from '../util/formatTime'
 /**
  * The price chart's accessible alternative.

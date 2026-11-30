@@ -20,6 +20,7 @@ WORKER = Path(__file__).resolve().parents[2] / "workers/rdagent"
 sys.path.insert(0, str(WORKER))
 memory = importlib.import_module("research_memory")
 store = importlib.import_module("research_memory_store")
+memory_view = importlib.import_module("research_memory_view")
 
 
 def prepare(root: Path, run_id: str = "one", **kwargs: str) -> Any:
@@ -228,7 +229,7 @@ def test_inspector_manifest_only_read_only(tmp_path: Path, populated: bool) -> N
         [
             sys.executable,
             "-B",
-            str(WORKER / "research_memory.py"),
+            str(WORKER / "research_memory_view.py"),
             "show",
             "--memory-dir",
             str(tmp_path / "memory"),
@@ -368,7 +369,7 @@ with (root/'one/work/log/__session__/0/4_record').open('wb') as f:
     ledger.write_text(
         json.dumps({"name": "failed factor", "status": "FAILED", "q": 1, "run_id": "one"}) + "\n"
     )
-    view = memory.show(tmp_path / "memory", ledger=ledger)
+    view = memory_view.show(tmp_path / "memory", ledger=ledger)
     assert view["rounds"][0]["hypothesis"] == "Remember this hypothesis", view
     assert len(view["rounds"][0]["reason"]) == 300
     assert view["rounds"][0]["alpha_verdicts"]["failed factor"][0]["status"] == "FAILED"
@@ -572,7 +573,7 @@ def test_runtime_offline_e2e(
     try:
         base_url, token = gateway.gateway()
         _run_memory_round(tmp_path, "one", base_url, token, deadline)
-        first = memory.show(tmp_path / "memory")
+        first = memory_view.show(tmp_path / "memory")
         assert len(first["rounds"]) == 1, first
         reason = first["rounds"][0]["reason"]
         assert reason
@@ -590,7 +591,7 @@ def test_runtime_offline_e2e(
             if "Your code is expected to align" in p["instructions"]
         ]
         assert coding and FAILED_CODE.strip() in coding[0]
-        view = memory.show(tmp_path / "memory")
+        view = memory_view.show(tmp_path / "memory")
         if not knowledge_only:
             hypothesis = [
                 p["prompt"]
@@ -682,7 +683,7 @@ def test_inspector_warns_about_unreadable_ledger_lines(tmp_path: Path) -> None:
     record(plan, tmp_path)
     ledger = tmp_path / "trials.jsonl"
     ledger.write_text('{"name": "a", "status": "OK"}\nnot json\n')
-    view = memory.show(tmp_path / "memory", ledger=ledger)
+    view = memory_view.show(tmp_path / "memory", ledger=ledger)
     assert "1 trial ledger line" in view["ledger_warning"]
 
 
@@ -697,9 +698,9 @@ def test_inspector_reports_alpha_rejected_task_names() -> None:
         working_trace_knowledge={"proposal": [None]},
         working_trace_error_analysis={},
     )
-    view = memory._knowledge_view(knowledge)
+    view = memory_view._knowledge_view(knowledge)
     assert view["alpha_rejected"] == ["leaky"]
-    assert "ALPHA rejected the code of: leaky" in memory._plain(
+    assert "ALPHA rejected the code of: leaky" in memory_view._plain(
         {
             "manifest": {"runs": []},
             "rounds": [],

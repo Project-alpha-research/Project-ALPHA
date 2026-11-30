@@ -1,3 +1,4 @@
+// Helpers for the indicator picker: swap one indicator and read saved favourites safely.
 import { parseIndicatorSpec, type OverlayConfig } from '../panels/chartOverlaysModel'
 
 export function replaceIndicator(config: OverlayConfig, previous: string, text: string): OverlayConfig {

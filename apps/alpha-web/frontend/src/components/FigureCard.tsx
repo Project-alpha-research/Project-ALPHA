@@ -1,3 +1,4 @@
+// Card showing one server-rendered run figure with its alt text, reading and caveats.
 /**
  * One server-rendered figure, with the text that makes it readable.
  *

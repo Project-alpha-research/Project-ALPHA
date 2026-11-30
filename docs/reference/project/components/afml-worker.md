@@ -35,7 +35,8 @@ Its output is advisory; ALPHA's own code decides what a label means.
 - Its own install and lock; no ALPHA package imports it, and it imports none.
 - Two libraries side by side; a value both implement must agree to 1e-10 or the worker stops.
 - Labels default to ALPHA's convention: highs and lows, entry at the next open, a bar touching
-  both barriers scored stop-first with the optimistic reading kept beside it.
+  both barriers scored stop-first with the optimistic reading kept beside it. The orchestrator
+  ruled this convention at owner level; ADR-0054 records it.
 - Nothing fitted on the whole sample; every look-ahead-sensitive function has a truncation test.
 - Also in the worker: purged splits by label end time with a brute-force leak checker,
   fractional differencing with d chosen on training data only, factor importance on those
@@ -44,6 +45,9 @@ Its output is advisory; ALPHA's own code decides what a label means.
 ## What is real today
 
 See the capability below on `uv run python scripts/status.py`.
+`alpha labels barrier|weights` calls the worker. ALPHA's own `barrier.py` and the worker's
+high/low labels agreed on every SPY and BTC daily event; the one designed difference is a bar
+that opens beyond a barrier, which the worker decides by its open.
 
 ## Where it lives
 
@@ -58,12 +62,8 @@ See the capability below on `uv run python scripts/status.py`.
 
 ## Decisions and open questions
 
-- No owner decision about this part is in the [owner decisions log](../owner-decisions.md) yet.
-  The barrier convention (highs and lows, stop-first on an ambiguous bar) was ruled at owner
-  level by the orchestrator on 2026-11-16 and is recorded in ADR-0054.
-- `alpha labels barrier|weights` calls the worker. ALPHA's own `barrier.py` and the worker's
-  high/low labels agreed on every SPY and BTC daily event (2026-11-16); the one designed difference
-  is a bar that opens beyond a barrier, which the worker decides by its open.
+- Decisions: [by topic](../decisions-by-topic.md#tools-kronos-monte-carlo), from the
+  [owner decisions log](../owner-decisions.md); no owner decision names this part yet.
 
 ## Never
 

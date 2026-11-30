@@ -1,3 +1,4 @@
+// Lists every window the Workstation can open and the docked panels around them.
 /**
  * Document and dock registries (spec 2026-09-01 §4.2, Approach A).
  *

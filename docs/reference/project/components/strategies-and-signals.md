@@ -75,13 +75,12 @@ See the capabilities below on `uv run python scripts/status.py`.
 
 ## Decisions and open questions
 
-- Owner decisions: see the [decisions log](../owner-decisions.md). Chart-setup work (find, study, trade) has its own page, [Setup Lab](setup-lab.md).
-- Decided 2026-11-18: lookalike search and the chart-pattern and trend-line code are RD-Agent's tools, to be
-  wired in and never slimmed away ([log](../owner-decisions-5.md#2026-11-18-kronos-the-four-monte-carlos-lookalike-and-pattern-tools-are-rd-agents-toolbox)).
-- Decided 2026-11-14: the owner's own chart setups stand equal to RD-Agent's ideas (design brief, linked above).
+- Decisions: [by topic](../decisions-by-topic.md#tools-kronos-monte-carlo), from the [owner decisions log](../owner-decisions.md).
 
 ## Never
 
+- Never slim away lookalike search or the chart-pattern and trend-line code: they are RD-Agent's tools,
+  owed wiring ([log](../owner-decisions-5.md#2026-11-18-kronos-the-four-monte-carlos-lookalike-and-pattern-tools-are-rd-agents-toolbox)).
 - Never let a rule or pattern use a bar it could not yet have seen.
 - Never write strategy code for a market idea that has not been through a research case.
 - The rules: [strategy invariants](../../invariants/strategies.md) and

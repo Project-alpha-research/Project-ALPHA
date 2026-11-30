@@ -9,7 +9,7 @@ sources:
 | [research-integrity.md](research-integrity.md) | project-wide honesty rules: point-in-time, fills, authority | any change to research, data or results |
 | [engineering.md](engineering.md), [testing.md](testing.md) | coding rules; test layout, markers, tiers, sweeps | writing code; adding or moving tests |
 | [documentation.md](documentation.md), [documentation-decisions.md](documentation-decisions.md) | docs/ rules; ADRs, roadmap | changing a document; an ADR |
-| [core.md](core.md), [core-corporate-actions.md](core-corporate-actions.md) | alpha_core: values, errors, settings; corporate actions | editing alpha-core |
+| [core.md](core.md), [core-corporate-actions.md](core-corporate-actions.md), [core-settings.md](core-settings.md) | alpha_core rules | editing alpha-core |
 | [data.md](data.md), [data-ingest.md](data-ingest.md) | alpha_data: storage, universes, receipts, snapshots, adapters | editing alpha-data |
 | [data-freeze-before-replace.md](data-freeze-before-replace.md) | alpha_data: pull freeze | editing alpha-data |
 | [data-crypto.md](data-crypto.md) | alpha_data crypto: storage, identity, offline Bybit context | editing crypto storage or identity |

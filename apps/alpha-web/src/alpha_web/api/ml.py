@@ -8,7 +8,7 @@ import polars as pl
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import Field, JsonValue, field_validator, model_validator
 
-from alpha_web import _ml, _ml_json
+from alpha_web import _ml, _ml_experiment_preflight, _ml_json, _ml_service_status
 from alpha_web.api._common import data_dir
 from alpha_web.api.ml_diagnostic_models import (
     MlCosts,
@@ -359,7 +359,7 @@ def _http_error(exc: Exception) -> HTTPException:
 def get_readiness() -> dict[str, object]:
     """Isolation/readiness status without importing Qlib or probing any network."""
     try:
-        return _ml.readiness(data_dir=data_dir())
+        return _ml_service_status.readiness(data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -377,7 +377,7 @@ def get_capabilities() -> dict[str, object]:
 def get_service_status() -> dict[str, object]:
     """Compact service contract used by the ML Research workstation panel."""
     try:
-        return _ml.service_status(data_dir=data_dir())
+        return _ml_service_status.service_status(data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -444,7 +444,7 @@ def get_experiments(
 def post_experiment_preflight(body: MlSpecRequest) -> dict[str, object]:
     """Recompute spec, data, worker, and capacity prerequisites without launching."""
     try:
-        return _ml.experiment_preflight(spec=body.spec, data_dir=data_dir())
+        return _ml_experiment_preflight.experiment_preflight(spec=body.spec, data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -457,7 +457,9 @@ def post_experiment_preflight(body: MlSpecRequest) -> dict[str, object]:
 def generate_experiment(body: MlExperimentGenerateRequest) -> dict[str, object]:
     """One-click verified snapshot export followed by immutable worker-exchange preparation."""
     try:
-        preflight = _ml.experiment_preflight(data_dir=data_dir(), spec=body.spec)
+        preflight = _ml_experiment_preflight.experiment_preflight(
+            data_dir=data_dir(), spec=body.spec
+        )
         if preflight.get("ready") is not True:
             checks = cast(list[dict[str, object]], preflight.get("checks", []))
             blocked = [

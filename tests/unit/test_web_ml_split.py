@@ -1,4 +1,4 @@
-"""JSON checks, resource paths, job processes and job runners live in their own modules, not _ml."""
+"""JSON checks, paths, job processes, job runners, service status and preflight live outside _ml."""
 
 from __future__ import annotations
 
@@ -6,7 +6,15 @@ from types import ModuleType
 
 import pytest
 
-from alpha_web import _ml, _ml_job_process, _ml_job_runner, _ml_json, _ml_paths
+from alpha_web import (
+    _ml,
+    _ml_experiment_preflight,
+    _ml_job_process,
+    _ml_job_runner,
+    _ml_json,
+    _ml_paths,
+    _ml_service_status,
+)
 
 MOVED: dict[ModuleType, tuple[str, ...]] = {
     _ml_json: (
@@ -50,6 +58,23 @@ MOVED: dict[ModuleType, tuple[str, ...]] = {
         "_execute_pipeline",
         "_start_pipeline",
         "_create_job",
+    ),
+    _ml_service_status: (
+        "_TERMINAL_STATUSES",
+        "_ACTIVE_STATUSES",
+        "_durable_jobs",
+        "_heavy_busy",
+        "_heavy_capacity",
+        "readiness",
+        "_has_input_producer",
+        "service_status",
+    ),
+    _ml_experiment_preflight: (
+        "_preflight_check",
+        "_aligned_history_count",
+        "_store_spec",
+        "_spec_complete",
+        "experiment_preflight",
     ),
 }
 

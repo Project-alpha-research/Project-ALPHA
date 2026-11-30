@@ -12,7 +12,14 @@ import pytest
 from fastapi import HTTPException
 
 from alpha_mcp import _control
-from alpha_web import _ml, _ml_job_process, _ml_job_runner, _ml_json
+from alpha_web import (
+    _ml,
+    _ml_experiment_preflight,
+    _ml_job_process,
+    _ml_job_runner,
+    _ml_json,
+    _ml_service_status,
+)
 from alpha_web.api import ml as ml_api
 
 
@@ -42,9 +49,9 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
 
         return inner
 
+    for name in ("readiness", "service_status"):
+        monkeypatch.setattr(_ml_service_status, name, record(name))
     for name in (
-        "readiness",
-        "service_status",
         "list_input_bundles",
         "input_bundle",
         "launch_input_generation",
@@ -61,7 +68,9 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
         monkeypatch.setattr(_ml, name, record(name))
     monkeypatch.setattr(_ml, "new_input_id", lambda: input_id)
     monkeypatch.setattr(_ml, "new_exchange_id", lambda: exchange_id)
-    monkeypatch.setattr(_ml, "experiment_preflight", lambda **_: {"ready": True})
+    monkeypatch.setattr(
+        _ml_experiment_preflight, "experiment_preflight", lambda **_: {"ready": True}
+    )
 
     assert ml_api.get_readiness()["name"] == "readiness"
     assert ml_api.get_service_status()["name"] == "service_status"
@@ -189,25 +198,25 @@ def test_ml_readiness_status_and_diagnostic_fallbacks(
     (worker / "pyproject.toml").write_text("[project]\nname='worker'\n", encoding="utf-8")
     (worker / "uv.lock").write_text("lock", encoding="utf-8")
     (worker / ".venv" / "pyvenv.cfg").write_text("home=x", encoding="utf-8")
-    monkeypatch.setattr(_ml, "_worker_project", lambda: worker)
+    monkeypatch.setattr(_ml_service_status, "_worker_project", lambda: worker)
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
     monkeypatch.setattr(
-        _ml,
+        _ml_service_status,
         "_heavy_capacity",
         lambda **kwargs: {"busy": False, "active_jobs": [], "limit": 1},
     )
-    ready = _ml.readiness(data_dir=tmp_path)
+    ready = _ml_service_status.readiness(data_dir=tmp_path)
     assert ready["isolation_ready"] is True
     assert ready["worker_environment_present"] is True
 
-    monkeypatch.setattr(_ml, "_has_input_producer", lambda **kwargs: False)
-    status = _ml.service_status(data_dir=tmp_path)
+    monkeypatch.setattr(_ml_service_status, "_has_input_producer", lambda **kwargs: False)
+    status = _ml_service_status.service_status(data_dir=tmp_path)
     assert status["worker_ready"] is False
     assert "producer" in cast(str, status["message"])
 
-    monkeypatch.setattr(_ml, "_has_input_producer", lambda **kwargs: True)
+    monkeypatch.setattr(_ml_service_status, "_has_input_producer", lambda **kwargs: True)
     monkeypatch.setattr(
-        _ml,
+        _ml_service_status,
         "_heavy_capacity",
         lambda **kwargs: {
             "busy": True,
@@ -215,7 +224,7 @@ def test_ml_readiness_status_and_diagnostic_fallbacks(
             "limit": 1,
         },
     )
-    status = _ml.service_status(data_dir=tmp_path)
+    status = _ml_service_status.service_status(data_dir=tmp_path)
     assert status["active_job_id"] == "job-1"
     assert "active" in cast(str, status["message"])
 

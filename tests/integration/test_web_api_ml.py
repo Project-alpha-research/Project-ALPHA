@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from alpha_web import _ml
+from alpha_web import _ml, _ml_experiment_preflight, _ml_service_status
 from alpha_web.app import create_app
 
 
@@ -20,7 +20,7 @@ def test_readiness_and_strict_action_contract(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        _ml,
+        _ml_service_status,
         "readiness",
         lambda **_: {
             "schema_version": 1,
@@ -53,7 +53,7 @@ def test_frontend_status_and_experiment_aliases_are_typed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        _ml,
+        _ml_service_status,
         "service_status",
         lambda **_: {
             "available": True,
@@ -109,7 +109,9 @@ def test_project_generation_post_returns_opaque_pipeline_job(
         "input_bundle_id": "b" * 32,
         "exchange_id": "c" * 32,
     }
-    monkeypatch.setattr(_ml, "experiment_preflight", lambda **kwargs: {"ready": True})
+    monkeypatch.setattr(
+        _ml_experiment_preflight, "experiment_preflight", lambda **kwargs: {"ready": True}
+    )
     monkeypatch.setattr(_ml, "launch_experiment_generation", lambda **kwargs: accepted)
     client = _client(tmp_path, monkeypatch)
 
@@ -135,7 +137,9 @@ def test_project_generation_without_model_requests_no_override(
             "exchange_id": "c" * 32,
         }
 
-    monkeypatch.setattr(_ml, "experiment_preflight", lambda **kwargs: {"ready": True})
+    monkeypatch.setattr(
+        _ml_experiment_preflight, "experiment_preflight", lambda **kwargs: {"ready": True}
+    )
     monkeypatch.setattr(_ml, "launch_experiment_generation", launch)
     client = _client(tmp_path, monkeypatch)
 
@@ -173,7 +177,7 @@ def test_project_generation_preflight_route_is_typed(
             }
         ],
     }
-    monkeypatch.setattr(_ml, "experiment_preflight", lambda **_: projection)
+    monkeypatch.setattr(_ml_experiment_preflight, "experiment_preflight", lambda **_: projection)
     client = _client(tmp_path, monkeypatch)
 
     response = client.post(
@@ -188,7 +192,7 @@ def test_project_generation_revalidates_preflight_before_creating_a_job(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        _ml,
+        _ml_experiment_preflight,
         "experiment_preflight",
         lambda **_: {
             "ready": False,

@@ -282,7 +282,7 @@ rules:
         - "/apps/alpha-cli/src/alpha_cli/research_dossier.py"
         - "/apps/alpha-cli/src/alpha_cli/spine/idea_card.py"
         - "/apps/alpha-cli/src/alpha_cli/spine/papers.py"
-        - "/apps/alpha-web/src/alpha_web/_ml.py"
+        - "/apps/alpha-web/src/alpha_web/_ml_experiment_preflight.py"
         - "/packages/alpha-data/src/alpha_data/context/bybit_import.py"
         - "/packages/alpha-data/src/alpha_data/crypto/providers/binance_archive_download.py"
         - "/packages/alpha-data/src/alpha_data/crypto/storage.py"

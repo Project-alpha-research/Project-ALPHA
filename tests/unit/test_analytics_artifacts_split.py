@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import polars as pl
 
-from alpha_cli import _analytics_artifacts, _artifacts, _execution_trace_schemas
+from alpha_cli import _analytics_artifacts, _artifacts, _execution_trace_schemas, _run_sidecars
 
 ANALYTICS_WRITERS = (
     "write_portfolio_analytics",
@@ -13,16 +13,18 @@ ANALYTICS_WRITERS = (
     "write_propfirm_paths",
     "write_tradable_comparison",
 )
-TRACE_SCHEMAS = (
-    "_TRADES_SCHEMA",
-    "_TRACE_SCHEMA",
-    "_DECISION_TRACE_SCHEMA",
-    "_ORDER_TRACE_SCHEMA",
-    "_FILL_TRACE_SCHEMA",
-    "_PRETRADE_REJECTION_SCHEMA",
-    "_INDICATOR_TRACE_SCHEMA",
-    "_ANNOTATION_TRACE_SCHEMA",
-)
+# Each schema maps to the module whose writer looks it up: write_run (in _run_sidecars) writes
+# trades; write_execution_trace (in _artifacts) writes the traces.
+TRACE_SCHEMAS = {
+    "_TRADES_SCHEMA": _run_sidecars,
+    "_TRACE_SCHEMA": _artifacts,
+    "_DECISION_TRACE_SCHEMA": _artifacts,
+    "_ORDER_TRACE_SCHEMA": _artifacts,
+    "_FILL_TRACE_SCHEMA": _artifacts,
+    "_PRETRADE_REJECTION_SCHEMA": _artifacts,
+    "_INDICATOR_TRACE_SCHEMA": _artifacts,
+    "_ANNOTATION_TRACE_SCHEMA": _artifacts,
+}
 
 
 def test_analytics_writers_live_in_their_own_module_with_no_shim() -> None:
@@ -34,7 +36,7 @@ def test_analytics_writers_live_in_their_own_module_with_no_shim() -> None:
 
 
 def test_execution_trace_schemas_are_the_ones_artifacts_writes_with() -> None:
-    for name in TRACE_SCHEMAS:
+    for name, writer_module in TRACE_SCHEMAS.items():
         schema = getattr(_execution_trace_schemas, name)
         assert schema and all(isinstance(dtype, pl.DataType) for dtype in schema.values())
-        assert getattr(_artifacts, name) is schema
+        assert getattr(writer_module, name) is schema

@@ -95,11 +95,12 @@ sys.path.insert(0,sys.argv[1])
 from factor_loop_entry import install_source
 install_source(Path(sys.argv[2]))
 import alpha_factor_judge as j
+from alpha_factor_runner import AlphaFactorRunner
 from rdagent.core.developer import Developer
 from rdagent.core.proposal import Experiment2Feedback
 from rdagent.scenarios.qlib.experiment.factor_experiment import QlibFactorScenario
 assert issubclass(j.AlphaFactorScenario,QlibFactorScenario)
-assert issubclass(j.AlphaFactorRunner,Developer)
+assert issubclass(AlphaFactorRunner,Developer)
 assert issubclass(j.AlphaFactorFeedback,Experiment2Feedback)
 os.environ['ALPHA_FACTOR_RUN_DIR']=sys.argv[3]
 panel = Path(sys.argv[3]) / 'panel'
@@ -119,7 +120,7 @@ assert round_row['schema']=='AlphaRdagentRoundV1'
 assert round_row['hypothesis']['hypothesis']=='test'
 assert round_row['hypothesis']['concise_reason'] is None
 assert round_row['model_decision'] is True and round_row['alpha_decision'] is False
-runner=j.AlphaFactorRunner(scen)
+runner=AlphaFactorRunner(scen)
 base=SimpleNamespace(based_experiments=[],sub_tasks=[],result=None,stdout='')
 runner.develop(base)
 labels=['IC','1day.excess_return_without_cost.annualized_return','1day.excess_return_without_cost.max_drawdown']
@@ -199,10 +200,14 @@ def judge_parts(*names: str) -> dict[str, Any]:
     import json
     from typing import Any
 
-    tree = ast.parse((WORKER / "alpha_factor_judge.py").read_text())
+    body = [
+        n
+        for file in ("alpha_factor_judge.py", "alpha_factor_runner.py")
+        for n in ast.parse((WORKER / file).read_text()).body
+    ]
     nodes: list[ast.stmt] = [
         n
-        for n in tree.body
+        for n in body
         if isinstance(n, (ast.FunctionDef, ast.ClassDef))
         and (
             n.name in names

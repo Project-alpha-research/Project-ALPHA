@@ -341,7 +341,7 @@ def test_recorded_funnel_is_copied_without_deriving_counts(store: Path) -> None:
 
 def test_status_sentences_cover_round_refusals_and_code_failure_reasons() -> None:
     root = Path(__file__).resolve().parents[2]
-    tree = ast.parse((root / "workers/rdagent/alpha_factor_judge.py").read_text())
+    tree = ast.parse((root / "workers/rdagent/alpha_factor_runner.py").read_text())
     runner = next(
         node
         for node in tree.body

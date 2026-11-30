@@ -1,4 +1,5 @@
-"""JSON checks, paths, job processes, job runners, service status and preflight live outside _ml."""
+"""JSON checks, paths, job processes, job runners, service status, preflight, exchanges and the
+experiment list live outside _ml."""
 
 from __future__ import annotations
 
@@ -8,6 +9,8 @@ import pytest
 
 from alpha_web import (
     _ml,
+    _ml_exchanges,
+    _ml_experiment_list,
     _ml_experiment_preflight,
     _ml_job_process,
     _ml_job_runner,
@@ -75,6 +78,20 @@ MOVED: dict[ModuleType, tuple[str, ...]] = {
         "_store_spec",
         "_spec_complete",
         "experiment_preflight",
+    ),
+    _ml_exchanges: (
+        "_contract",
+        "_declared_membership_status",
+        "_exchange_summary",
+        "list_exchanges",
+        "exchange_detail",
+        "exchange_result",
+        "evaluate_exchange",
+    ),
+    _ml_experiment_list: (
+        "_job_exchange",
+        "_diagnostic_metrics",
+        "list_experiments",
     ),
 }
 

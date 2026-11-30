@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 import polars as pl
 
@@ -19,6 +19,7 @@ from alpha_cli.artifact_contract import verify_manifest_artifacts
 from alpha_cli.run_store import find_run_dir, read_manifest
 from alpha_core import DataError
 from alpha_web._catalog import _run_json
+from alpha_web._ml_exchanges import _declared_membership_status, evaluate_exchange
 from alpha_web._ml_experiment_preflight import _store_spec
 from alpha_web._ml_job_runner import MlAction, _create_job, _start_job, _start_pipeline
 from alpha_web._ml_json import (
@@ -40,7 +41,6 @@ from alpha_web._ml_paths import (
     _safe_id,
     _worker_project,
 )
-from alpha_web._ml_service_status import _durable_jobs
 
 _JOB_KIND: dict[MlAction, str] = {
     "export-input": "ml_export_input",
@@ -81,133 +81,6 @@ def list_input_bundles(*, data_dir: Path, limit: int, offset: int) -> dict[str, 
         if _ID.fullmatch(path.name) is not None and path.is_dir() and not path.is_symlink()
     ]
     return _page(items, limit=limit, offset=offset)
-
-
-def _contract(request: Mapping[str, Any]) -> dict[str, Any]:
-    panel = _object(request.get("panel"), "ML panel contract")
-    return {
-        "schema_version": request.get("schema_version"),
-        "snapshot_hash": request.get("snapshot_hash"),
-        "config_hash": request.get("config_hash"),
-        "worker_lock_hash": request.get("worker_lock_hash"),
-        "universe": request.get("universe"),
-        "universe_count": len(request.get("universe", [])),
-        "universe_membership": request.get("universe_membership"),
-        "survivorship_warning": request.get("survivorship_warning"),
-        "feature_recipe": request.get("feature_recipe"),
-        "label_recipe": request.get("label_recipe"),
-        "model": request.get("model"),
-        "portfolio": request.get("portfolio"),
-        "costs": request.get("costs"),
-        "folds": request.get("folds"),
-        "purge_sessions": request.get("purge_sessions"),
-        "embargo_sessions": request.get("embargo_sessions"),
-        "seed": request.get("seed"),
-        "panel_sha256": panel.get("sha256"),
-        "panel_rows": panel.get("rows"),
-    }
-
-
-def _declared_membership_status(request: dict[str, Any] | None) -> str | None:
-    """Describe the saved membership claim without treating it as schedule evidence."""
-    if request is None:
-        return None
-    membership = request.get("universe_membership")
-    if membership == "point_in_time":
-        return "declared_unverified"
-    warning = request.get("survivorship_warning")
-    if membership == "current_membership" and isinstance(warning, str) and warning.strip():
-        return "current_membership_warning"
-    return None
-
-
-def _exchange_summary(exchange_id: str, path: Path) -> dict[str, Any]:
-    request_path = path / "request.json"
-    result_path = path / "result.json"
-    request = _json_object(request_path, "ML request") if request_path.is_file() else None
-    result = _json_object(result_path, "ML result") if result_path.is_file() else None
-    status = "empty"
-    if request is not None:
-        status = "prepared"
-    if result is not None:
-        status = "trained"
-    if (path / "replay_signals.parquet").is_file():
-        status = "replay_handoff_prepared"
-    return {
-        "exchange_id": exchange_id,
-        "status": status,
-        "membership_status": _declared_membership_status(request),
-        "config_hash": None if request is None else request.get("config_hash"),
-        "snapshot_hash": None if request is None else request.get("snapshot_hash"),
-        "worker_kind": (
-            None if result is None else _object(result.get("worker"), "worker").get("kind")
-        ),
-        "prediction_rows": (
-            None
-            if result is None
-            else _object(result.get("predictions"), "predictions").get("rows")
-        ),
-        "diagnostic_only": None if result is None else result.get("diagnostic_only"),
-        "counterfactual_refit": None if result is None else result.get("counterfactual_refit"),
-    }
-
-
-def list_exchanges(*, data_dir: Path, limit: int, offset: int) -> dict[str, Any]:
-    root = _ml_root(data_dir) / "exchanges"
-    if not root.is_dir():
-        return _page([], limit=limit, offset=offset)
-    items = [
-        _exchange_summary(path.name, path)
-        for path in sorted(root.iterdir(), key=lambda item: item.name, reverse=True)
-        if _ID.fullmatch(path.name) is not None and path.is_dir() and not path.is_symlink()
-    ]
-    return _page(items, limit=limit, offset=offset)
-
-
-def exchange_detail(exchange_id: str, *, data_dir: Path) -> dict[str, Any]:
-    path = _exchange_dir(exchange_id, data_dir=data_dir)
-    summary = _exchange_summary(exchange_id, path)
-    request = _json_object(path / "request.json", "ML request")
-    result_path = path / "result.json"
-    result_summary: dict[str, Any] | None = None
-    if result_path.is_file():
-        imported = _object(
-            _run_json(["ml", "import", str(path), "--json"], data_dir=data_dir),
-            "ML import",
-        )
-        membership_status = imported.get("membership_status")
-        if membership_status not in {"current_membership_warning", "declared_unverified"}:
-            raise MlError("ML import omitted a valid membership status")
-        result = _json_object(result_path, "ML result")
-        worker = _object(result.get("worker"), "worker")
-        predictions = _object(result.get("predictions"), "predictions")
-        result_summary = {
-            "status": result.get("status"),
-            "membership_status": membership_status,
-            "worker_kind": worker.get("kind"),
-            "worker_implementation_version": worker.get("implementation_version"),
-            "prediction_rows": predictions.get("rows"),
-            "prediction_sha256": predictions.get("sha256"),
-            "diagnostic_only": result.get("diagnostic_only"),
-            "counterfactual_refit": result.get("counterfactual_refit"),
-        }
-    return {**summary, "contract": _contract(request), "result": result_summary}
-
-
-def exchange_result(exchange_id: str, *, data_dir: Path) -> dict[str, Any]:
-    """One validated worker completion summary, without executable model material."""
-    result = exchange_detail(exchange_id, data_dir=data_dir)["result"]
-    if not isinstance(result, dict):
-        raise MlNotFoundError("worker result is not available")
-    return cast(dict[str, Any], result)
-
-
-def evaluate_exchange(exchange_id: str, *, data_dir: Path) -> dict[str, Any]:
-    path = _exchange_dir(exchange_id, data_dir=data_dir)
-    result = _run_json(["ml", "evaluate", str(path), "--json"], data_dir=data_dir)
-    body = _object(result, "ML evaluation")
-    body.pop("exchange", None)
-    return body
 
 
 def _bounded_series(values: object, limit: int) -> list[float]:
@@ -499,141 +372,6 @@ def replay_tearsheet(run_id: str, *, data_dir: Path, limit: int, offset: int) ->
     }
 
 
-def _job_exchange(row: Mapping[str, Any]) -> str | None:
-    request = row.get("request")
-    if not isinstance(request, dict):
-        return None
-    value = request.get("exchange_id")
-    if value is None and row.get("kind") == "suite:qlib":
-        governance = request.get("governance")
-        if isinstance(governance, dict):
-            value = governance.get("managed_resource_id")
-    return value if isinstance(value, str) and _ID.fullmatch(value) is not None else None
-
-
-def _diagnostic_metrics(result: Mapping[str, Any] | None) -> dict[str, float | None]:
-    empty: dict[str, float | None] = {
-        "ic": None,
-        "rank_ic": None,
-        "turnover": None,
-        "costed_return": None,
-    }
-    if result is None:
-        return empty
-    diagnostics = result.get("diagnostics")
-    if not isinstance(diagnostics, dict):
-        return empty
-    signal = diagnostics.get("signal_analysis")
-    if not isinstance(signal, dict):
-        return empty
-    ic = signal.get("ic")
-    portfolio = signal.get("portfolio")
-    if not isinstance(ic, dict) or not isinstance(portfolio, dict):
-        return empty
-    return {
-        "ic": _optional_finite(ic.get("mean"), "IC mean"),
-        "rank_ic": _optional_finite(ic.get("rank_mean"), "RankIC mean"),
-        "turnover": _optional_finite(portfolio.get("mean_turnover"), "turnover"),
-        "costed_return": _optional_finite(
-            portfolio.get("costed_total_return"), "costed total return"
-        ),
-    }
-
-
-def list_experiments(
-    *,
-    data_dir: Path,
-    project_id: str | None,
-    limit: int,
-    offset: int,
-) -> dict[str, Any]:
-    """Project-aware summaries of portable exchange experiments for the ML Research panel."""
-    jobs = _durable_jobs(data_dir=data_dir)
-    project_by_exchange: dict[str, str | None] = {}
-    replay_by_exchange: dict[str, str] = {}
-    for job in jobs:
-        exchange_id = _job_exchange(job)
-        if exchange_id is None:
-            continue
-        if exchange_id not in project_by_exchange:
-            linked_project = job.get("project_id")
-            project_by_exchange[exchange_id] = (
-                linked_project if isinstance(linked_project, str) else None
-            )
-        result_run_id = job.get("result_run_id")
-        if (
-            job.get("kind") in {"ml_replay", "suite:qlib"}
-            and job.get("status") == "succeeded"
-            and isinstance(result_run_id, str)
-        ):
-            replay_by_exchange.setdefault(exchange_id, result_run_id)
-
-    root = _ml_root(data_dir) / "exchanges"
-    items: list[dict[str, Any]] = []
-    if root.is_dir():
-        for path in sorted(root.iterdir(), key=lambda item: item.name, reverse=True):
-            if (
-                _ID.fullmatch(path.name) is None
-                or path.is_symlink()
-                or not path.is_dir()
-                or not (path / "request.json").is_file()
-            ):
-                continue
-            linked_project = project_by_exchange.get(path.name)
-            if project_id is not None and linked_project != project_id:
-                continue
-            request = _json_object(path / "request.json", "ML request")
-            result_path = path / "result.json"
-            result = _json_object(result_path, "ML result") if result_path.is_file() else None
-            universe = request.get("universe")
-            folds = request.get("folds")
-            panel = _object(request.get("panel"), "ML panel contract")
-            feature = _object(request.get("feature_recipe"), "feature recipe")
-            model = _object(request.get("model"), "model recipe")
-            universe_size = len(universe) if isinstance(universe, list) else 0
-            panel_rows = panel.get("rows")
-            aligned_sessions = (
-                int(panel_rows) // universe_size
-                if isinstance(panel_rows, int) and universe_size > 0
-                else 0
-            )
-            summary = _exchange_summary(path.name, path)
-            items.append(
-                {
-                    "experiment_id": path.name,
-                    "project_id": linked_project,
-                    "status": summary["status"],
-                    "universe_size": universe_size,
-                    "aligned_sessions": aligned_sessions,
-                    "feature_recipe": (
-                        "alpha158 v2 (40-column correction)"
-                        if feature.get("version") == 2
-                        else "alpha158 v3 (upstream Qlib)"
-                        if feature.get("version") == 3
-                        else feature.get("name")
-                    ),
-                    "model": model.get("name"),
-                    "folds": len(folds) if isinstance(folds, list) else 0,
-                    "snapshot_hash": request.get("snapshot_hash"),
-                    "config_hash": request.get("config_hash"),
-                    "replay_run_id": replay_by_exchange.get(path.name),
-                    "diagnostic_only": (
-                        True if result is None else bool(result.get("diagnostic_only", True))
-                    ),
-                    "counterfactual_refit": (
-                        False if result is None else bool(result.get("counterfactual_refit", False))
-                    ),
-                    "metrics": _diagnostic_metrics(result),
-                }
-            )
-    return {
-        "items": items[offset : offset + limit],
-        "limit": limit,
-        "offset": offset,
-        "has_more": offset + limit < len(items),
-    }
-
-
 def launch_input_generation(
     *,
     data_dir: Path,
@@ -880,16 +618,11 @@ def new_input_id() -> str:
 
 __all__ = [
     "capabilities",
-    "evaluate_exchange",
-    "exchange_detail",
-    "exchange_result",
     "exchange_tearsheet",
     "input_bundle",
     "launch_action",
     "launch_experiment_generation",
     "launch_input_generation",
-    "list_exchanges",
-    "list_experiments",
     "list_input_bundles",
     "new_exchange_id",
     "new_input_id",

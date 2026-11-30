@@ -7,7 +7,13 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from alpha_web import _ml, _ml_experiment_preflight, _ml_service_status
+from alpha_web import (
+    _ml,
+    _ml_exchanges,
+    _ml_experiment_list,
+    _ml_experiment_preflight,
+    _ml_service_status,
+)
 from alpha_web.app import create_app
 
 
@@ -67,7 +73,7 @@ def test_frontend_status_and_experiment_aliases_are_typed(
         },
     )
     monkeypatch.setattr(
-        _ml,
+        _ml_experiment_list,
         "list_experiments",
         lambda **_: {"items": [], "limit": 50, "offset": 0, "has_more": False},
     )
@@ -257,7 +263,7 @@ def test_worker_result_route_never_exposes_a_model_object(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        _ml,
+        _ml_exchanges,
         "exchange_result",
         lambda *args, **kwargs: {
             "status": "succeeded",

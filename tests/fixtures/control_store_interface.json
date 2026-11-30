@@ -48,8 +48,6 @@
   ],
   "module_names_imported_elsewhere": [
     "ControlStore",
-    "OWNER_ACTION_TYPES",
-    "OwnerActionType",
     "ResearchContractScope",
     "ResearchDisposition",
     "ResearchExecutionState",

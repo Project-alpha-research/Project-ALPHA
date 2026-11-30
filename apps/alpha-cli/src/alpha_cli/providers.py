@@ -226,7 +226,7 @@ def provider_definitions(
     data_dir: Path | None = None,
 ) -> tuple[ProviderDefinition, ...]:
     """Build the registry against current local packages and environment configuration."""
-    env = os.environ if environ is None else environ
+    env = os.environ if environ is None else environ  # noqa: TID251
     from alpha_cli.provider_readiness import last_check_status
 
     def verification(provider_id: str) -> Mapping[str, object]:

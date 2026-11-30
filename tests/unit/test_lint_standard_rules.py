@@ -113,3 +113,24 @@ def test_a_new_assert_in_alpha_research_is_flagged() -> None:
     output = result.stdout + result.stderr
     assert result.returncode == 1, output
     assert "S101" in output, output
+
+
+ENV_READ_FIXTURE = (
+    "import os\n"
+    "\n"
+    "\n"
+    "def read_config() -> tuple[str | None, str]:\n"
+    "    return os.getenv('ALPHA_X'), os.environ['ALPHA_Y']\n"
+)
+
+
+def test_ruff_flags_a_fresh_environment_read(tmp_path: Path) -> None:
+    sample = tmp_path / "sample_env_read.py"
+    sample.write_text(ENV_READ_FIXTURE, encoding="utf-8")
+    result = _ruff_check(str(sample))
+    output = result.stdout + result.stderr
+    assert result.returncode == 1, output
+    assert "TID251" in output, output
+    assert "`os.getenv` is banned" in output, output
+    assert "`os.environ` is banned" in output, output
+    assert "AlphaSettings" in output, output

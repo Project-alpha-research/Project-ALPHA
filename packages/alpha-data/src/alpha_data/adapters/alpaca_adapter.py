@@ -645,8 +645,8 @@ class AlpacaAdapter:
         raise AssertionError("unreachable Alpaca attempt loop")
 
     def fetch(self, symbol: str, start: date, end: date) -> FetchResult:
-        key = os.environ.get("APCA_API_KEY_ID", "") if self._key is None else self._key
-        secret = os.environ.get("APCA_API_SECRET_KEY", "") if self._secret is None else self._secret
+        key = os.environ.get("APCA_API_KEY_ID", "") if self._key is None else self._key  # noqa: TID251
+        secret = os.environ.get("APCA_API_SECRET_KEY", "") if self._secret is None else self._secret  # noqa: TID251
         key, secret = key.strip(), secret.strip()
         if not key or not secret:
             raise DataError(

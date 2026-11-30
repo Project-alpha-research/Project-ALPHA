@@ -35,7 +35,7 @@ UNAVAILABLE = "price_unavailable"
 
 def verified_bars(run_id: str, *, data_dir: Path) -> tuple[str, list[dict[str, float]]]:
     """``(status, rows)``; rows only when the status is ``available``. A refusal never raises."""
-    env = {name: value for name, value in os.environ.items() if name in _ENV_NAMES}
+    env = {name: value for name, value in os.environ.items() if name in _ENV_NAMES}  # noqa: TID251
     env["ALPHA_DATA_DIR"] = str(data_dir)
     try:
         proc = subprocess.run(

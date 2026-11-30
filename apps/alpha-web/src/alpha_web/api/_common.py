@@ -17,7 +17,7 @@ def data_dir() -> Path:
 
 def require_local_origin(request: Request) -> None:
     """Refuse a write unless it comes as JSON from the exact local Workstation origin."""
-    port = os.environ.get("ALPHA_WEB_PORT") or os.environ.get("PORT") or "8801"
+    port = os.environ.get("ALPHA_WEB_PORT") or os.environ.get("PORT") or "8801"  # noqa: TID251
     expected = f"http://localhost:{int(port)}"
     if (
         request.headers.get("origin") != expected

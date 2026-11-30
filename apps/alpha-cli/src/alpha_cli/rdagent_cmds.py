@@ -72,7 +72,7 @@ def _config_path(path: Path | None) -> Path | None:
 
 def _load(path: Path | None, runtime: list[str] | None = None) -> RdagentConfig:
     try:
-        return load_config(_config_path(path), dict(os.environ), runtime_problems=runtime)
+        return load_config(_config_path(path), dict(os.environ), runtime_problems=runtime)  # noqa: TID251
     except RdagentConfigError as error:
         typer.echo(f"The RD-Agent config has a problem:\n{error}", err=True)
         raise typer.Exit(2) from error
@@ -83,7 +83,7 @@ def init(config: CONFIG = None) -> None:
     """Write a config with every path filled in; say which ones are not installed yet."""
     path = config or AlphaSettings().data_dir / CONFIG_NAME
     try:
-        paths = write_init(path, dict(os.environ))
+        paths = write_init(path, dict(os.environ))  # noqa: TID251
     except RdagentConfigError as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(2) from error
@@ -133,7 +133,7 @@ def run(
     done = subprocess.run(
         child_command(argv, settings.key_file),
         cwd=settings.working_directory,
-        env=child_environment(settings, dict(os.environ)),
+        env=child_environment(settings, dict(os.environ)),  # noqa: TID251
         check=False,
     )
     raise typer.Exit(done.returncode)

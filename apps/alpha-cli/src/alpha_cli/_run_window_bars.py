@@ -67,7 +67,7 @@ def _candle_rows(
     if end is not None:
         args.extend(["--end", end])
     allowed = _PROCESS_ENV_NAMES | _DATA_ENV_NAMES
-    env = {name: value for name, value in os.environ.items() if name in allowed}
+    env = {name: value for name, value in os.environ.items() if name in allowed}  # noqa: TID251
     env["ALPHA_DATA_DIR"] = str(data_dir)
     try:
         proc = subprocess.run(

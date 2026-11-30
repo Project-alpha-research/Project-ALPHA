@@ -52,7 +52,7 @@ _DATA_ENV_NAMES = frozenset({"ALPHA_BULK_DATA_DIR", "ALPHA_BULK_VOLUME_UUID"})
 def _cli_environment(data_dir: Path) -> dict[str, str]:
     """Build the closed environment allowed to cross the MCP-to-CLI boundary."""
     allowed = _PROCESS_ENV_NAMES | _DATA_ENV_NAMES
-    environment = {name: value for name, value in os.environ.items() if name in allowed}
+    environment = {name: value for name, value in os.environ.items() if name in allowed}  # noqa: TID251
     environment["ALPHA_DATA_DIR"] = str(data_dir)
     return environment
 

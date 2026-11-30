@@ -1523,7 +1523,7 @@ def _fetch_coingecko(
     base_value = base.strip().upper()
     quote_value = quote.strip().upper()
     instrument_value = instrument.strip()
-    api_key = os.environ.get("ALPHA_COINGECKO_API_KEY", "")
+    api_key = os.environ.get("ALPHA_COINGECKO_API_KEY", "")  # noqa: TID251
     if not api_key:
         raise DataError("CoinGecko Demo key requires scoped process injection")
     keys: tuple[str, ...]

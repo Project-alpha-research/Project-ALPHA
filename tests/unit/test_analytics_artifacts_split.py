@@ -30,7 +30,7 @@ def test_analytics_writers_live_in_their_own_module_with_no_shim() -> None:
         writer = getattr(_analytics_artifacts, name)
         assert writer.__module__ == "alpha_cli._analytics_artifacts"
         assert not hasattr(_artifacts, name)
-    assert _analytics_artifacts.publish_artifact is _artifacts.publish_artifact
+    assert vars(_analytics_artifacts)["publish_artifact"] is _artifacts.publish_artifact
 
 
 def test_execution_trace_schemas_are_the_ones_artifacts_writes_with() -> None:

@@ -4,12 +4,14 @@
     uv run python scripts/fs.py search "QUERY" [--kind KIND] [--limit N] [--format text|json]
     uv run python scripts/fs.py map WORKSPACE [--find WORDS...] [--block]
     uv run python scripts/fs.py see CAPABILITY_ID [--run]
+    uv run python scripts/fs.py pack PATH [PATH ...]
 
 ``orient`` lists components, module counts and the routing documents to read first. ``search``
 returns ranked excerpts of tracked documentation (path, heading, line range, kind). ``map`` prints
 one line per module of a workspace (path, lines, docstring line), made from the code; ``--block``
-prints instead the workspace's code and test list as the generated block a page holds. Nothing
-here writes.
+prints instead the workspace's code and test list as the generated block a page holds. ``pack``
+prints the nearest CONTEXT.md files of some paths and their always-row sections, and exits 1 over
+the routing or total byte budget. Nothing here writes.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from pathlib import Path
 
 import fs_map
 import fs_orient
+import fs_pack
 import fs_search
 import fs_see
 
@@ -47,6 +50,8 @@ def build_parser() -> argparse.ArgumentParser:
     see = sub.add_parser("see", help="a capability card's see_it lines; --run runs alpha commands")
     see.add_argument("capability_id")
     see.add_argument("--run", action="store_true", help="run lines that are one alpha command")
+    pack = sub.add_parser("pack", help="nearest CONTEXT.md files and their always-row sections")
+    pack.add_argument("paths", nargs="+", metavar="PATH", help="from the repo root; may be new")
     return parser
 
 
@@ -77,6 +82,13 @@ def main(argv: list[str] | None = None) -> int:
             text, code = fs_see.see(root, args.capability_id, run=args.run)
             print(text)
             return code
+        elif args.command == "pack":
+            found = fs_pack.pack(root, args.paths)
+            print(found.render(), end="")
+            over = found.over_budget()
+            if over is not None:
+                print(over, file=sys.stderr)
+                return 1
         else:
             result = fs_search.search(root, args.query, kind=args.kind, limit=args.limit)
             print(

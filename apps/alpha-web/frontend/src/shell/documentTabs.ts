@@ -1,3 +1,4 @@
+// Restores the saved open document tabs, keeping only tabs that still exist for the profile.
 import type { Profile } from '../state/settings'
 import { workflowPages, type PageId } from './workflowModel'
 export interface TerminalDocument { key: string; title: string; page: PageId; pane?: string; runId?: string }

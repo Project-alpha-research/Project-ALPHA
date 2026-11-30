@@ -1,3 +1,4 @@
+// React hooks for the current theme name and the chart colour palette.
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { currentTheme, lightChart, subscribeTheme, type ChartPalette } from './themes'
 

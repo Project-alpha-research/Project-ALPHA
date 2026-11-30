@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import importlib
 import json
 import math
@@ -11,7 +10,6 @@ import os
 import secrets
 import signal
 import sys
-import tempfile
 import threading
 import time
 import urllib.error
@@ -21,13 +19,14 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, fields
 from datetime import UTC, datetime
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from . import gateway_budget as budget_impl
     from . import gateway_chat as chat_impl
     from . import gateway_embeddings as embeddings_impl
+    from . import gateway_http as http_impl
     from . import gateway_usage as usage_impl
 else:
     if not __package__:
@@ -41,6 +40,12 @@ else:
 
     usage_impl = importlib.import_module(
         f"{__package__}.gateway_usage" if __package__ else "gateway_usage"
+    )
+    http_impl = importlib.import_module(
+        f"{__package__}.gateway_http" if __package__ else "gateway_http"
+    )
+    budget_impl = importlib.import_module(
+        f"{__package__}.gateway_budget" if __package__ else "gateway_budget"
     )
 
 GatewayError = embeddings_impl.GatewayError
@@ -56,15 +61,9 @@ unsupported = embeddings_impl.unsupported
 split_for_embedding = embeddings_impl.split_for_embedding
 mean_by_owner = embeddings_impl.mean_by_owner
 
-MAX_BODY = 4 * 1024 * 1024
-
 
 def now() -> str:
     return datetime.now(UTC).isoformat()
-
-
-def month() -> str:
-    return datetime.now(UTC).strftime("%Y-%m")
 
 
 @dataclass
@@ -180,119 +179,6 @@ class Settings:
                 if price is None or not math.isfinite(price) or price <= 0:
                     raise ValueError(f"missing or invalid {name}")
         self.state_dir.mkdir(mode=0o700, exist_ok=True)
-
-
-class Budget:
-    def __init__(self, settings: Settings) -> None:
-        self.settings = settings
-        settings.validate()
-        self.path = settings.state_dir / "budget.json"
-        self.lock_path = settings.state_dir / "budget.lock"
-
-    @contextmanager
-    def locked(self) -> Iterator[None]:
-        try:
-            with self.lock_path.open("a") as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX)
-                try:
-                    yield
-                finally:
-                    fcntl.flock(lock, fcntl.LOCK_UN)
-        except OSError as exc:
-            raise GatewayError(503, "budget_state_unreadable", "budget lock is unreadable") from exc
-
-    def read(self) -> dict[str, Any]:
-        try:
-            try:
-                raw = self.path.read_text(encoding="utf-8")
-            except FileNotFoundError:
-                return {"schema_version": 1, "months": {}, "runs": {}}
-            state = json.loads(raw)
-            if (
-                not isinstance(state, dict)
-                or set(state) != {"schema_version", "months", "runs"}
-                or type(state["schema_version"]) is not int
-                or state["schema_version"] != 1
-            ):
-                raise ValueError("invalid budget schema")
-            for group in ("months", "runs"):
-                if not isinstance(state[group], dict):
-                    raise ValueError("invalid budget group")
-                for key, entry in state[group].items():
-                    if (
-                        not key
-                        or not isinstance(entry, dict)
-                        or not embeddings_impl.valid_counters(entry)
-                        or type(entry["calls"]) is not int
-                        or entry["calls"] < 0
-                        or type(entry["usd"]) not in (int, float)
-                        or not math.isfinite(entry["usd"])
-                        or entry["usd"] < 0
-                    ):
-                        raise ValueError("invalid budget counters")
-            return state
-        except (OSError, UnicodeError, ValueError, OverflowError) as exc:
-            raise GatewayError(
-                503, "budget_state_unreadable", "budget state is unreadable"
-            ) from exc
-
-    def write(self, state: dict[str, Any]) -> None:
-        temp_name: str | None = None
-        try:
-            with tempfile.NamedTemporaryFile(mode="w", dir=self.path.parent, delete=False) as file:
-                temp_name = file.name
-                json.dump(state, file, allow_nan=False)
-                file.flush()
-                os.fsync(file.fileno())
-            os.replace(temp_name, self.path)
-        except (OSError, ValueError) as exc:
-            raise GatewayError(
-                503, "budget_state_unreadable", "budget state cannot be written"
-            ) from exc
-        finally:
-            if temp_name and Path(temp_name).exists():
-                Path(temp_name).unlink()
-
-    def status(self) -> dict[str, Any]:
-        with self.locked():
-            state = self.read()
-            for group in ("runs", "months"):
-                for entry in state[group].values():
-                    entry.update(counted_calls=entry["calls"])
-                    embeddings_impl.counter_defaults(entry)
-            return state
-
-    def reserve(self, usd: float, *, local_embedding: bool = False) -> tuple[str, str, float]:
-        if local_embedding:
-            if usd != 0:
-                raise ValueError("local embeddings must have zero provider cost")
-            return embeddings_impl.reserve_embedding(self, 0, provider=False)
-        current_month, run = month(), self.settings.run_id
-        with self.locked():
-            state = self.read()
-            for group, key, prefix in (("runs", run, "run"), ("months", current_month, "month")):
-                entry = state[group].setdefault(key, {"calls": 0, "usd": 0.0})
-                entry.setdefault("local_embedding_calls", 0)
-                for field, increment in (("calls", 1), ("usd", usd)):
-                    cap = f"{prefix}_max_{field}"
-                    if entry[field] + increment > getattr(self.settings, cap):
-                        raise GatewayError(429, "budget_exhausted", f"budget exhausted: {cap}")
-                entry["calls"] += 1
-                entry["usd"] += usd
-            self.write(state)
-        return current_month, run, usd
-
-    def settle(self, ticket: tuple[str, str, float], actual: float) -> None:
-        if not math.isfinite(actual) or actual < 0:
-            raise GatewayError(502, "invalid_usage", "provider cost is invalid")
-        current_month, run, reserved = ticket
-        with self.locked():
-            state = self.read()
-            for group, key in (("months", current_month), ("runs", run)):
-                if key not in state[group]:
-                    raise GatewayError(503, "budget_state_unreadable", "reservation is missing")
-                state[group][key]["usd"] = max(0.0, state[group][key]["usd"] + actual - reserved)
-            self.write(state)
 
 
 PROVIDER_RETRYABLE = ("provider_timeout", "invalid_provider_response")
@@ -459,7 +345,7 @@ class Gateway:
         embedding_backend: EmbeddingBackend | None = None,
     ) -> None:
         self.settings = settings
-        self.budget = Budget(settings)
+        self.budget = budget_impl.Budget(settings)
         self.chat_backend: chat_impl.ChatBackend
         if chat_backend is not None:
             self.chat_backend = chat_backend
@@ -841,120 +727,6 @@ class Gateway:
         return embeddings_impl.cached_embeddings(self, request)
 
 
-def sse_chunks(response: dict[str, Any], include_usage: bool) -> Iterator[bytes]:
-    base = {key: response[key] for key in ("id", "created", "model")}
-    base["object"] = "chat.completion.chunk"
-    for delta, finish in (
-        ({"role": "assistant", "content": response["choices"][0]["message"]["content"]}, None),
-        ({}, "stop"),
-    ):
-        chunk = {**base, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
-        yield ("data: " + json.dumps(chunk) + "\n\n").encode()
-    if include_usage:
-        yield (
-            "data: " + json.dumps({**base, "choices": [], "usage": response["usage"]}) + "\n\n"
-        ).encode()
-    yield b"data: [DONE]\n\n"
-
-
-class GatewayServer(ThreadingHTTPServer):
-    def __init__(self, port: int, gateway: Gateway, token: str) -> None:
-        self.gateway = gateway
-        self.token = token
-        gateway.session_token = token
-        super().__init__(("127.0.0.1", port), Handler)
-
-
-class Handler(BaseHTTPRequestHandler):
-    server: GatewayServer
-
-    def log_message(self, format: str, *args: Any) -> None:
-        """The gateway writes a structured record instead of HTTP access logs."""
-
-    def do_GET(self) -> None:
-        self.dispatch()
-
-    do_POST = do_PUT = do_DELETE = do_PATCH = do_HEAD = do_OPTIONS = do_GET
-
-    def dispatch(self) -> None:
-        gateway = self.server.gateway
-        start = time.monotonic()
-        row = gateway.record(self.path, {})
-        delegated = False
-        response: dict[str, Any]
-        try:
-            if self.command == "GET" and self.path == "/health":
-                response = {"status": "ok"}
-            else:
-                auth = self.headers.get("Authorization", "")
-                if not secrets.compare_digest(auth, "Bearer " + self.server.token):
-                    raise GatewayError(401, "unauthorized", "a valid bearer token is required")
-                if self.command == "GET" and self.path == "/v1/models":
-                    response = {
-                        "object": "list",
-                        "data": [
-                            {"id": alias, "object": "model", "owned_by": "alpha"}
-                            for alias in (
-                                gateway.settings.chat_model_alias,
-                                gateway.settings.embedding_model_alias,
-                            )
-                        ],
-                    }
-                elif self.command == "POST" and self.path in (
-                    "/v1/chat/completions",
-                    "/v1/embeddings",
-                ):
-                    try:
-                        length = int(self.headers.get("Content-Length", "0"))
-                    except ValueError as exc:
-                        raise GatewayError(
-                            400, "invalid_request", "invalid Content-Length"
-                        ) from exc
-                    if length > MAX_BODY:
-                        raise GatewayError(413, "request_too_large", "request body exceeds 4 MiB")
-                    if length < 0 or self.headers.get("Transfer-Encoding"):
-                        raise GatewayError(
-                            400, "invalid_request", "a nonnegative Content-Length is required"
-                        )
-                    try:
-                        request = json.loads(self.rfile.read(length))
-                    except (ValueError, UnicodeError) as exc:
-                        raise GatewayError(
-                            400, "invalid_json", "request body must be JSON"
-                        ) from exc
-                    if not isinstance(request, dict):
-                        raise GatewayError(400, "invalid_request", "request body must be an object")
-                    delegated = True
-                    response = (
-                        gateway.chat(request)
-                        if self.path == "/v1/chat/completions"
-                        else gateway.embeddings(request)
-                    )
-                    if self.path == "/v1/chat/completions" and request.get("stream"):
-                        options = request.get("stream_options") or {}
-                        body = b"".join(sse_chunks(response, options.get("include_usage", False)))
-                        self.send_body(200, body, "text/event-stream")
-                        return
-                else:
-                    raise GatewayError(404, "not_found", "endpoint not found")
-            self.send_body(200, json.dumps(response).encode(), "application/json")
-        except GatewayError as exc:
-            row.update(status=exc.status, error_code=exc.code)
-            self.send_body(exc.status, json.dumps(exc.body()).encode(), "application/json")
-        finally:
-            if not delegated:
-                row["latency_ms"] = (time.monotonic() - start) * 1000
-                gateway.log(row)
-
-    def send_body(self, status: int, body: bytes, content_type: str) -> None:
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(body)
-
-
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description=__doc__)
     sub = root.add_subparsers(dest="command", required=True)
@@ -1017,7 +789,7 @@ def main(argv: list[str] | None = None) -> int:
         settings = Settings(**options)
         settings.validate()
         if command == "status":
-            state = Budget(settings).status()
+            state = budget_impl.Budget(settings).status()
             state["caps"] = {
                 key: getattr(settings, key)
                 for key in ("run_max_calls", "month_max_calls", "month_max_usd", "run_max_usd")
@@ -1026,7 +798,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         gateway = Gateway(settings)
         token = secrets.token_urlsafe(32)
-        with GatewayServer(port, gateway, token) as server:
+        with http_impl.GatewayServer(port, gateway, token) as server:
             actual_port = server.server_address[1]
             # Runs share one state folder so the monthly cap covers them all; each gateway also
             # publishes under its own pid so a launcher finds its own when several start at once.

@@ -1,3 +1,5 @@
+"""The one home of the reserved period's first day and of the instant every reader cuts at."""
+
 from datetime import UTC, date, datetime, time
 
 # First day of the reserved period. Only the owner can authorize changing it.

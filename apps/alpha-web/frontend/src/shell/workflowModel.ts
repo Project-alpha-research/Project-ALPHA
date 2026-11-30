@@ -1,3 +1,4 @@
+// The Workstation's pages (overview, data, research, results, operations, settings) and their URL routes.
 import { createElement } from 'react'
 import { openRunDetail } from '../panels/actions'
 import { DOCUMENTS, documentOf, type DocumentPane } from './documents'

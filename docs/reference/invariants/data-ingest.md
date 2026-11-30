@@ -5,6 +5,7 @@ sources:
   - packages/alpha-data/src/alpha_data/pipeline.py
   - packages/alpha-data/src/alpha_data/snapshot.py
   - packages/alpha-data/src/alpha_data/adapters/**
+  - apps/alpha-cli/src/alpha_cli/providers.py
   - tests/unit/test_snapshot.py
   - tests/unit/test_ingest_pipeline.py
   - tests/bias_guards/test_universe_survivorship.py
@@ -85,3 +86,16 @@ General rule: [research integrity § Immutable, hash-bound artefacts](research-i
   ([ADR-0018 note](../../adr/0018-quantpad-external-research-data-boundary.md#owner-supersession--2026-11-14)).
   Datasets registered earlier from a QuantPad receipt stay readable and research-only, and the web app
   still files old QuantPad runs under equities (`alpha_web._runs._EQUITY_SOURCES`).
+
+## Adding an adapter
+
+1. Implement the `DataAdapter` protocol (`packages/alpha-data/src/alpha_data/adapters/base.py`) in
+   `adapters/<name>_adapter.py`.
+2. Register the provider in `apps/alpha-cli/src/alpha_cli/providers.py`: `provider_definitions` and
+   `historical_adapter_factories` (`data_cmds._ADAPTERS` reads the factories). Test:
+   `tests/unit/test_provider_registry.py`.
+3. Write receipts as [Adapters and authority](#adapters-and-authority) and
+   [Vendor receipts and promotion](#vendor-receipts-and-promotion) say.
+4. Add a future-poison bias guard as a new file under `tests/bias_guards/`. That path is guarded: the
+   adapter's order must name the file, with the owner's yes.
+5. Add a row to [free sources](data-free-sources.md) and a capability entry to `docs/roadmap/capabilities.toml`.

@@ -1,3 +1,4 @@
+// Interactive Bokeh chart that plots one value against another, as points or bars.
 import { useChartPalette } from '../theme/themeState'
 import { useEffect, useRef, useState } from 'react'
 import type { ScientificRow, mountCartesian } from './bokehCartesian'

@@ -1,3 +1,4 @@
+// Quality report of one crypto dataset, and the form that derives research features from it.
 import { Timestamp } from '../util/formatTime'
 import { RetainedBarCoverage } from './RetainedBarCoverage'
 import type {

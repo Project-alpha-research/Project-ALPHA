@@ -1,3 +1,4 @@
+// The desk's results tabs: the edge review, the run library and the selected run's trades.
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { TradeRow } from '../api/types'

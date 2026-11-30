@@ -1,3 +1,4 @@
+// Browser entry point: loads the style sheets and settings, then mounts the Workstation app.
 import './fonts.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

@@ -1,3 +1,4 @@
+// Wrapper that gives a chart its light or dark colour palette, with a per-chart dark switch.
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { chartRoles, readTokens } from '../util/tokens'
 import { darkChart, lightChart, type ChartPalette } from './themes'

@@ -1,3 +1,4 @@
+// List of stored crypto datasets and their date coverage, to select them or inspect their quality.
 import { Timestamp } from '../util/formatTime'
 import type { CryptoCoverageItem } from '../api/types'
 import { shortId } from '../util/format'

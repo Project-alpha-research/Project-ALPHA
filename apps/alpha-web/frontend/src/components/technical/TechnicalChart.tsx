@@ -1,3 +1,4 @@
+// The main price chart: a price header line above Bokeh panels of bars, studies and evidence marks.
 import { useChartPalette } from '../../theme/themeState'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'

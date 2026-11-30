@@ -48,7 +48,7 @@ def test_the_rdagent_proposer_ledger_text_is_byte_identical(
 
 
 def test_the_proposer_never_reads_the_spine_reader_or_its_words() -> None:
-    for name in ("alpha_factor_judge.py", "alpha_factor_feedback.py"):
+    for name in ("alpha_factor_judge.py", "alpha_factor_feedback.py", "alpha_factor_scenario.py"):
         source = (REPO / "workers/rdagent" / name).read_text()
         assert "alpha_cli.spine" not in source and "machine_outcome" not in source
 

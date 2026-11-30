@@ -14,7 +14,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
-    from .model_gateway import Budget, Gateway, Settings
+    from .gateway_budget import Budget
+    from .model_gateway import Gateway, Settings
 
 EMBEDDING_CALLS_PER_RUN = 2000
 EMBED_BATCH_INPUTS = 32

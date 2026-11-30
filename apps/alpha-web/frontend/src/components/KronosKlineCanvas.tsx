@@ -1,3 +1,4 @@
+// Candlestick chart of price history followed by one Kronos forecast path.
 import { withAlpha } from '../util/tokens'
 import { formatTime } from '../util/formatTime'
 import {

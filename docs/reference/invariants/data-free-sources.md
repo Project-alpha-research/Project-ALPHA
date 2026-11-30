@@ -13,9 +13,9 @@ None of it is confirmed real data. The rules for reads and storage are in [data.
 
 ## Real data on the Dell
 
-- **Where:** `/home/hunta/alpha-clean-base/data`, outside any git tree, set up with `bash scripts/setup.sh --data-dir
-  /home/hunta/alpha-clean-base/data --storage-reserve-gb 10`. Every command needs `export
-  ALPHA_DATA_DIR=/home/hunta/alpha-clean-base/data` first.
+- **Where:** the data directory (`ALPHA_DATA_DIR`), outside any git tree, set up with
+  `bash scripts/setup.sh --data-dir <dir> --storage-reserve-gb 10`. Every command needs `ALPHA_DATA_DIR` set to it
+  first. The paths on the machine are in the [Alpaca runbook](../../operations/alpaca-stock-data.md).
 - **Crypto, 2026-11-14:** Binance spot daily bars, quote USDT, for BTC, ETH, BNB, LTC, ADA, XRP, TRX, XLM, LINK, ATOM,
   DOGE, BCH, SOL, DOT and AVAX, from each pair's first full month on Binance to October 2026, from Binance's free
   monthly archives through `alpha crypto-data backfill`; plus one Binance spot market list (`market_membership`). BTC
@@ -35,13 +35,13 @@ None of it is confirmed real data. The rules for reads and storage are in [data.
 - **Stocks from Alpaca, 2026-11-14:** `alpha data pull --source alpaca` (Alpaca's free plan, consolidated SIP daily
   history, raw prices plus splits and dividends, [ADR-0047](../../adr/0047-alpaca-interim-stock-source.md)) for the
   same set minus QQQ, 2016-01-04 to 2026-11-13: 15 symbols, 40,995 bars, snapshot `alpaca-starter-2026-11-14`, in its
-  own folder `/home/hunta/alpha-clean-base/data-alpaca` (one source per price series). QQQ was refused: Alpaca lists
+  own data directory (one source per price series). QQQ was refused: Alpaca lists
   one 2022 dividend twice with different pay dates. Against Yahoo, prices match almost everywhere; the differences
   (March 2020 closes, a few stray highs and lows in Alpaca, volume, missing ETF dividends in Alpaca) are in the
   verification record. Owner steps: [Alpaca runbook](../../operations/alpaca-stock-data.md).
 - **Intraday bars, 2026-11-14** (owner decision 2026-11-15: no daily-only rule; never high-frequency trading, so time
-  bars of one minute or longer only), all in their own folder `/home/hunta/alpha-clean-base/data-intraday`, so the
-  daily data is never rewritten:
+  bars of one minute or longer only), all in their own data directory, so the daily data is never
+  rewritten:
   - Crypto through `alpha crypto-data backfill binance market_bars --category spot`: BTCUSDT and ETHUSDT 1-hour bars,
     Nov 2025 to Oct 2026 (8,760 each), and 5-minute bars, Aug to Oct 2026 (26,496 each), all qualified; crypto
     snapshot `55870c28d0a3...`, verified.
@@ -87,8 +87,8 @@ None of it is confirmed real data. The rules for reads and storage are in [data.
   later (once 12; measured 2026-11-14), so a backfill lists the current month, and a just-ended month whose file is
   still missing for up to 14 days, as "not published yet" rather than failing; the current month comes from the
   bounded live-service tail. A governed crypto snapshot may hold many months of many coins; the daily price reader
-  used by the daily rule lane reads every month named for BTCUSDT (one stored copy per month), refusing gaps, overlaps
-  and unnamed months in the range ([ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)).
+  reads every month named for BTCUSDT (one stored copy per month), refusing gaps, overlaps and unnamed months in the
+  range ([ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)).
 
 [free-data]:
   https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-14-free-real-data-dell/04-verify.md

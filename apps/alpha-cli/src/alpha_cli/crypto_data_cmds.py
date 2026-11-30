@@ -84,9 +84,7 @@ from alpha_data.crypto.providers.binance_archive_download import (
     fetch_binance_archive,
     fetch_binance_checksum,
 )
-from alpha_data.crypto.providers.bybit import (
-    fetch_bybit_public,
-)
+from alpha_data.crypto.providers.bybit import fetch_bybit_public
 from alpha_data.crypto.providers.coingecko import (
     coingecko_demo_request,
     fetch_coingecko_demo,

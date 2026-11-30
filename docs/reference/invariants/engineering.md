@@ -128,11 +128,11 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 - One module per shared helper; a new copy in `packages`, `apps` or `scripts` fails its rule.
   `alpha_core.fingerprint`: canonical JSON (`alpha-one-home-canonical-json`), file hashing
-  (`alpha-one-home-file-hash`). `alpha_core.atomic`: temp file and rename
+  (`alpha-one-home-file-hash`). `alpha_core.atomic`: temp-file rename
   (`alpha-one-home-atomic-write`: `os.replace`, `os.rename`, `tmp.replace(dest)`).
-- Files with a copy when a rule was added are listed between its `one-home exclusions` markers
-  in `.semgrep/alpha.yml`; the list only shrinks. Delete a copy with its line; a
-  listed file with no copy fails (`tests/unit/test_semgrep_one_home.py`).
+- Files with an old copy are listed between a rule's `one-home exclusions` markers in
+  `.semgrep/alpha.yml`; the list never grows: a split that moves a copy to a new file moves its
+  line in the same change. A listed file with no copy fails (`tests/unit/test_semgrep_one_home.py`).
 
 ## Code size
 
@@ -143,7 +143,9 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   Each entry caps its code at its size on that date. Each entry is a ceiling: code may shrink below it
   with no edit. A sweep change lowers or removes entries later (owner decision, 2026-11-22). Code that
   grows past its entry fails. An entry added or raised since `origin/main` fails; split the
-  code instead. Same-name definitions
+  code instead; only a pure move may take an entry to a new key of its kind: the old key goes in
+  the same change, the code is identical (equal `ast.dump`; a file may change only its imports)
+  and the size does not grow. Same-name definitions
   (a property setter) are measured separately as `name#2`. Enforced by `tests/unit/test_code_size.py`.
 
 ## Working style

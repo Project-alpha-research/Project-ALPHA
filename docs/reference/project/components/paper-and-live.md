@@ -31,7 +31,8 @@ strategy. Forward paper records never become research evidence.
 ## What is real today
 
 See the capabilities below on `uv run python scripts/status.py`. No code path can place a live
-order today.
+order today. Triage card 13 (running ALPHA on the Mac with real data): KEEP under the owner's
+delegation; its two plans are merged into one.
 
 ## Where it lives
 
@@ -47,16 +48,13 @@ order today.
 
 ## Decisions and open questions
 
-- Dell now, Mac later ([log](../owner-decisions.md#2026-11-14-dell-now-mac-later)). Triage card 13
-  (running ALPHA on the Mac with real data): KEEP, 2026-11-14 under the owner's delegation; its two
-  plans are merged into one.
-- Decided: live trading is deferred until the whole system works and has shown it can find an edge.
-  Do not ask for a broker, instruments or risk limits yet
-  ([log](../owner-decisions.md#2026-11-14-live-trading-is-deferred)).
-
+- Decisions: [by topic](../decisions-by-topic.md#the-project-and-its-purpose), from the [owner decisions log](../owner-decisions.md).
 
 ## Never
 
+- Never ask for a broker, instruments or risk limits while live trading is deferred, until the whole
+  system works and has shown it can find an edge
+  ([log](../owner-decisions.md#2026-11-14-live-trading-is-deferred)).
 - Never add a code path that places live-capital orders before the owner approves the live phase
   and its decision record exists.
 - Never count a paper session as validation evidence.

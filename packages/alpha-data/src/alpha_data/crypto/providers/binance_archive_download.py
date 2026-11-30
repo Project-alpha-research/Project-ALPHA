@@ -10,7 +10,7 @@ from pathlib import Path
 
 from alpha_core import DataError
 
-from ..storage import sha256_file
+from ..storage_staging import sha256_file
 from ._wire import fetch_bounded
 
 # data.binance.vision labels its ZIPs and sidecars binary/octet-stream (checked live 2026-11-16).

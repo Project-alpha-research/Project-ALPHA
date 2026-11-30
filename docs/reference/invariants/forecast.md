@@ -91,9 +91,29 @@ It imports only `alpha_core` (import-linter contract "alpha_forecast depends onl
 only `alpha_cli` may import it. Importing the package never imports torch; torch and pandas stay
 inside. [ADR-0008](../../adr/0008-vendored-kronos-and-alpha-forecast-layer.md)
 
-- Code: `packages/alpha-forecast/src/alpha_forecast/`; the vendored model in `_vendor/kronos/` is
-  pinned upstream code, excluded from mypy and lint. Never edit it to fix style.
-- Tests: `tests/unit/test_forecast_*.py`; bias guards `tests/bias_guards/test_forecast_*.py` and
-  `test_kronos_cache_no_lookahead.py`; integration `tests/integration/test_forecast_cli.py`.
+- The vendored model in `_vendor/kronos/` is pinned upstream code, excluded from mypy and lint.
+  Never edit it to fix style.
+
+<!-- generated: fs.py map packages/alpha-forecast --block -->
+- Code:
+  `packages/alpha-forecast/src/alpha_forecast/__init__.py`
+  `packages/alpha-forecast/src/alpha_forecast/_vendor/__init__.py`
+  `packages/alpha-forecast/src/alpha_forecast/_vendor/kronos/__init__.py`
+  `packages/alpha-forecast/src/alpha_forecast/_vendor/kronos/kronos.py`
+  `packages/alpha-forecast/src/alpha_forecast/_vendor/kronos/module.py`
+  `packages/alpha-forecast/src/alpha_forecast/fake.py`
+  `packages/alpha-forecast/src/alpha_forecast/kronos.py`
+  `packages/alpha-forecast/src/alpha_forecast/quantiles.py`
+  `packages/alpha-forecast/src/alpha_forecast/signals.py`
+  `packages/alpha-forecast/src/alpha_forecast/timestamps.py`
+  `packages/alpha-forecast/src/alpha_forecast/types.py`
+- Tests:
+  `tests/bias_guards/test_kronos_cache_no_lookahead.py`
+  `tests/integration/test_kronos_live.py`
+  `tests/integration/test_kronos_strategy_cli.py`
+  `tests/integration/test_kronos_usable.py`
+  `tests/unit/test_kronos_mc_coverage_sentence.py`
+  `tests/unit/test_signals_extra.py`
+<!-- end generated -->
 - Check: `uv run python scripts/gate.py check`.
 - Tests: a future-poison guard for any change to the forecast inputs or cache key.

@@ -2,10 +2,12 @@
 owner: documentation set
 sources:
   - scripts/harness_awareness.py
+  - scripts/roadmap_index.py
   - tests/unit/test_repo_awareness_drift.py
+  - tests/unit/test_roadmap_index.py
 ---
 
-# Documentation decision record invariants
+# Documentation decision record and roadmap invariants
 
 ## Decision records
 
@@ -22,3 +24,17 @@ sources:
   in [the newest decisions volume](../project/owner-decisions-6.md) in the same pull request as the work it
   changes, or in a documentation pull request the same day; an idea considered but not decided goes in
   [ideas and things considered](../project/ideas-and-considered.md).
+
+## Roadmap index
+
+- `docs/roadmap/README.md` is three lines of routing, written by hand. The index of backlog items and
+  refactors is not stored: print it with `uv run python scripts/roadmap_index.py`
+  (`tests/unit/test_roadmap_index.py` checks the generator and the item templates).
+- A wanted feature with no plan is `docs/roadmap/backlog/<slug>.md` with `**Status:**` `Idea` or `Scoped` and
+  `**Rough size:**` `S`, `M`, `L` or `XL` within its first 8 lines. Remove it when the work lands.
+- A backlog note also has `## Problem / why`, `## What "done" looks like` and `## Dependencies`.
+  Every `alpha` command is named by a capability, and every component page has a `- **Plan:**` line
+  linking the roadmap; `tests/unit/test_filesystem_completeness.py` enforces both.
+- Health-plan items not yet done are listed once, in `docs/roadmap/health-plan.md`.
+- A staged refactor is `docs/roadmap/refactors/<slug>.md` with `**Risk:**` `L`, `M` or `H` within its first
+  8 lines. Copy an existing file's template.

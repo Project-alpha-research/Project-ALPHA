@@ -1,3 +1,4 @@
+// Turns a running job's record into elapsed time, time left, progress fraction and current step.
 import type { JobSummary } from '../api/types'
 
 export interface JobProgressView {

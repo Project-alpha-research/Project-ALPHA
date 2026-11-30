@@ -20,7 +20,7 @@ from tests.fixtures.hypothesis_scan_fixtures import frozen_crypto
 def test_freeze_verifies_only_selected_artifacts_and_their_lineage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from alpha_data.crypto import storage
+    from alpha_data.crypto import storage, storage_staging
 
     store = frozen_crypto(tmp_path)
     inventory = cast(tuple[dict[str, Any], ...], store.inventory())
@@ -33,7 +33,7 @@ def test_freeze_verifies_only_selected_artifacts_and_their_lineage(
     expected_keys = {selected["artifact_key"]}
     for parent_id in selected["input_manifest_ids"]:
         expected_keys.add(store.verify_manifest(parent_id)["artifact_key"])
-    original = storage.sha256_file
+    original = storage_staging.sha256_file
     reads: list[str] = []
 
     def record(path: Path) -> str:

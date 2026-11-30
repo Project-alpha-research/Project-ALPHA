@@ -30,6 +30,7 @@ Rules for the RD-Agent worker's local model gateway. The rest of the worker is i
 - Chat cache/provider observations and receipt summaries live in `gateway_usage.py`; API sessions use the run id unless `--no-router-session` is set.
   Contracts: `test_rdagent_gateway_usage.py`.
 - The gateway's loopback HTTP server, request handler, 4 MiB body limit and SSE framing live in `gateway_http.py`.
+- The locked `budget.json` call and dollar ledger (per-run and per-month caps, reservation and settlement) lives in `gateway_budget.py`.
 - RD-Agent reaches every model through ALPHA's local model gateway (`workers/rdagent/model_gateway.py`,
   [ADR-0044](../../adr/0044-rdagent-model-gateway.md)): chat through the signed-in Codex program; embeddings through
   local Ollama by default, or a configured paid provider model with explicit pricing. The gateway holds ALPHA's call

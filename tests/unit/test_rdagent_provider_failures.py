@@ -751,7 +751,7 @@ def coder_round(index, names, fail_on, broken=()):
         except StopIteration as stop:
             merged = stop.value
     assert multi.single_evaluator is single
-    from alpha_factor_judge import AlphaFactorRunner
+    from alpha_factor_runner import AlphaFactorRunner
     statuses.extend(AlphaFactorRunner.critic_fields(fb) for fb in merged)
     return [[n, bool(fb), fb.execution_feedback, fb.code_feedback]
             for n, fb in zip(names, merged)]

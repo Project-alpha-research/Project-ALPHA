@@ -8,8 +8,8 @@ sources:
 |---|---|---|
 | [research-integrity.md](research-integrity.md) | project-wide honesty rules: point-in-time, fills, authority | any change to research, data or results |
 | [engineering.md](engineering.md), [testing.md](testing.md) | coding rules; test layout, markers, tiers, sweeps | writing code; adding or moving tests |
-| [documentation.md](documentation.md), [documentation-decisions.md](documentation-decisions.md) | rules for docs/; ADRs | changing a document; an ADR |
-| [core.md](core.md) | alpha_core: domain values, errors, settings | editing alpha-core |
+| [documentation.md](documentation.md), [documentation-decisions.md](documentation-decisions.md) | docs/ rules; ADRs, roadmap | changing a document; an ADR |
+| [core.md](core.md), [core-corporate-actions.md](core-corporate-actions.md) | alpha_core: values, errors, settings; corporate actions | editing alpha-core |
 | [data.md](data.md), [data-ingest.md](data-ingest.md) | alpha_data: storage, universes, receipts, snapshots, adapters | editing alpha-data |
 | [data-freeze-before-replace.md](data-freeze-before-replace.md) | alpha_data: pull freeze | editing alpha-data |
 | [data-crypto.md](data-crypto.md) | alpha_data crypto: storage, identity, offline Bybit context | editing crypto storage or identity |
@@ -20,7 +20,7 @@ sources:
 | [crypto-providers.md](crypto-providers.md) | crypto provider modules and coverage profiles | editing crypto providers |
 | [patterns.md](patterns.md), [patterns-outside-code.md](patterns-outside-code.md) | alpha_patterns: pattern geometry, indicators | editing alpha-patterns |
 | [strategies.md](strategies.md), [strategies-rules-replay.md](strategies-rules-replay.md) | signals, sizing; rule specs, replay | editing alpha-strategies |
-| [backtest.md](backtest.md) | alpha_backtest: Nautilus harness, fees, results | editing alpha-backtest |
+| [backtest.md](backtest.md), [backtest-replay.md](backtest-replay.md) | alpha_backtest: harness, fees, results; weight replay | editing alpha-backtest |
 | [validation.md](validation.md), [validation-factor-statistics.md](validation-factor-statistics.md) | alpha_validation rules | editing alpha-validation |
 | [research.md](research.md) | alpha_research: phase primitives | editing alpha-research |
 | [forecast.md](forecast.md) | alpha_forecast: Kronos facade, quantile signal | editing alpha-forecast |
@@ -49,6 +49,6 @@ sources:
 | [cli-cost-classes.md](cli-cost-classes.md), [cli-rule-context-gate.md](cli-rule-context-gate.md) | costs by class; context gate | costs line, `--plan` |
 | [cli-crypto-data.md](cli-crypto-data.md) | `alpha data`, crypto data house | `alpha data`, `alpha crypto-data` |
 | [cli-ml.md](cli-ml.md) | Qlib exchange, Kronos composition | `alpha ml`, `alpha forecast` |
-| [cli-native.md](cli-native.md) | native upstream lanes: RD-Agent loop, rule studies | native loops, costed rule studies |
+| [cli-native.md](cli-native.md) | starting the RD-Agent loop, model replay bench | `alpha rdagent run`, `alpha rdagent bench` |
 | [cli-follow.md](cli-follow.md), [cli-follow-writes.md](cli-follow-writes.md), [cli-follow-checks.md](cli-follow-checks.md) | follow journal | `alpha follow` |
 | [cli-assistant.md](cli-assistant.md) | advisory assistant, Codex investigations | `alpha assistant`, investigations |

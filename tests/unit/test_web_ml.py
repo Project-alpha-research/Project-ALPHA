@@ -21,7 +21,15 @@ from alpha_cli.artifact_contract import artifact_contract
 from alpha_cli.durable_lease import DEFAULT_TERMINATE_GRACE_SECONDS
 from alpha_cli.job_store import JobStore
 from alpha_cli.ml_contract import SUPPORTED_CONTRACT_SCHEMA_VERSIONS
-from alpha_web import _catalog, _ml, _ml_job_process, _ml_job_runner, _ml_json
+from alpha_web import (
+    _catalog,
+    _ml,
+    _ml_experiment_preflight,
+    _ml_job_process,
+    _ml_job_runner,
+    _ml_json,
+    _ml_service_status,
+)
 from alpha_web.api import ml as ml_api
 from alpha_web.app import create_app
 
@@ -538,7 +546,7 @@ def test_frontend_service_status_is_honest_when_panel_producer_is_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        _ml,
+        _ml_service_status,
         "readiness",
         lambda **_: {
             "isolation_ready": True,
@@ -548,17 +556,17 @@ def test_frontend_service_status_is_honest_when_panel_producer_is_missing(
         },
     )
     monkeypatch.setattr(
-        _ml,
+        _ml_service_status,
         "_heavy_capacity",
         lambda **_: {"busy": False, "active_jobs": [], "limit": 1},
     )
     monkeypatch.setattr(
-        _ml,
+        _ml_service_status,
         "_catalog_commands",
         lambda **_: [{"id": "ml prepare"}, {"id": "ml train"}],
     )
 
-    status = _ml.service_status(data_dir=tmp_path)
+    status = _ml_service_status.service_status(data_dir=tmp_path)
 
     assert status["available"] is True
     assert status["worker_ready"] is False
@@ -610,14 +618,14 @@ def test_ml_experiment_preflight_is_server_authoritative_and_complete(
 ) -> None:
     experiment_id = "ex_" + "a" * 64
     monkeypatch.setattr(
-        _ml,
+        _ml_experiment_preflight,
         "service_status",
         lambda **_: {
             "worker_ready": True,
             "active_job_id": None,
         },
     )
-    monkeypatch.setattr(_ml, "_aligned_history_count", lambda **_: 800)
+    monkeypatch.setattr(_ml_experiment_preflight, "_aligned_history_count", lambda **_: 800)
     spec = {
         "experiment_id": experiment_id,
         "snapshot_id": "snapshot-1",
@@ -628,7 +636,7 @@ def test_ml_experiment_preflight_is_server_authoritative_and_complete(
         "seeds": {},
     }
 
-    result = _ml.experiment_preflight(spec=spec, data_dir=tmp_path)
+    result = _ml_experiment_preflight.experiment_preflight(spec=spec, data_dir=tmp_path)
 
     assert result["schema_version"] == 1
     assert result["ready"] is True
@@ -658,10 +666,10 @@ def test_ml_aligned_history_uses_verified_cli_snapshot_boundary(
         offset = 0 if args[2] == "AAA" else 1
         return {"bars": [{"t": float(value)} for value in range(offset, 4)]}
 
-    monkeypatch.setattr(_ml, "_run_json", run_json)
+    monkeypatch.setattr(_ml_experiment_preflight, "_run_json", run_json)
 
     assert (
-        _ml._aligned_history_count(
+        _ml_experiment_preflight._aligned_history_count(
             data_dir=tmp_path,
             snapshot_id="snapshot-1",
             universe=["AAA", "BBB"],
@@ -678,11 +686,11 @@ def test_ml_experiment_preflight_returns_actionable_blockers_without_launching(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        _ml,
+        _ml_experiment_preflight,
         "service_status",
         lambda **_: {"worker_ready": False, "active_job_id": "job-active"},
     )
-    result = _ml.experiment_preflight(spec={}, data_dir=tmp_path)
+    result = _ml_experiment_preflight.experiment_preflight(spec={}, data_dir=tmp_path)
 
     assert result["ready"] is False
     assert result["experiment_id"] is None
@@ -1469,7 +1477,9 @@ def test_ml_generate_forwards_selected_model_after_preflight(
     monkeypatch: pytest.MonkeyPatch, model: str
 ) -> None:
     received: list[dict[str, object]] = []
-    monkeypatch.setattr(_ml, "experiment_preflight", lambda **_: {"ready": True})
+    monkeypatch.setattr(
+        _ml_experiment_preflight, "experiment_preflight", lambda **_: {"ready": True}
+    )
 
     def launch(**kwargs: object) -> dict[str, object]:
         received.append(kwargs)
@@ -1495,7 +1505,7 @@ def test_ml_generate_forwards_selected_model_after_preflight(
     assert received[0]["model"] == model
     assert received[0]["parameters"] == {"alpha": 2.0}
     monkeypatch.setattr(
-        _ml,
+        _ml_experiment_preflight,
         "experiment_preflight",
         lambda **_: {
             "ready": False,

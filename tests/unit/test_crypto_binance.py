@@ -16,8 +16,6 @@ from alpha_core import DataError
 from alpha_data.crypto.providers.binance import (
     archive_url,
     binance_public_api_url,
-    fetch_binance_archive,
-    fetch_binance_checksum,
     fetch_binance_public_api,
     parse_binance_aggregate_trades,
     parse_binance_archive_zip,
@@ -29,6 +27,10 @@ from alpha_data.crypto.providers.binance import (
     point_in_time_liquid_universe,
     reconcile_archive_tail,
     verify_archive_checksum,
+)
+from alpha_data.crypto.providers.binance_archive_download import (
+    fetch_binance_archive,
+    fetch_binance_checksum,
 )
 
 DAY = timedelta(days=1)

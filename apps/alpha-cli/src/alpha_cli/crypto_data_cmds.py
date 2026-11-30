@@ -72,8 +72,6 @@ from alpha_data.crypto.providers.binance import (
     archive_checksum_sha256,
     archive_url,
     binance_public_api_url,
-    fetch_binance_archive,
-    fetch_binance_checksum,
     fetch_binance_public_api,
     parse_binance_archive_zip,
     parse_binance_book_snapshot,
@@ -82,9 +80,11 @@ from alpha_data.crypto.providers.binance import (
     reconcile_archive_tail,
     verify_archive_checksum,
 )
-from alpha_data.crypto.providers.bybit import (
-    fetch_bybit_public,
+from alpha_data.crypto.providers.binance_archive_download import (
+    fetch_binance_archive,
+    fetch_binance_checksum,
 )
+from alpha_data.crypto.providers.bybit import fetch_bybit_public
 from alpha_data.crypto.providers.coingecko import (
     coingecko_demo_request,
     fetch_coingecko_demo,

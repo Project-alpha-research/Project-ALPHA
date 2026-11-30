@@ -52,8 +52,8 @@ def _parse_axes(axes: list[str] | None) -> dict[str, list[float]]:
 
 def _selection_line(result: _optim.OptimResult, dsr_threshold: float, alpha: float) -> str:
     """Selection numbers with the plain comparison, then the levels of the old grade."""
-    assert result.dsr is not None and result.pbo is not None
-    assert result.spa is not None and result.reality_check is not None
+    assert result.dsr is not None and result.pbo is not None  # noqa: S101
+    assert result.spa is not None and result.reality_check is not None  # noqa: S101
     side = "at least" if result.dsr.dsr >= dsr_threshold else "below"
     return (
         f"  deflated Sharpe {result.dsr.dsr:.3f} is {side} {dsr_threshold:g}; "

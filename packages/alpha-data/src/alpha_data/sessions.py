@@ -276,7 +276,7 @@ def filter_session(
     check_session(scope, calendar)
     if timeframe.is_daily or scope in {"extended", "continuous"}:
         return frame
-    assert calendar is not None  # check_session establishes this for regular scope
+    assert calendar is not None  # check_session establishes this for regular scope  # noqa: S101
     table = _table(calendar)
     bounds: dict[date, tuple[datetime, datetime] | None] = {}
     keep = []

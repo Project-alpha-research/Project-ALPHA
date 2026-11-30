@@ -506,7 +506,7 @@ def run_backtest(
             benchmark_kind="passive_open_to_open_price_only",
         )
         if accounting is not None:
-            assert accounting_trace is not None
+            assert accounting_trace is not None  # noqa: S101
             if (
                 sum(row.event == "opening_quote_before_fills" for row in accounting.rows)
                 != n_sessions

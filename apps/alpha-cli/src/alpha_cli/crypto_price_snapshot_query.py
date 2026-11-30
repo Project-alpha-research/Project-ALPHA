@@ -402,7 +402,7 @@ def _named_manifests(
             raise DataError("price query named members have different datasets")
         dataset = member.dataset
         manifests.append(manifest)
-    assert dataset is not None
+    assert dataset is not None  # noqa: S101
     return dataset, manifests
 
 
@@ -491,7 +491,7 @@ def query_binance_daily_price_snapshot(
     loaded = []
     for manifest, receipts in zip(manifests, sources, strict=True):
         raw_ids = manifest["input_manifest_ids"]
-        assert isinstance(raw_ids, list)
+        assert isinstance(raw_ids, list)  # noqa: S101
         for raw_id in raw_ids:
             raw = next(item for item in metadata if item.get("manifest_id") == raw_id)
             if store.verify_manifest(raw_id) != raw:

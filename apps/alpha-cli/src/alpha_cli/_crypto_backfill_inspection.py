@@ -202,7 +202,7 @@ def inspect_backfill(
                     blocked = True
                     row.update(status="unavailable", reason="STORAGE_UNAVAILABLE")
                 else:
-                    assert store is not None
+                    assert store is not None  # noqa: S101
                     try:
                         verify_completed_window(
                             store,

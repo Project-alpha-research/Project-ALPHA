@@ -167,7 +167,7 @@ def pull_binance(
             hit = raw is not None and hashlib.sha256(raw).hexdigest() == expected
             if not hit:
                 raw = fetch_archive(url)
-            assert raw is not None
+            assert raw is not None  # noqa: S101
             verify_archive_checksum(raw, checksum)
         except DataError as exc:
             if str(exc) != "Binance archive request failed with HTTP 404":

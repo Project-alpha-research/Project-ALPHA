@@ -106,7 +106,7 @@ def retained_daily_bar_audit(
         ):
             raise DataError("retained bar audit quality row/hash binding exceeds bounds")
         parent_ids = manifest.get("input_manifest_ids")
-        assert isinstance(parent_ids, list)
+        assert isinstance(parent_ids, list)  # noqa: S101
         later_capture = False
         for parent_id in parent_ids:
             store.require_active(parent_id, metadata_budget=metadata)

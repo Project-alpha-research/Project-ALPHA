@@ -518,8 +518,8 @@ def run_hedged_basis_candidate(
         manifest["source_run_id"] = source_run_id
         manifest["status"] = analysis_result["status"]
     if analysis == "holdout":
-        assert holdout_start is not None
-        assert holdout_end is not None
+        assert holdout_start is not None  # noqa: S101
+        assert holdout_end is not None  # noqa: S101
         manifest["holdout_spec_hash"] = holdout_spec_hash
         manifest["holdout_start"] = holdout_start.isoformat()
         manifest["holdout_end"] = holdout_end.isoformat()

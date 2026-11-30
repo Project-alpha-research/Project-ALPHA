@@ -26,7 +26,7 @@ from typing import Literal
 import numpy as np
 
 from alpha_core import DataError
-from alpha_patterns.series import OHLCV, FloatArray, atr
+from alpha_patterns.series import OHLCV, BoolArray, FloatArray, atr
 from alpha_patterns.swings import find_swings
 
 Scale = Literal["linear", "log"]
@@ -244,7 +244,7 @@ def find_breaks(
 def _first_break(
     bars: OHLCV,
     lvl: FloatArray,
-    above: np.ndarray,
+    above: BoolArray,
     atr_series: FloatArray,
     vol_avg: FloatArray,
     lo: int,
@@ -277,7 +277,7 @@ def _describe_break(
     bars: OHLCV,
     line: Trendline,
     lvl: FloatArray,
-    above: np.ndarray,
+    above: BoolArray,
     atr_series: FloatArray,
     idx: int,
     rule: BreakRule,

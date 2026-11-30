@@ -9,11 +9,10 @@ per-session mark-to-market equity curve).
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
 
 from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
 from nautilus_trader.common.actor import Actor
@@ -25,6 +24,7 @@ from nautilus_trader.model.events import OrderFilled
 from nautilus_trader.model.identifiers import InstrumentId, Venue
 from nautilus_trader.model.instruments import CurrencyPair, Instrument
 from nautilus_trader.model.objects import Currency, Money
+from nautilus_trader.model.orders import Order
 from nautilus_trader.trading.strategy import Strategy
 
 from alpha_backtest.frictions import BpsFeeModel
@@ -40,12 +40,16 @@ from alpha_core import ActionType, CorporateAction, DataError
 
 _NS_PER_SECOND = 1_000_000_000
 
+#: (ts, instrument, side, quantity, price) of one fill, and the sort key of one order
+_FillKey = tuple[int, str, str, float, float]
+_OrderKey = tuple[int, str, str, float, float, str, tuple[_FillKey, ...]]
+
 
 def _ns_to_dt(ns: int) -> datetime:
     return datetime.fromtimestamp(ns / _NS_PER_SECOND, tz=UTC)
 
 
-def _sum_pnls(pnls: Any) -> float:
+def _sum_pnls(pnls: Mapping[Currency, Money]) -> float:
     """Sum a nautilus per-currency PnL dict to a float (single base currency in v1)."""
     return float(sum(money.as_double() for money in pnls.values()))
 
@@ -97,7 +101,7 @@ class _AccountingRecorder(Actor):  # type: ignore[misc]  # nautilus Actor is unt
     def on_quote_tick(self, quote: QuoteTick) -> None:
         self._observe(int(quote.ts_event), 0.0, filled=False)
 
-    def on_event(self, event: Any) -> None:
+    def on_event(self, event: object) -> None:
         if not isinstance(event, OrderFilled) or event.instrument_id != self._iid:
             return
         if event.commission.currency != self._currency:
@@ -251,8 +255,8 @@ def _execution_trace(
 ) -> tuple[tuple[OrderTrace, ...], tuple[FillTrace, ...]]:
     """Canonicalize engine orders/fills without persisting vendor UUIDs or opaque event ids."""
 
-    def order_key(order: Any) -> tuple[Any, ...]:
-        raw: dict[str, Any] = order.to_dict()
+    def order_key(order: Order) -> _OrderKey:
+        raw = order.to_dict()
         fill_signature = tuple(
             (
                 int(event.ts_event),
@@ -281,7 +285,7 @@ def _execution_trace(
     order_trace: list[OrderTrace] = []
     pending_fills: list[tuple[int, int, int, OrderFilled]] = []
     for sequence_id, order in enumerate(orders, start=1):
-        raw: dict[str, Any] = order.to_dict()
+        raw = order.to_dict()
         order_trace.append(
             OrderTrace(
                 sequence_id=sequence_id,

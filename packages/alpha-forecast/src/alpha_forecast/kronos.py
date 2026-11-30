@@ -18,11 +18,14 @@ from collections.abc import Sequence
 from datetime import datetime
 from importlib.metadata import version as _dist_version
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 from alpha_core import Bar, DataError
 from alpha_forecast.timestamps import resolve_forecast_timestamps
 from alpha_forecast.types import ForecastResult, SampledPath
+
+if TYPE_CHECKING:
+    from alpha_forecast._vendor.kronos import KronosPredictor
 
 VENDORED_KRONOS_SHA = "67b630e67f6a18c9e9be918d9b4337c960db1e9a"
 
@@ -63,9 +66,9 @@ class KronosForecaster:
         self.clip = clip
         self.cache_dir = cache_dir
         self.local_files_only = local_files_only
-        self._predictor_cache: Any = None
+        self._predictor_cache: KronosPredictor | None = None
 
-    def provenance(self) -> dict[str, Any]:
+    def provenance(self) -> dict[str, str | int]:
         """Everything a manifest needs to reproduce (or distrust) this forecaster."""
         return {
             "model_id": self.model_id,
@@ -80,7 +83,7 @@ class KronosForecaster:
             "determinism": "exact" if self.device == "cpu" else "best-effort",
         }
 
-    def _load_predictor(self) -> Any:
+    def _load_predictor(self) -> KronosPredictor:
         if self._predictor_cache is None:
             from huggingface_hub.errors import LocalEntryNotFoundError
 

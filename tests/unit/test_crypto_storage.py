@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from alpha_core import DataError
+from alpha_core import DataError, atomic
 from alpha_core.config import AlphaSettings
-from alpha_data.crypto import storage, storage_staging
+from alpha_data.crypto import storage
 from alpha_data.crypto.contracts import (
     CryptoDatasetIdentityV1,
     CryptoQualityReportV1,
@@ -293,8 +293,8 @@ def test_staging_writes_publish_through_alpha_core_atomic(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     published: list[tuple[str, Path]] = []
-    original_publish = storage_staging.publish
-    original_write_text = storage_staging.write_text
+    original_publish = atomic.publish
+    original_write_text = atomic.write_text
 
     def recording_publish(path: Path, writer: Callable[[Path], object]) -> None:
         published.append(("publish", path))

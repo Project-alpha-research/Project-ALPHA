@@ -1,3 +1,4 @@
+// Paged table of a recorded series' values, with a CSV download of the full series.
 import { Timestamp } from '../util/formatTime'
 import { useEffect, useState } from 'react'
 import { recordedCsv, type ScientificPoint } from './scientificPlotModel'

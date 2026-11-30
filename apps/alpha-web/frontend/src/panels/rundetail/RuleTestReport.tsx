@@ -1,3 +1,4 @@
+// Full report of one rule test: the reading, headline numbers, checks, variants tried, charts and caveats.
 import type { FigureCatalogueItem, RuleTest, RuleTestChecks } from '../../api/types'
 import { FigureCard } from '../../components/FigureCard'
 import { TearSheetStack } from '../../components/tearsheet/TearSheetStack'

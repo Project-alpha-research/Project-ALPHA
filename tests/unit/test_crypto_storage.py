@@ -4,12 +4,13 @@ import hashlib
 import json
 import plistlib
 import subprocess
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from alpha_core import DataError
+from alpha_core import DataError, atomic
 from alpha_core.config import AlphaSettings
 from alpha_data.crypto import storage
 from alpha_data.crypto.contracts import (
@@ -17,6 +18,7 @@ from alpha_data.crypto.contracts import (
     CryptoQualityReportV1,
 )
 from alpha_data.crypto.storage import Capacity, CryptoBulkStore
+from alpha_data.crypto.storage_staging import StagingHandle, StagingLifecycle
 
 UUID = "758CBD77-1003-3BA3-AD28-1D647F5E2A08"
 
@@ -272,6 +274,54 @@ def test_staging_metadata_resumes_exact_offset(tmp_path: Path) -> None:
     assert resumed.bytes_written == 3
     store.append_staging(resumed, b"def")
     assert store.resume_staging(first.staging_id).bytes_written == 6
+
+
+def test_staging_lifecycle_lives_in_its_own_module(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    handle = store.begin_staging(
+        provider="bybit", receipt_id="r_mod", logical_name="funding.json", expected_bytes=3
+    )
+
+    assert isinstance(store, StagingLifecycle)
+    assert isinstance(handle, StagingHandle)
+    assert StagingHandle.__module__ == "alpha_data.crypto.storage_staging"
+    assert CryptoBulkStore.publish_staging is StagingLifecycle.publish_staging
+    assert not hasattr(storage, "StagingHandle")
+
+
+def test_staging_writes_publish_through_alpha_core_atomic(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    published: list[tuple[str, Path]] = []
+    original_publish = atomic.publish
+    original_write_text = atomic.write_text
+
+    def recording_publish(path: Path, writer: Callable[[Path], object]) -> None:
+        published.append(("publish", path))
+        original_publish(path, writer)
+
+    def recording_write_text(path: Path, content: str) -> None:
+        published.append(("write_text", path))
+        original_write_text(path, content)
+
+    monkeypatch.setattr("alpha_data.crypto.storage_staging.publish", recording_publish)
+    monkeypatch.setattr("alpha_data.crypto.storage_staging.write_text", recording_write_text)
+    store = _store(tmp_path)
+    handle = store.begin_staging(
+        provider="bybit", receipt_id="r_atomic", logical_name="funding.json", expected_bytes=3
+    )
+    metadata = store.staging_root / handle.staging_id / "staging.json"
+    assert json.loads(metadata.read_text(encoding="utf-8"))["staging_id"] == handle.staging_id
+    assert not tuple(metadata.parent.glob("*.tmp"))
+    handle = store.append_staging(handle, b"raw")
+    source_inode = (metadata.parent / "payload.part").stat().st_ino
+    manifest = store.publish_staging(handle, expected_sha256=hashlib.sha256(b"raw").hexdigest())
+    destination = store.bulk_root / str(manifest["artifact_key"])
+
+    assert published == [("write_text", metadata), ("publish", destination)]
+    assert destination.read_bytes() == b"raw"
+    assert destination.stat().st_ino == source_inode
+    assert not tuple(destination.parent.glob("*.tmp"))
 
 
 def test_storage_contract_rejects_invalid_configuration_and_staging_state(tmp_path: Path) -> None:

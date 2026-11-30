@@ -1,3 +1,4 @@
+// API call that asks the server to explain how a saved rule set reads for one symbol at a date.
 import { postJSON } from './client'
 import type { components } from './generated'
 

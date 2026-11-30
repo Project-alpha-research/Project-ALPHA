@@ -1,3 +1,4 @@
+// Remembers which rule set the desk has selected, in browser storage, and shares it with every view.
 import { useSyncExternalStore } from 'react'
 type Selection = { id: string; hash: string | null }
 const STORAGE_KEY = 'alpha.desk-rule.v1'

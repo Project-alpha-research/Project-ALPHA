@@ -1,3 +1,4 @@
+// Shows one RD-Agent idea's recorded journey step by step, with its verdict in plain words.
 import { Fragment, useEffect, useState, type CSSProperties } from 'react'
 import { getJSON } from '../api/client'
 import type { components } from '../api/generated'

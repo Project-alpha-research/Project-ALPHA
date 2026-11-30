@@ -136,5 +136,6 @@ workspaces. [ADR-0014](../../adr/0014-cli-owned-development-control-plane.md)
 
 ## Approval-bound bytes
 
-- No rule approval binds `control_store.py`, `_control_json.py`, `owner_auth.py` or `durable_lease.py` any more; see
-  [command line native § Approval fingerprints](cli-native.md#approval-fingerprints).
+- No rule approval binds `control_store.py`, `_control_json.py`, `owner_auth.py` or `durable_lease.py` any more, and
+  the store has no rule or daily-rule contract branch; the binding decision is history
+  ([ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)).

@@ -1,3 +1,4 @@
+// Draws a run's chart annotations (marks and labels) on top of a price chart series.
 import type {
   AutoscaleInfo,
   IPrimitivePaneRenderer,

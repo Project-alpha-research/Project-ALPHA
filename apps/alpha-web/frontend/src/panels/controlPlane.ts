@@ -1,3 +1,4 @@
+// Picks the installed price-history providers and builds the `alpha data pull` command arguments.
 import type { ProviderDefinition } from '../api/types'
 import { validateDates } from './dataManagerModel'
 

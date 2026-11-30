@@ -1,3 +1,4 @@
+// Top-bar chip showing what is being looked at (symbol, venue, timeframe), with one editor to change it.
 import type { ArchiveChartDataset } from '../api/client'
 import { archivePairLabel } from '../components/assetChoices'
 import { openArchiveMarket, openStoredMarket } from '../panels/actions'

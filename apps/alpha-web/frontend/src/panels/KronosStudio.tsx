@@ -1,3 +1,4 @@
+// Panel for a Kronos forecast run: price history, sampled forecast paths and their return spread.
 import { ChartSurface } from '../theme/ChartSurface'
 import { Timestamp } from '../util/formatTime'
 import { useEffect, useMemo, useState } from 'react'

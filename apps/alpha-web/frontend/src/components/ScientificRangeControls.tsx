@@ -1,3 +1,4 @@
+// Time-window buttons, date range form and coverage summary for a recorded series chart.
 import { useMemo, useState } from 'react'
 import { dateWindow, seriesSummary, trailingWindow, type ScientificPoint } from './scientificPlotModel'
 const utcDay = (time: number) => new Date(time * 1000).toISOString().slice(0, 10)

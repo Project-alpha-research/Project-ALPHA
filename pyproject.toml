@@ -388,7 +388,8 @@ name = "toolbox, figures, core and store modules import no command file directly
 type = "forbidden"
 source_modules = [
     "alpha_cli.toolbox", "alpha_cli.figures",
-    "alpha_cli._archive_bars", "alpha_cli._artifacts", "alpha_cli._chart_data",
+    "alpha_cli._analytics_artifacts", "alpha_cli._archive_bars", "alpha_cli._artifacts",
+    "alpha_cli._chart_data", "alpha_cli._execution_trace_schemas",
     "alpha_cli._cli_json", "alpha_cli._context_gate", "alpha_cli._context_plan",
     "alpha_cli._cross_sectional", "alpha_cli._crypto_acquisition_errors",
     "alpha_cli._crypto_acquisition", "alpha_cli._crypto_analysis",

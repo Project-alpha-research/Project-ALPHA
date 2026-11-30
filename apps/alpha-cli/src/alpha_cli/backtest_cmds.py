@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import typer
 
-from alpha_cli import _artifacts, _forecast_cache, _runner, rules_cmds
+from alpha_cli import _analytics_artifacts, _artifacts, _forecast_cache, _runner, rules_cmds
 from alpha_cli import _backtest_run_inputs as inputs
 from alpha_cli._backtest_run_inputs import (
     _RESEARCH_GATE_OVERRIDE_HELP as _RESEARCH_GATE_OVERRIDE_HELP,
@@ -691,7 +691,7 @@ def portfolio(
         gross_exposure=result.portfolio_gross_exposure.tolist(),
         net_exposure=result.portfolio_net_exposure.tolist(),
     )
-    _artifacts.write_portfolio_analytics(
+    _analytics_artifacts.write_portfolio_analytics(
         rdir,
         source_run_id=run_id,
         snapshot_id=snapshot,

@@ -80,7 +80,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 - Name the expected error (ruff `BLE001`; a blind catch needs `# noqa: BLE001` and a reason).
   Product code uses a real check, not `assert` (`S101`; tests exempt). Recorded lists only shrink.
 - Typed interfaces: mypy bans explicit `Any` in `CLEAN_PACKAGES`
-  (`tests/unit/test_mypy_explicit_any_modules.py`); a package joins once it has none.
+  (`tests/unit/test_mypy_explicit_any_modules.py`); a package joins once it has none. A pydantic
+  model's class line carries `# type: ignore[explicit-any]` (the plugin's `__init__` takes `Any`).
 
 ## Hash-bound source bytes
 

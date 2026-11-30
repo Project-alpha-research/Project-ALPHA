@@ -17,6 +17,7 @@ ROOT = Path(__file__).parents[2]
 PYPROJECT_REL = "pyproject.toml"
 MAIN_REF = "origin/main"
 CLEAN_PACKAGES = (
+    "alpha_core",
     "alpha_patterns",
     "alpha_strategies",
     "alpha_backtest",

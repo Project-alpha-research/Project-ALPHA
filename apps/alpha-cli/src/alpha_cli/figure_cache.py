@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 from alpha_core import DataError
+from alpha_core.ids import RUN_ID_RE
 
 #: Cache layout version. Bump when the path shape or key composition changes -- not for
 #: visual changes, which belong to the renderer version.
@@ -48,7 +49,6 @@ BUILDER_REVISION: Final = 2
 
 FIGURE_ROOT: Final = "figures"
 FIGURE_ID_RE: Final = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
-_RUN_ID_RE: Final = re.compile(r"[0-9a-f]{16}")
 _KEY_RE: Final = re.compile(r"[0-9a-f]{16}")
 
 FigureFormat = Literal["svg", "png"]
@@ -110,7 +110,7 @@ def validate_figure_id(figure_id: str) -> str:
 
 
 def validate_run_id(run_id: str) -> str:
-    if _RUN_ID_RE.fullmatch(run_id) is None:
+    if RUN_ID_RE.fullmatch(run_id) is None:
         raise DataError(f"invalid run id {run_id!r}; expected 16 lowercase hex characters")
     return run_id
 

@@ -6,7 +6,6 @@ research authority. Warning/quarantined captures keep their original quality sta
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from datetime import datetime
 from typing import cast
@@ -14,6 +13,7 @@ from typing import cast
 from alpha_cli._crypto_acquisition import bybit_plan
 from alpha_cli._crypto_backfill import BackfillWindow, split_symbol
 from alpha_core import DataError
+from alpha_core.ids import SHA256_RE
 from alpha_data.crypto.contracts import (
     CryptoDatasetIdentityV1,
     CryptoFamily,
@@ -42,7 +42,7 @@ def verify_completed_window(
 ) -> None:
     """Reopen one v1 completion; never repair it or repeat a provider request."""
     manifest_id = entry.get("manifest_id")
-    if not isinstance(manifest_id, str) or re.fullmatch(r"[0-9a-f]{64}", manifest_id) is None:
+    if not isinstance(manifest_id, str) or SHA256_RE.fullmatch(manifest_id) is None:
         raise DataError("completed backfill window has no verifiable manifest identity")
     base, quote_asset = split_symbol(symbol, quote=quote)
     if provider == "bybit":

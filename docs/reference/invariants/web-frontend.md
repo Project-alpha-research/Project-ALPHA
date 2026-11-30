@@ -20,9 +20,8 @@ Rules for the Workstation single-page app (SPA) in `apps/alpha-web/frontend/` (R
 Lightweight Charts). The backend it talks to is covered in [web-api.md](web-api.md).
 
 On this page: [No authority in the browser](#no-authority-in-the-browser), [Shell and navigation](#shell-and-navigation), [Market data
-views](#market-data-views), [Workstation themes](#workstation-themes-and-readability), [Charts](#charts), [UTC and exact
-exports](#utc-and-exact-exports), [Run detail binding](#run-detail-binding), [Generated API client](#generated-api-client), [Built static
-bundle](#built-static-bundle), [Tests](#tests), [Adding a panel](#adding-a-panel).
+views](#market-data-views), [Machine learning screen](#machine-learning-screen), [Today screen](#today-screen), [Workstation
+themes](#workstation-themes-and-readability), [Tests](#tests), [Adding a panel](#adding-a-panel).
 
 ## No authority in the browser
 
@@ -114,21 +113,6 @@ bundle](#built-static-bundle), [Tests](#tests), [Adding a panel](#adding-a-panel
 - No literal colours outside the palette declarations: `util/themeContract.test.ts` scans; `theme/theme.test.ts` checks contrast in all three themes.
 - The palettes and tokens live in `index.css`; the other global rules live in the `src/*.css` files `main.tsx` imports right after it, in cascade
   order. A new global rule goes into the file of its concern; never import one of these files from a component.
-
-## Charts
-Moved to [web-frontend-charts.md](web-frontend-charts.md#charts).
-
-## UTC and exact exports
-Moved to [web-frontend-charts.md](web-frontend-charts.md#utc-and-exact-exports).
-
-## Run detail binding
-Moved to [web-run-detail-binding.md](web-run-detail-binding.md#run-detail-binding).
-
-## Generated API client
-Moved to [web-frontend-charts.md](web-frontend-charts.md#generated-api-client).
-
-## Built static bundle
-Moved to [web-frontend-build.md](web-frontend-build.md#built-static-bundle).
 
 ## Tests
 

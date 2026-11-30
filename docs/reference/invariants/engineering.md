@@ -78,8 +78,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## Lint rules
 
-- A handler names the error it expects (ruff `BLE001`). A blind `except Exception` needs a
-  `# noqa: BLE001` with a reason. The recorded list (noqa comments and `per-file-ignores`) may only shrink.
+- Name the expected error (ruff `BLE001`; a blind catch needs `# noqa: BLE001` and a reason).
+  Product code uses a real check, not `assert` (`S101`; tests exempt). Recorded lists only shrink.
 
 ## Hash-bound source bytes
 
@@ -128,11 +128,11 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 - One module per shared helper; a new copy in `packages`, `apps` or `scripts` fails its rule.
   `alpha_core.fingerprint`: canonical JSON (`alpha-one-home-canonical-json`), file hashing
-  (`alpha-one-home-file-hash`). `alpha_core.atomic`: temp file and rename
+  (`alpha-one-home-file-hash`). `alpha_core.atomic`: temp-file rename
   (`alpha-one-home-atomic-write`: `os.replace`, `os.rename`, `tmp.replace(dest)`).
-- Files with a copy when a rule was added are listed between its `one-home exclusions` markers
-  in `.semgrep/alpha.yml`; the list only shrinks. Delete a copy with its line; a
-  listed file with no copy fails (`tests/unit/test_semgrep_one_home.py`).
+- Files with an old copy are listed between a rule's `one-home exclusions` markers in
+  `.semgrep/alpha.yml`; the list never grows: a split that moves a copy to a new file moves its
+  line in the same change. A listed file with no copy fails (`tests/unit/test_semgrep_one_home.py`).
 
 ## Code size
 

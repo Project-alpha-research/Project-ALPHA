@@ -101,7 +101,7 @@ def verify_completed_window(
     ):
         raise DataError("completed backfill quality binding differs")
     input_ids = manifest.get("input_manifest_ids")
-    assert isinstance(input_ids, list)  # verify_manifest validates nonempty unique lineage
+    assert isinstance(input_ids, list)  # noqa: S101  # verify_manifest validates nonempty unique lineage
     for input_id in input_ids:
         if metadata_budget is None:
             store.require_active(input_id)

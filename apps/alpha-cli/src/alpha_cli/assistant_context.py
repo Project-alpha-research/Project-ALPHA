@@ -134,7 +134,7 @@ def _run_sources(context: AssistantContext, root: Path) -> list[dict[str, Any]]:
 
     from alpha_cli._runner import load_bars
 
-    assert context.run_id is not None
+    assert context.run_id is not None  # noqa: S101
     directory = find_run_dir(root, context.run_id)
     if directory is None:
         raise ValueError("Unknown run")

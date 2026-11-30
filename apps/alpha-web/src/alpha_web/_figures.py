@@ -179,7 +179,7 @@ def _single_flight(token: str, work: Any) -> None:
         if leader:
             pending = threading.Event()
             _IN_FLIGHT[token] = pending
-    assert pending is not None
+    assert pending is not None  # noqa: S101
     if not leader:
         if not pending.wait(timeout=RENDER_TIMEOUT_SECONDS):
             raise FigureError(f"timed out waiting for an in-flight render of {token}")

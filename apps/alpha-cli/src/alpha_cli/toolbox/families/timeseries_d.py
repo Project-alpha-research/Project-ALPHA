@@ -62,7 +62,7 @@ def _hurst(inputs: Inputs, params: dict[str, Any], rng: Generator | None) -> Res
         return too_little(keys, 64, r.size)
     if flat(r):
         return unavailable(keys, FLAT, r.size)
-    assert rng is not None
+    assert rng is not None  # noqa: S101
     seed = int(rng.integers(2**31 - 1))
     result = finished(hurst_reading(r, params["trials"], seed), "Undefined.")
     result.details.update(seed=seed)

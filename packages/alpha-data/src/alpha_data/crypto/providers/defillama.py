@@ -336,7 +336,7 @@ def check_chain_tvl(payload: bytes, *, chain: str) -> dict[str, object]:
     """Readiness-check summary of one live response: row count and the last observed day."""
     frame = parse_chain_tvl(payload, chain=chain)
     last = frame["observed_at"][-1]
-    assert isinstance(last, datetime)  # schema pins the dtype; narrows for typing
+    assert isinstance(last, datetime)  # schema pins the dtype; narrows for typing  # noqa: S101
     return {"chain": chain, "rows": frame.height, "last_observed_at": last.astimezone(UTC)}
 
 

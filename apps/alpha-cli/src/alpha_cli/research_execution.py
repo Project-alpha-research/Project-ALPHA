@@ -305,7 +305,7 @@ def execute_plan(plan: BaselineExecutionPlan, *, data_dir: Path) -> dict[str, An
         plan.symbol, data_dir=data_dir, snapshot_id=plan.snapshot, as_of=held.as_of
     )
     snapshot_hash = _runner.verified_snapshot_hash(data_dir, plan.snapshot)
-    assert snapshot_hash is not None
+    assert snapshot_hash is not None  # noqa: S101
     identity = {
         "plan": plan.model_dump(mode="json"),
         "snapshot_hash": snapshot_hash,

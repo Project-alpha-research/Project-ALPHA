@@ -1387,7 +1387,7 @@ def _fetch_binance_tail_pages(
             provider="Binance REST tail",
         )
         last_open = frame["open_time"][-1]
-        assert isinstance(last_open, datetime)
+        assert isinstance(last_open, datetime)  # noqa: S101
         last_ms = int(last_open.timestamp() * 1_000)
         if last_ms < next_start:
             raise DataError("Binance REST tail did not advance its requested range")
@@ -2222,7 +2222,7 @@ def _fetch_binance(
         )
         upstream_checksums: tuple[str | None, ...] = tuple(None for _ in tail_pages)
         if archive_payload is not None:
-            assert archive_params is not None
+            assert archive_params is not None  # noqa: S101
             pages = (
                 (
                     archive_payload,
@@ -2250,7 +2250,7 @@ def _fetch_binance(
             expected_cadence_seconds=cadence_seconds,
             period_start_timestamps=True,
         )
-    assert archive_payload is not None
+    assert archive_payload is not None  # noqa: S101
     return _FetchedAcquisition(
         plan=plan,
         payload=archive_payload,
@@ -2609,7 +2609,7 @@ def _acquire_result(
                 expected_cadence_seconds = plan.expected_cadence_seconds
                 period_start_timestamps = plan.period_start_timestamps
             else:
-                assert fetched is not None
+                assert fetched is not None  # noqa: S101
                 payload = fetched.payload
                 request = tuple((key, str(value)) for key, value in sorted(plan.params.items()))
                 pagination = ()
@@ -2819,8 +2819,8 @@ def quality(
         from alpha_cli._crypto_bar_coverage import retained_daily_bar_audit
         from alpha_data.crypto.contracts import require_utc
 
-        assert coverage_start is not None and coverage_end is not None and as_of is not None
-        assert expected_cadence_seconds is not None and max_verify_artifact_bytes is not None
+        assert coverage_start is not None and coverage_end is not None and as_of is not None  # noqa: S101
+        assert expected_cadence_seconds is not None and max_verify_artifact_bytes is not None  # noqa: S101
         try:
             first, final, cutoff = (
                 require_utc(datetime.fromisoformat(value.replace("Z", "+00:00")), "grid instant")

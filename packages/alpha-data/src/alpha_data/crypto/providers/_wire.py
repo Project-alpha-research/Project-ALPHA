@@ -329,7 +329,7 @@ def fetch_bounded(
                         or response.geturl() != expected_url
                     ):
                         raise DataError("complete response request identity changed during cleanup")
-                    assert request_hash is not None
+                    assert request_hash is not None  # noqa: S101
                     response_evidence(
                         CompleteHttpResponse(
                             request_hash=request_hash,
@@ -365,7 +365,7 @@ def fetch_bounded(
                         raise DataError(
                             "complete error response identity changed during cleanup"
                         ) from None
-                    assert request_hash is not None
+                    assert request_hash is not None  # noqa: S101
                     error_response_evidence(
                         CompleteHttpResponse(
                             request_hash=request_hash,
@@ -384,7 +384,7 @@ def fetch_bounded(
             if attempt_hook is None:
                 payload = send()
             else:
-                assert request_hash is not None
+                assert request_hash is not None  # noqa: S101
                 payload = attempt_hook(request_hash, attempt, send)
             if attempt_hook is not None and (not called or type(payload) is not bytes):
                 raise DataError("HTTP attempt hook did not execute the operation")

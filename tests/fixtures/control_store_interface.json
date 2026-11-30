@@ -56,7 +56,6 @@
     "ResearchOutcome",
     "ResearchPhase",
     "ResearchResponsibility",
-    "_MAX_OWNER_PDF_BYTES",
     "_at",
     "_canonical_json",
     "_canonical_uuid",

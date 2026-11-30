@@ -54,7 +54,7 @@ the 34 waiting features, and its 18 oversized methods hold 3,599 of the 21,389 l
   `research_case_revision` (12), `StageState`, `parse_timestamp`, enum aliases, `DATABASE_NAME`,
   `SCHEMA_VERSION`; private names imported by product code: `_at`, `_canonical_json`,
   `_d1_native_spec`, `_d1_native_budget`, `_content_id`, `_canonical_uuid`, `_required_text`,
-  `_research_review_state`, `_MAX_OWNER_PDF_BYTES`. All stay importable from `control_store`.
+  `_research_review_state`. All stay importable from `control_store`.
 - Tests: 38 files make 160 calls to private methods (`_transaction` 107); 17 files monkeypatch
   internals. Six module-attribute patches (`_SCHEMA_V2`, `_SCHEMA_V5`, `_execute_static_sql_script`,
   `_logical_database_fingerprint`, `_verified_v1_backup`, `time`) only work while the code that reads

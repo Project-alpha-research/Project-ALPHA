@@ -3,13 +3,15 @@
 Files may have at most 1,500 lines and functions at most 150 lines. Today's offenders are capped
 at their current size in ``.claude/code-size-baseline.json``, which only shrinks as oversized code
 is split or shortened: every entry must equal the current size, and compared with the baseline on
-``origin/main`` no entry may be added or raised. Tests are not measured. The rule:
+``origin/main`` no entry may be added or raised, except that an entry may follow a pure move of
+identical code to a new key. Tests are not measured. The rule:
 docs/reference/invariants/engineering.md (Code size).
 """
 
 import ast
 import json
 import subprocess
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 from typing import TypedDict, cast
@@ -30,29 +32,37 @@ class Baseline(TypedDict):
     functions: dict[str, int]
 
 
-def measure_source(source: str, filename: str = "<source>") -> tuple[int, dict[str, int]]:
-    """Return the line count and qualified function sizes, including nested scopes.
+def definitions(tree: ast.AST) -> dict[str, ast.FunctionDef | ast.AsyncFunctionDef]:
+    """Every function definition by qualified name, including nested scopes.
 
     A second definition with the same qualified name (a property setter, an ``if``/``else``
     pair) is keyed ``name#2``, a third ``name#3``, in source order, so each is measured.
     """
-    functions: dict[str, int] = {}
+    found: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
 
     def visit(node: ast.AST, scope: tuple[str, ...]) -> None:
         if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
             scope = (*scope, node.name)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                assert node.end_lineno is not None
                 name = base = ".".join(scope)
                 occurrence = 1
-                while name in functions:
+                while name in found:
                     occurrence += 1
                     name = f"{base}#{occurrence}"
-                functions[name] = node.end_lineno - node.lineno + 1
+                found[name] = node
         for child in ast.iter_child_nodes(node):
             visit(child, scope)
 
-    visit(ast.parse(source, filename=filename), ())
+    visit(tree, ())
+    return found
+
+
+def measure_source(source: str, filename: str = "<source>") -> tuple[int, dict[str, int]]:
+    """Return the line count and qualified function sizes (keys as in ``definitions``)."""
+    functions: dict[str, int] = {}
+    for name, node in definitions(ast.parse(source, filename=filename)).items():
+        assert node.end_lineno is not None
+        functions[name] = node.end_lineno - node.lineno + 1
     return len(source.splitlines()), functions
 
 
@@ -144,7 +154,10 @@ def test_baseline_entries_are_ceilings() -> None:
 
 
 def test_baseline_never_grows_against_main() -> None:
-    """Editing the baseline to admit growth fails: no entry is added or raised since main."""
+    """Editing the baseline to admit growth fails: no entry is added or raised since main.
+
+    An added entry passes only as a pure move: the code at the merge base equals the working tree.
+    """
     base = _git("merge-base", "HEAD", MAIN_REF)
     assert base.returncode == 0, (
         f"cannot find the merge base with {MAIN_REF} (run `git fetch origin`): "
@@ -158,18 +171,82 @@ def test_baseline_never_grows_against_main() -> None:
     shown = _git("show", f"{commit}:{BASELINE_REL}")
     assert shown.returncode == 0, shown.stderr.decode(errors="replace")
     previous = parse_baseline(shown.stdout)
-    errors = baseline_growth(previous, read_baseline())
+
+    def read_old(path: str) -> bytes | None:
+        old = _git("show", f"{commit}:{path}")
+        return old.stdout if old.returncode == 0 else None
+
+    def read_new(path: str) -> bytes | None:
+        new = ROOT / path
+        return new.read_bytes() if new.is_file() else None
+
+    errors = baseline_growth(previous, read_baseline(), same_code_between(read_old, read_new))
     assert not errors, "\n".join(errors)
 
 
-def baseline_growth(previous: Baseline, current: Baseline) -> list[str]:
-    """Entries ``current`` adds to or raises above ``previous``."""
+class _WithoutImports(ast.NodeTransformer):
+    def visit_Import(self, node: ast.Import) -> None:
+        return None
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        return None
+
+
+def code_dump(source: bytes | None, key: str) -> str | None:
+    """The ``ast.dump`` of the code under a baseline key, or None when it is absent or unparsable.
+
+    A function key ``path::qualname`` dumps its def node (decorators, name, arguments, body); a
+    file key dumps the module with every import statement removed. Default options: no lines.
+    """
+    if source is None:
+        return None
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError):
+        return None
+    _, function_key, qualname = key.partition("::")
+    if not function_key:
+        return ast.dump(_WithoutImports().visit(tree))
+    node = definitions(tree).get(qualname)
+    return None if node is None else ast.dump(node)
+
+
+def same_code_between(
+    read_old: Callable[[str], bytes | None], read_new: Callable[[str], bytes | None]
+) -> Callable[[str, str], bool]:
+    """Whether the code under ``old_key`` before equals the code under ``new_key`` now."""
+
+    def same_code(old_key: str, new_key: str) -> bool:
+        old = code_dump(read_old(old_key.partition("::")[0]), old_key)
+        return old is not None and old == code_dump(read_new(new_key.partition("::")[0]), new_key)
+
+    return same_code
+
+
+def baseline_growth(
+    previous: Baseline,
+    current: Baseline,
+    same_code: Callable[[str, str], bool] = lambda old_key, new_key: False,
+) -> list[str]:
+    """Entries ``current`` adds to or raises above ``previous``.
+
+    An added entry is a pure move, and passes, when a key of the same kind that ``previous`` has
+    and ``current`` has not holds the same code (``same_code(old_key, new_key)``) at no smaller
+    size. Each removed key covers one move.
+    """
     errors = []
     pairs = ((previous["files"], current["files"]), (previous["functions"], current["functions"]))
     for before, after in pairs:
+        removed = sorted(set(before) - set(after))
         for name, size in sorted(after.items()):
             if name not in before:
-                errors.append(f"{name}: added to {BASELINE_REL}; split the code instead")
+                moved_from = next(
+                    (old for old in removed if size <= before[old] and same_code(old, name)), None
+                )
+                if moved_from is None:
+                    errors.append(f"{name}: added to {BASELINE_REL}; split the code instead")
+                else:
+                    removed.remove(moved_from)
             elif size > before[name]:
                 errors.append(f"{name}: raised from {before[name]} to {size} in {BASELINE_REL}")
     return errors
@@ -181,6 +258,96 @@ def test_baseline_growth_names_added_and_raised_entries() -> None:
     assert baseline_growth(previous, current) == [
         f"a.py: raised from 1600 to 1700 in {BASELINE_REL}",
         f"b.py: added to {BASELINE_REL}; split the code instead",
+    ]
+
+
+_BODY = "    x = 1\n    return x\n"
+
+
+def _same_code_in(old: dict[str, str], new: dict[str, str]) -> Callable[[str, str], bool]:
+    """``same_code`` over in-memory trees: path to source before, and after, the change."""
+
+    def reader(tree: dict[str, str]) -> Callable[[str], bytes | None]:
+        return lambda path: tree[path].encode() if path in tree else None
+
+    return same_code_between(reader(old), reader(new))
+
+
+def test_identical_function_moved_to_another_file_keeps_its_entry() -> None:
+    previous: Baseline = {"files": {}, "functions": {"a.py::f": 200}}
+    current: Baseline = {"files": {}, "functions": {"b.py::f": 200}}
+    same_code = _same_code_in(
+        {"a.py": "import os\n\n@cache\ndef f(a, b=2):\n" + _BODY},
+        {"b.py": "import sys\n\n\n@cache\ndef f(a, b=2):\n" + _BODY},
+    )
+    assert baseline_growth(previous, current, same_code) == []
+
+
+def test_same_name_with_a_different_body_is_refused() -> None:
+    previous: Baseline = {"files": {}, "functions": {"a.py::f": 200}}
+    current: Baseline = {"files": {}, "functions": {"b.py::f": 200}}
+    same_code = _same_code_in(
+        {"a.py": "def f(a):\n" + _BODY}, {"b.py": "def f(a):\n" + _BODY + "    x = 2\n"}
+    )
+    assert baseline_growth(previous, current, same_code) == [
+        f"b.py::f: added to {BASELINE_REL}; split the code instead"
+    ]
+
+
+def test_added_entry_with_no_removed_entry_is_refused() -> None:
+    previous: Baseline = {"files": {"a.py": 1600}, "functions": {"a.py::f": 200}}
+    current: Baseline = {"files": {"a.py": 1600}, "functions": {"a.py::f": 200, "b.py::f": 200}}
+    source = "def f(a):\n" + _BODY
+    same_code = _same_code_in({"a.py": source}, {"a.py": source, "b.py": source})
+    assert baseline_growth(previous, current, same_code) == [
+        f"b.py::f: added to {BASELINE_REL}; split the code instead"
+    ]
+
+
+def test_raise_is_refused_even_with_identical_code() -> None:
+    previous: Baseline = {"files": {"a.py": 1600}, "functions": {}}
+    current: Baseline = {"files": {"a.py": 1601}, "functions": {}}
+    same_code = _same_code_in({"a.py": "x = 1\n"}, {"a.py": "x = 1\n"})
+    assert baseline_growth(previous, current, same_code) == [
+        f"a.py: raised from 1600 to 1601 in {BASELINE_REL}"
+    ]
+
+
+def test_whole_file_moved_with_changed_import_lines_keeps_its_entry() -> None:
+    previous: Baseline = {"files": {"old/a.py": 1600}, "functions": {}}
+    current: Baseline = {"files": {"new/a.py": 1600}, "functions": {}}
+    body = "def f(a):\n" + _BODY
+    same_code = _same_code_in(
+        {"old/a.py": "from old import helper\nimport os\n\n" + body},
+        {"new/a.py": "from new.place import helper\n\n" + body},
+    )
+    assert baseline_growth(previous, current, same_code) == []
+
+
+def test_moved_file_with_a_changed_statement_or_unparsable_code_is_refused() -> None:
+    previous: Baseline = {"files": {"old/a.py": 1600, "old/b.py": 1600}, "functions": {}}
+    current: Baseline = {"files": {"new/a.py": 1600, "new/b.py": 1600}, "functions": {}}
+    same_code = _same_code_in(
+        {"old/a.py": "x = 1\n", "old/b.py": "def broken(:\n"},
+        {"new/a.py": "x = 2\n", "new/b.py": "def broken(:\n"},
+    )
+    assert baseline_growth(previous, current, same_code) == [
+        f"new/a.py: added to {BASELINE_REL}; split the code instead",
+        f"new/b.py: added to {BASELINE_REL}; split the code instead",
+    ]
+
+
+def test_moved_entry_may_not_grow_and_each_removed_key_covers_one_move() -> None:
+    previous: Baseline = {"files": {}, "functions": {"a.py::f": 200}}
+    current: Baseline = {"files": {}, "functions": {"b.py::f": 200, "c.py::f": 200}}
+    source = "def f(a):\n" + _BODY
+    same_code = _same_code_in({"a.py": source}, {"b.py": source, "c.py": source})
+    assert baseline_growth(previous, current, same_code) == [
+        f"c.py::f: added to {BASELINE_REL}; split the code instead"
+    ]
+    grown: Baseline = {"files": {}, "functions": {"b.py::f": 201}}
+    assert baseline_growth(previous, grown, same_code) == [
+        f"b.py::f: added to {BASELINE_REL}; split the code instead"
     ]
 
 

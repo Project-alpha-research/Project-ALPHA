@@ -87,6 +87,8 @@ select = [
 "os._exit".msg = "Do not end a run by calling os._exit; a run must end by its own result."
 "numpy.random.seed".msg = "Pass the seed to numpy.random.default_rng(seed); seeds and fingerprints are deterministic and local."
 "numpy.random.RandomState".msg = "Use numpy.random.default_rng(seed); seeds and fingerprints are deterministic and local."
+"os.environ".msg = "Read config through alpha_core.config.AlphaSettings; config is read in one place."
+"os.getenv".msg = "Read config through alpha_core.config.AlphaSettings; config is read in one place."
 
 [tool.ruff.lint.per-file-ignores]
 # Source bytes bound into runtime identities: the alpha_research tree feeds the research
@@ -99,7 +101,7 @@ select = [
 "scripts/**" = ["DTZ", "TID251"]
 "packages/alpha-data/src/alpha_data/pipeline.py" = ["RUF100", "S101"]
 "packages/alpha-data/src/alpha_data/snapshot.py" = ["RUF100"]
-"packages/alpha-data/src/alpha_data/adapters/tiingo_adapter.py" = ["RUF100"]
+"packages/alpha-data/src/alpha_data/adapters/tiingo_adapter.py" = ["RUF100", "TID251"]
 # Recorded blind catches in files that may not carry a noqa comment: gate.py counts every noqa in
 # alpha-validation/src.
 "packages/alpha-validation/src/alpha_validation/regimes.py" = ["BLE001"]

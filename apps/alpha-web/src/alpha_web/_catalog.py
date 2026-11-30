@@ -87,7 +87,7 @@ def _cli_environment(
         # The idea file reads linked RD-Agent journeys from the same record store the RD-Agent
         # screen reads. A path setting is not a secret; no other command gets it.
         allowed = allowed | frozenset({"ALPHA_RDAGENT_RUNS_DIR"})
-    environment = {name: value for name, value in os.environ.items() if name in allowed}
+    environment = {name: value for name, value in os.environ.items() if name in allowed}  # noqa: TID251
     environment["ALPHA_DATA_DIR"] = str(data_dir)
     # Plain Click errors (`Error: ...`), never Rich panels whose box borders would become the
     # job's failure reason.

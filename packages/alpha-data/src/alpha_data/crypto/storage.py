@@ -67,7 +67,7 @@ def macos_volume_uuid(path: Path) -> str:
         mount_point = _containing_mount_point(path)
         environment = {
             name: value
-            for name, value in os.environ.items()
+            for name, value in os.environ.items()  # noqa: TID251
             if name in {"LANG", "LC_ALL", "LC_CTYPE", "PATH", "TMPDIR", "TZ"}
         }
         completed = subprocess.run(

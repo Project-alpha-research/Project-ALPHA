@@ -80,7 +80,8 @@ errors, settings and structural protocols that every other package imports. Proj
 - `random_seed` (default 7) is a setting; research D0/D1 seeds are frozen, not derived from settings.
   [research integrity § Deterministic seeds and identity](research-integrity.md#deterministic-seeds-and-identity).
 - Forecast settings (device, revisions, pretrain cutoff) are covered in [forecast § Settings and leakage](forecast.md#settings-and-leakage).
-- A new setting must never enter a run id or manifest if it is machine-local (see core invariants).
+- A new setting is a field on `AlphaSettings` (`TID251` bans `os.environ`/`os.getenv`; old ones
+  carry noqa) and never enters a run id or manifest if machine-local.
 
 ## Source identity
 

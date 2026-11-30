@@ -204,7 +204,7 @@ class FredAdapter:
         return rows
 
     def fetch(self, series_id: str, *, as_of: date) -> tuple[pl.DataFrame, dict[str, str]]:
-        key = os.environ.get("FRED_API_KEY", "").strip()
+        key = os.environ.get("FRED_API_KEY", "").strip()  # noqa: TID251
         if not key:
             raise DataError("FRED requires FRED_API_KEY in the environment")
         series_path(series_id, Path("."))

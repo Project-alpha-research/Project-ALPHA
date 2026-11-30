@@ -16,7 +16,7 @@ from alpha_cli.run_store import find_run_dir
 
 
 def projection(args: list[str], root: Path) -> dict[str, Any]:
-    env = {**os.environ, "ALPHA_DATA_DIR": str(root), "TYPER_USE_RICH": "0"}
+    env = {**os.environ, "ALPHA_DATA_DIR": str(root), "TYPER_USE_RICH": "0"}  # noqa: TID251
     proc = subprocess.run(
         [sys.executable, "-m", "alpha_cli.main", *args, "--json"],
         env=env,

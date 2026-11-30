@@ -139,7 +139,7 @@ def run_child(
 ) -> dict[str, Any]:
     """Wait for a terminal child outcome; retain logs and reap its isolated process group."""
     started = time.monotonic()
-    env = dict(os.environ)
+    env = dict(os.environ)  # noqa: TID251
     if data_dir is not None:
         env["ALPHA_DATA_DIR"] = str(data_dir)
 

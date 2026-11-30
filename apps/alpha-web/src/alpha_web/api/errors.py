@@ -34,7 +34,7 @@ def safe_message(value: object, *, fallback: str) -> str:
     text = _ANSI.sub("", value).strip()
     if not text or "traceback" in text.casefold() or text.startswith(("{", "[", "<")):
         return fallback
-    for name, secret in os.environ.items():
+    for name, secret in os.environ.items():  # noqa: TID251
         upper = name.upper()
         if (
             any(marker in upper for marker in ("KEY", "TOKEN", "SECRET", "PASSWORD"))

@@ -237,7 +237,7 @@ def infer(
             pass_fds=() if lock_fd is None else (lock_fd,),
             env={
                 k: v
-                for k, v in os.environ.items()
+                for k, v in os.environ.items()  # noqa: TID251
                 if k in {"HOME", "PATH", "CODEX_HOME", "TMPDIR", "LANG", "LC_ALL"}
             },
         )

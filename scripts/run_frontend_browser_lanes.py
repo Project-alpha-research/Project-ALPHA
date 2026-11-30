@@ -206,7 +206,7 @@ def run(root: Path, inherited: dict[str, str], output_parent: Path, viewports: s
         env = prerequisites(root, inherited)
         frontend = root / "apps/alpha-web/frontend"
         node = shutil.which("node", path=env["PATH"])
-        assert node is not None
+        assert node is not None  # noqa: S101
         run_child(
             [
                 node,

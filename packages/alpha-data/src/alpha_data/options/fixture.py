@@ -166,7 +166,7 @@ class SyntheticAdapter:
         self, ts: datetime, expiry: date, strike: Decimal, right: str, spot: float, iv: float
     ) -> tuple[float, float]:
         """Bid and ask around the model price; the mid is the model price (spread is symmetric)."""
-        assert self._priced is not None
+        assert self._priced is not None  # noqa: S101
         expiry_ts = datetime.combine(expiry, EXPIRY_TIME_UTC, UTC)
         if self._priced.american_steps is not None:
             tree = american_price(

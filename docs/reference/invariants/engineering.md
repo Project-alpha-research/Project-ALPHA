@@ -78,8 +78,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## Lint rules
 
-- A handler names the error it expects (ruff `BLE001`). A blind `except Exception` needs a
-  `# noqa: BLE001` with a reason. The recorded list (noqa comments and `per-file-ignores`) may only shrink.
+- Name the expected error (ruff `BLE001`; a blind catch needs `# noqa: BLE001` and a reason).
+  Product code uses a real check, not `assert` (`S101`; tests exempt). Recorded lists only shrink.
 
 ## Hash-bound source bytes
 

@@ -233,7 +233,7 @@ def _catalogue_envelope() -> dict[str, Any]:
 
     for item in [*catalog_document(), *(asdict(definition(name)) for name in TRADABLE)]:
         panel_count = item["panel_count"]
-        assert isinstance(panel_count, int)
+        assert isinstance(panel_count, int)  # noqa: S101
         size = default_size(panel_count)
         figures.append(
             {

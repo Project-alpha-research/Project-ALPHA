@@ -157,7 +157,7 @@ def _freeze(data_dir: Path, assets: list[str], days: int = sum(_SPLIT_DEFAULTS.v
     target = resolve_snapshot_dir(root, snapshot_id)
     created = not target.exists()
     if created:
-        assert source is not None
+        assert source is not None  # noqa: S101
         create_snapshot(
             store,
             root,

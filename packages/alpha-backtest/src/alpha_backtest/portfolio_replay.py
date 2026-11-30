@@ -105,7 +105,7 @@ def _validated_panel(
             reference = sessions
         elif sessions != reference:
             raise DataError("multi-asset replay requires a fully aligned session rectangle")
-    assert reference is not None
+    assert reference is not None  # noqa: S101
     return symbols, reference
 
 

@@ -547,7 +547,7 @@ def _attempt(
     scan_id = replay_id
     try:
         if replay_id is None:
-            assert request is not None
+            assert request is not None  # noqa: S101
             spec = freeze_spec(data_dir, request)
             scan_id = scan_digest(spec)
             stored = _storage_path(data_dir, "specs", f"{scan_id}.json")

@@ -49,7 +49,7 @@ def load_crypto_empirical_dataset(
     snapshot_hash = origin.get("manifest_sha256")
     if not _sha256(snapshot_id) or not _sha256(snapshot_hash):
         raise DataError("crypto crowding registered snapshot binding is malformed")
-    assert isinstance(snapshot_id, str) and isinstance(snapshot_hash, str)
+    assert isinstance(snapshot_id, str) and isinstance(snapshot_hash, str)  # noqa: S101
 
     from alpha_cli.crypto_data_cmds import (
         crypto_crowding_observations,
@@ -72,7 +72,7 @@ def load_crypto_empirical_dataset(
         or not observations
     ):
         raise DataError("crypto crowding snapshot compatibility projection is incomplete")
-    assert isinstance(operator_fingerprint, str)
+    assert isinstance(operator_fingerprint, str)  # noqa: S101
     return CryptoEmpiricalDataset(
         ref=ref,
         snapshot_id=snapshot_id,

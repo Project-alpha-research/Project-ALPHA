@@ -33,6 +33,17 @@ FAR_READING_GUARDS = (
     "tests/unit/test_setup_script.py",
 )
 
+MERGE_QUEUE_ONLY_FAILURES = (
+    "tests/unit/test_code_size_baseline_true_up.py",
+    "tests/unit/test_semgrep_one_home.py",
+    "tests/unit/test_ci_backend_bootstrap.py",
+    "tests/unit/test_ci_test_shards.py",
+    "tests/unit/test_ci_merge_queue_path_jobs.py",
+    "tests/unit/test_ci_quick_tests_only.py",
+    "tests/unit/test_ci_no_push_run.py",
+    "tests/unit/test_ci_nightly_full_suite.py",
+)
+
 EARLIER_ENTRIES = (
     "tests/bias_guards",
     "tests/oracles",
@@ -65,6 +76,15 @@ def test_a_far_change_still_runs_every_far_reading_guard() -> None:
     paths = selection.pytest_paths()
     missing = [f for f in FAR_READING_GUARDS if not _covered(f, paths)]
     assert missing == [], f"the pull-request check would skip: {missing}"
+
+
+def test_a_docs_only_change_runs_the_tests_that_failed_only_in_the_merge_queue() -> None:
+    selection = gate_select.select(ROOT, ["docs/notes-that-import-nothing.md"])
+    paths = selection.pytest_paths()
+    missing = [f for f in MERGE_QUEUE_ONLY_FAILURES if not _covered(f, paths)]
+    assert missing == [], f"the pull-request check would skip: {missing}"
+    absent = [f for f in MERGE_QUEUE_ONLY_FAILURES if not (ROOT / f).is_file()]
+    assert absent == []
 
 
 def test_the_far_reading_guards_exist_in_the_repository() -> None:

@@ -41,6 +41,7 @@ append-only records, and relative links.
   when a page names a file, command or test that does not exist. The context coupling step of `gate.py check`
   (scripts/check_context_coupling.py) fails when a change deletes or renames a file that a page names and does
   not change that page. A feature pull request fixes text it knows is wrong, and nothing else.
+- Component pages, the project overview and CONTEXT files hold no 2026-or-later date outside a link target.
 - When work lands, any page that listed it as queued, open or not built is updated in the same pull request (search for the feature's name).
 - Caps are split triggers, not targets. Near a cap, split by heading into a sibling file, or summarise and link. Never drop words
   to fit. CONTEXT files hold routing only, so they have nothing to cram.
@@ -51,8 +52,7 @@ append-only records, and relative links.
 
 The project's documentation: the file system's reference material (`docs/reference/`), decision
 records (`docs/adr/`), the architecture reference, operations runbooks, governance records and the
-roadmap. History is git log and pull requests. Documents describe the code; they never grant authority. Every fact has one home and
-other files link to it.
+roadmap. Documents describe the code; they never grant authority.
 
 ## Front matter
 
@@ -68,22 +68,6 @@ other files link to it.
   `tests/unit/test_filesystem_contract.py`: front matter `owner`, `sources`; at most 40 lines and 2,560 bytes for a
   workspace `CONTEXT.md` and 200 lines for a reference file; no line over 160 characters; no paragraph
   repeated across files.
-
-## Decision records
-
-- ADRs are `docs/adr/NNNN-<slug>.md`, zero-padded and sequential; a number is never reused. Add the new
-  record to the index table in `docs/adr/README.md`. If another branch merges first and takes the number, renumber
-  yours before it merges (ADR-0045 was 0044 until then) and fix every reference.
-- Decision text is not rewritten. A superseded ADR keeps its number; add a dated status note and a forward
-  link to its replacement.
-- Status is one of `Proposed`, `Accepted`, `Superseded`. Keep the Status/Date/Deciders header and the
-  `Context`, `Decision` and `Consequences` sections, and cite precise `file:symbol` or test anchors.
-- Every ADR file is linked from the index table in `docs/adr/README.md`, its one listing. Enforced by
-  `tests/unit/test_repo_awareness_drift.py` through `scripts/harness_awareness.py::adr_drift`.
-- When the owner says something directional, a decision entry (date, decision, reason, what it changes) lands
-  in [the newest decisions volume](../project/owner-decisions-6.md) in the same pull request as the work it
-  changes, or in a documentation pull request the same day; an idea considered but not decided goes in
-  [ideas and things considered](../project/ideas-and-considered.md).
 
 ## Roadmap index
 
@@ -129,3 +113,5 @@ other files link to it.
   option, metric, flag and audit name in them is checked against the program by
   `tests/unit/test_research_playbook.py`. Change the tool first, then the page that describes it.
 - A skill's text lives in `.agents/skills/<name>/SKILL.md`; `.claude/skills/<name>/SKILL.md` is a pointer.
+
+See also: [documentation-decisions.md](documentation-decisions.md)

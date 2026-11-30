@@ -17,6 +17,7 @@ The build team replaces the Software Team (October 2026) and the five-stage deli
 The owner is not a coder. A third of merged changes had been repairs, and `main` was red six times in one day. Prose rules did not hold. Code now holds them
 ([decision](../owner-decisions-6.md#2026-11-24-the-build-team-replaces-the-software-team-and-the-delivery-pipeline),
 [ADR-0056](../../../adr/0056-the-build-team-replaces-the-delivery-pipeline.md)).
+Its purpose: keep every change small, checked and recorded.
 
 ## Its job in the research loop
 
@@ -78,12 +79,7 @@ requests and never merges ([decision](../owner-decisions-2.md#2026-11-14-a-weekl
 
 ## Decisions and open questions
 
-- Decided, 2026-11-24: the build team replaces the Software Team and the delivery pipeline ([log](../owner-decisions.md)).
-- Decided: a weekly automatic health check that never merges.
-- Purpose: keep every change small, checked and recorded.
-- Reasoning: code holds rules that prose could not.
-- Plan: the build team runs the line.
-- Location: the `alpha-factory` repository, plus the parts listed above.
+- Decisions: [by topic](../decisions-by-topic.md#how-work-is-done), from the [owner decisions log](../owner-decisions.md).
 
 ## Never
 

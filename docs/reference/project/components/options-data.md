@@ -19,14 +19,14 @@ snapshot, and lets research read only what was known at a chosen time.
 
 ## Why it exists
 
-Options show what the market expects, not only what it did. The owner decided on 2026-11-19 to buy a paid data package,
-including options, in about a week; the provider is not chosen
+Options show what the market expects, not only what it did. The owner decided to buy a paid data package,
+including options; the provider is not chosen
 ([owner decisions](../owner-decisions.md)). The layer is built first so a provider can be plugged in later without
 changing the records, the store or the checks.
 
 ## Its job in the research loop
 
-Step 2 of the [research loop](../overview.md#the-research-loop): data in, point in time. The solver (built 2026-11-19) gives
+Step 2 of the [research loop](../overview.md#the-research-loop): data in, point in time. The solver gives
 implied volatility and greeks. A later build adds derived series such as IV rank for the context strip. Those are context,
 not signals.
 
@@ -45,14 +45,14 @@ not signals.
 
 ## What is real today
 
-First build, 2026-11-19: records, validation, the file store with hashes, the point-in-time reader and the fixture adapter.
+First build: records, validation, the file store with hashes, the point-in-time reader and the fixture adapter.
 Rules: [options invariants](../../invariants/data-options.md). Everything is checked on synthetic data only.
 No real option data has been read.
 
-Second build, 2026-11-19: the implied-volatility and greeks solver for European contracts, checked against published values,
+Second build: the implied-volatility and greeks solver for European contracts, checked against published values,
 and a fixture priced by the same model so the solver recovers the known surface. Still synthetic only.
 
-Third build, 2026-11-19: American-style pricing, greeks and implied volatility on a Cox-Ross-Rubinstein tree with early
+Third build: American-style pricing, greeks and implied volatility on a Cox-Ross-Rubinstein tree with early
 exercise at every node and escrowed cash dividends (an approximation; see the invariants page). The solver now covers
 listed US equity and ETF options as well as European index and futures options. The fixture has an American mode
 priced by the tree. A solve costs about 0.14 s at 500 steps; a 100-contract chain with greeks about 21 s.
@@ -76,8 +76,9 @@ Not built:
 
 ## Decisions and open questions
 
-- Decided 2026-11-19: buy a paid data package, including options, in about a week; the provider is open.
-- Open readings in the first build: crossed and zero-width quotes are labelled rather than refused; a snapshot file is named
+- Decisions: [by topic](../decisions-by-topic.md#data-and-health), from the [owner decisions log](../owner-decisions.md).
+- Open: the provider of the paid data package.
+- Open: the readings in the first build. Crossed and zero-width quotes are labelled rather than refused; a snapshot file is named
   by its timestamp rather than its date; the placeholder fixture mode keeps its price shape, which is not arbitrage-free
   and must never judge a method; the model-priced mode is the one for solver tests. Theta is per calendar day, vega per 1.00 of
   volatility, ACT/365 fixed; convert a provider's units before comparing (see the [options invariants](../../invariants/data-options.md)).

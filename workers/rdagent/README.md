@@ -94,7 +94,7 @@ The full text is in [propose-and-discuss.md](propose-and-discuss.md).
 ## Where things live
 
 - Worker scripts (this folder): `factor_loop_launch.py` (launch), `factor_loop_entry.py` (runs the loop), `alpha_factor_judge.py` and `alpha_factor_runner.py` (the classes RD-Agent
-  calls), `alpha_factor_data.py` (panel and funding files), `discussion.py` (the proposal pause), `discussion_prompts.py` (its prompt text blocks), `model_gateway.py`, `research_memory.py`, `embedding_memory.py`,
+  calls), `alpha_factor_data.py` (panel and funding files), `discussion.py` (the proposal pause), `discussion_prompts.py` (its prompt text blocks), `model_gateway.py`, `research_memory.py`, `research_memory_view.py` (the memory `show` command), `embedding_memory.py`,
   `idea_families.py`, `loop_guard.py`, `universes/*.json`, and the `*-requirements.lock` files.
 - ALPHA code the loop calls (`apps/alpha-cli/src/alpha_cli/`): `rdagent_factor_eval.py`, `_rdagent_judge.py`, `_rdagent_freeze.py` (panel freeze and funding), `_rdagent_membership.py` (thirds and ties),
   `_rdagent_identity.py`, `rdagent_discussion.py`, `ledger_cmds.py`.

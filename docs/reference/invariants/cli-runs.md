@@ -141,7 +141,7 @@ and [deterministic identity](research-integrity.md#deterministic-seeds-and-ident
 - These commands and `alpha test` exit 1 with a structured error (`code`, `message`, `known`, imperative `next`; JSON under `--json`), even when every asset
   fails. Ledger schema stays `AlphaTrialV1`; optional `variants_evaluated` counts sensitivity re-runs apart from the append-only row index.
 ## Draft checks, lookalikes and novelty
-- `results check|compare`: [checks](cli-results-check.md); `lookalike|unusual`: [patterns](patterns.md#lookalikes-and-novelty).
+- `results check|compare`: [checks](cli-results-check.md); `lookalike|unusual`: [patterns](patterns-outside-code.md).
 ## Figures
 Figure cache, themes and builders: [command line figures](cli-figures.md).
 - A rule test saves no snapshot. `alpha data run-price <run_id> --json` (`run_price_cmds.py`; the web calls it through

@@ -70,7 +70,8 @@ def install_handler(signum: int, handler: Any) -> Any:
 
 original_signal = signal.signal
 signal.signal = install_handler
-model_gateway.GatewayServer = Server
+import gateway_http
+gateway_http.GatewayServer = Server
 raise SystemExit(model_gateway.main(sys.argv[1:]))
 """
 

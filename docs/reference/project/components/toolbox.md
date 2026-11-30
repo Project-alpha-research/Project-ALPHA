@@ -20,7 +20,7 @@ stored answers reused), and the five [honesty rules](../../invariants/cli-toolbo
 
 The owner wants "all possible test and system availability like permutation, parameter sensitivity, etc.":
 hundreds of tests, if not thousands, not a small fixed set
-([owner, 2026-11-18](../owner-decisions-5.md#2026-11-18-the-toolbox-is-an-open-catalogue-meant-to-grow-to-hundreds-of-tests)).
+([owner](../owner-decisions-5.md#2026-11-18-the-toolbox-is-an-open-catalogue-meant-to-grow-to-hundreds-of-tests)).
 One way to describe, find and run a test makes a new one cost one entry.
 Running many tests and quoting the favourable ones is itself overfitting, so the record of what was run is part of the design.
 
@@ -79,9 +79,8 @@ To add a check, see [Adding a check](../../invariants/cli-toolbox.md#adding-a-ch
 
 ## Decisions and open questions
 
-- Decided 2026-11-18: open catalogue, hundreds of tests (linked above; [decisions log](../owner-decisions.md), volume 5).
-- Recommended, not confirmed: RD-Agent chooses tests but does not write them.
-- Open, for the owner: the reserve policy (one date for everything, a tail per idea, or labels only; who
+- Decisions: [by topic](../decisions-by-topic.md#tools-kronos-monte-carlo), from the [owner decisions log](../owner-decisions.md).
+- Open: for the owner, the reserve policy (one date for everything, a tail per idea, or labels only; who
   may reveal it) in [ideas and things considered](../ideas-and-considered.md#open-questions); when sweep
   variants enter the deflation count; which stored gauntlet results join the frozen gate list; RD-Agent's
   budget; whether a declared plan is needed before citing evidence toward promotion; who reviews new statistics.

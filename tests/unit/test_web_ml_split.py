@@ -1,4 +1,4 @@
-"""JSON checks, resource paths and job processes live in their own modules, not in _ml."""
+"""JSON checks, resource paths, job processes and job runners live in their own modules, not _ml."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from types import ModuleType
 
 import pytest
 
-from alpha_web import _ml, _ml_job_process, _ml_json, _ml_paths
+from alpha_web import _ml, _ml_job_process, _ml_job_runner, _ml_json, _ml_paths
 
 MOVED: dict[ModuleType, tuple[str, ...]] = {
     _ml_json: (
@@ -44,6 +44,13 @@ MOVED: dict[ModuleType, tuple[str, ...]] = {
         "_parse_process_output",
         "_run_process",
     ),
+    _ml_job_runner: (
+        "_execute_job",
+        "_start_job",
+        "_execute_pipeline",
+        "_start_pipeline",
+        "_create_job",
+    ),
 }
 
 
@@ -59,6 +66,11 @@ def test_moved_name_is_defined_once_in_its_new_module(module: ModuleType, name: 
     # _ml may import a name it uses, but never holds its own copy.
     if name in vars(_ml):
         assert vars(_ml)[name] is value
+
+
+def test_ml_action_type_is_defined_in_the_job_runner() -> None:
+    assert "MlAction" not in _ml.__all__
+    assert vars(_ml)["MlAction"] is vars(_ml_job_runner)["MlAction"]
 
 
 def test_ml_all_lists_only_what_ml_defines() -> None:

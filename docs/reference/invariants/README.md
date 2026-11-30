@@ -49,6 +49,6 @@ sources:
 | [cli-cost-classes.md](cli-cost-classes.md), [cli-rule-context-gate.md](cli-rule-context-gate.md) | costs by class; context gate | costs line, `--plan` |
 | [cli-crypto-data.md](cli-crypto-data.md) | `alpha data`, crypto data house | `alpha data`, `alpha crypto-data` |
 | [cli-ml.md](cli-ml.md) | Qlib exchange, Kronos composition | `alpha ml`, `alpha forecast` |
-| [cli-native.md](cli-native.md) | native upstream lanes: RD-Agent loop, rule studies | native loops, costed rule studies |
+| [cli-native.md](cli-native.md) | starting the RD-Agent loop, model replay bench | `alpha rdagent run`, `alpha rdagent bench` |
 | [cli-follow.md](cli-follow.md), [cli-follow-writes.md](cli-follow-writes.md), [cli-follow-checks.md](cli-follow-checks.md) | follow journal | `alpha follow` |
 | [cli-assistant.md](cli-assistant.md) | advisory assistant, Codex investigations | `alpha assistant`, investigations |

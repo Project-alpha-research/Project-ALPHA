@@ -336,7 +336,7 @@ def test_concurrent_conflicting_terminal_delivery_retains_one(storage: Any) -> N
 
 
 @pytest.mark.parametrize(
-    "mutation", ["manifest", "experiment", "contract", "reservation", "native_claim", "rule"]
+    "mutation", ["manifest", "experiment", "contract", "reservation", "native_claim"]
 )
 def test_scope_changes_rejected_without_mutation(storage: Any, mutation: str) -> None:
     import json
@@ -365,21 +365,11 @@ def test_scope_changes_rejected_without_mutation(storage: Any, mutation: str) ->
             connection.execute(
                 "UPDATE research_launch_reservations SET config_fingerprint='changed'"
             )
-        elif mutation == "native_claim":
+        else:
+            assert mutation == "native_claim"
             connection.execute(
                 "INSERT INTO job_events VALUES (?, 2, 'native_claim', ?, '{}')",
                 (storage["jid"], _at(None)),
-            )
-        else:
-            cid = storage["manifest"].protocol.contract_id
-            row = connection.execute(
-                "SELECT payload_json FROM research_contracts WHERE contract_id=?", (cid,)
-            ).fetchone()
-            payload = json.loads(row[0])
-            payload["protocol"] = {"d0_operator": {"name": "synthetic_frozen_rule_positions"}}
-            connection.execute(
-                "UPDATE research_contracts SET payload_json=? WHERE contract_id=?",
-                (json.dumps(payload), cid),
             )
     before = storage["accounting"]()
     with pytest.raises(DataError):

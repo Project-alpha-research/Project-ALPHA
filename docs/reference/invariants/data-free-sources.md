@@ -87,8 +87,8 @@ None of it is confirmed real data. The rules for reads and storage are in [data.
   later (once 12; measured 2026-11-14), so a backfill lists the current month, and a just-ended month whose file is
   still missing for up to 14 days, as "not published yet" rather than failing; the current month comes from the
   bounded live-service tail. A governed crypto snapshot may hold many months of many coins; the daily price reader
-  used by the daily rule lane reads every month named for BTCUSDT (one stored copy per month), refusing gaps, overlaps
-  and unnamed months in the range ([ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)).
+  reads every month named for BTCUSDT (one stored copy per month), refusing gaps, overlaps and unnamed months in the
+  range ([ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)).
 
 [free-data]:
   https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-14-free-real-data-dell/04-verify.md

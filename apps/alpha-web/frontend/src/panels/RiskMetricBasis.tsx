@@ -1,3 +1,4 @@
+// Note explaining what a risk report's scenario numbers are measured from, or why that is unknown.
 import type { RiskReport } from '../api/types'
 
 type Provenance = RiskReport['provenance']

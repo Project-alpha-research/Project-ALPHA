@@ -1,3 +1,4 @@
+// Builds the Bokeh plot for a recorded time series in the browser; it computes no statistics.
 import type { ChartPalette } from '../theme/themes'
 import { formatTime } from '../util/formatTime'
 import { figure } from '@bokeh/bokehjs/build/js/lib/api/figure'

@@ -1,3 +1,4 @@
+// Hook that gives every panel the one shared workspace selection and a way to change it.
 import { useCallback, useMemo } from 'react'
 
 import type { PanelHandleProps } from './panelHandle'

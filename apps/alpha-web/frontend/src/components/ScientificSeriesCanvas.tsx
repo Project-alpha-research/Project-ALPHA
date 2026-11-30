@@ -1,3 +1,4 @@
+// Interactive Bokeh chart of one recorded time series, with a cursor readout and range controls.
 import { useChartPalette } from '../theme/themeState'
 import { useEffect, useRef, useState } from 'react'
 import type { ChartControls } from '../context/chartControls'

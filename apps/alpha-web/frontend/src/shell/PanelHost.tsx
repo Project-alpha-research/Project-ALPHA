@@ -1,3 +1,4 @@
+// Shows a panel on a screen and keeps its parameters in React state, with an error boundary.
 /**
  * Renders a panel outside any docking library.
  *

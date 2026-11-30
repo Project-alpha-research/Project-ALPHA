@@ -1,3 +1,4 @@
+// Chart panel that loads one run's recorded data (equity, drawdown, correlation, tear sheet or figures).
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import type { EquitySeries, NativeTearSheetProjection, PortfolioAnalyticsProjection, RunDetail } from '../api/types'

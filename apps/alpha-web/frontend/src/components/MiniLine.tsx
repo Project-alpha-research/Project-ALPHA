@@ -1,3 +1,4 @@
+// Small line chart for live values computed in the browser, not read from a run.
 import { ChartSurface } from '../theme/ChartSurface'
 /**
  * A small line chart for *live* data — values computed on the fly, not read from a run.

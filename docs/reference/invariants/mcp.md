@@ -43,7 +43,7 @@ It is a surface like the web backend: it composes nothing and has no authority o
   engine, data, research and study package and `alpha_web`, including indirect imports. Unlike the web backend it has
   no `ignore_imports` exception. See [engineering § Import layers](engineering.md#import-layers).
 - Seams in use: `run_projection`, `catalog` (`known_strategies`, `strategy_params`), `run_store`, `artifact_contract`,
-  `durable_lease`, `job_capacity`. Do not import `alpha_cli.owner_auth` or any control-store module.
+  `durable_lease`, `job_capacity`. Do not import any control-store module.
 
 ## Spine tools
 

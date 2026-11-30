@@ -32,8 +32,7 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 - `alpha_web` and `alpha_mcp` sit on top; nothing imports them, and they import only `alpha_core`
   and public `alpha_cli` seams. Only `alpha_cli` may import `alpha_forecast`.
 - The contracts are the `[tool.importlinter]` section of `pyproject.toml`; check with
-  `uv run lint-imports`. Never add an `ignore_imports` exception without an ADR (the one existing
-  exception, the owner-auth seam, is ADR-0030).
+  `uv run lint-imports`. Never add an `ignore_imports` exception without an ADR.
   A "forbidden" contract keeps the kept features (final check, `alpha test`, `alpha setup`, the ledger, jobs) off the old
   research-case modules, so those can be deleted without touching them.
 - Workers (`workers/*`) are separate uv projects; no root package imports them.

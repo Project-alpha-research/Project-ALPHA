@@ -18,12 +18,11 @@ public seams, is only learnable by reading imports.
 
 ## What moving a module touches
 
-- **Public seams.** `alpha_web` imports 15 `alpha_cli` modules (`run_store`, `durable_lease`,
+- **Public seams.** `alpha_web` imports 14 `alpha_cli` modules (`run_store`, `durable_lease`,
   `paper_store`, `run_projection`, `job_capacity`, `artifact_contract`, `catalog`, `suite_catalog`,
-  `run_context`, `owner_auth`, `ml_contract`, `paper_readiness`, `investigation_workspace_contracts`,
+  `run_context`, `ml_contract`, `paper_readiness`, `investigation_workspace_contracts`,
   `figure_cache`, `assistant_contracts`); `alpha_mcp` imports 7 of them. The import-linter
-  contracts in `pyproject.toml` name these paths, and `owner_auth` carries the one
-  `ignore_imports` exception (ADR-0030).
+  contracts in `pyproject.toml` name these paths.
 - **Approval binding.** The four research modules are hashed under the label `alpha_cli/<name>.py`.
   Moving any of them means editing `research_cmds.py`, and invalidates research approvals if the
   label or import changes. No daily-rule approval binds an `alpha_cli` file any more.

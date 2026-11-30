@@ -5,7 +5,7 @@ sources:
   - packages/alpha-backtest/src/alpha_backtest/feed.py
   - apps/alpha-cli/src/alpha_cli/_identity.py
   - apps/alpha-cli/src/alpha_cli/_seeds.py
-  - apps/alpha-cli/src/alpha_cli/owner_auth.py
+  - apps/alpha-cli/src/alpha_cli/catalog.py
   - scripts/claude_hooks.py
   - tests/bias_guards/**
   - tests/oracles/**
@@ -139,8 +139,8 @@ an ADR, never a quiet code change.
 - Only the owner approves, decides, promotes or reveals a holdout. Agents, the web app, the MCP
   server, model output, broker or account state and passing checks never carry that authority, and
   approvals are never inferred — not from silence, a past approval, or a green check.
-- Owner authority flows only through the existing bounded owner-auth actions
-  (`apps/alpha-cli/src/alpha_cli/owner_auth.py`); never add another path. One exception: the final
+- Owner authority flows only through owner-only CLI commands
+  (`owner_only` in `apps/alpha-cli/src/alpha_cli/catalog.py`); never add another path. One exception: the final
   check on the reserved period has no confirmation step; Claude runs `alpha confirm run` when the
   owner asks in chat ([reserved period](../project/reserved-period.md#the-owners-confirmation)). Which surface may do what is
   listed in the generated [capability authority matrix](../../governance/capability-authority-matrix.md).

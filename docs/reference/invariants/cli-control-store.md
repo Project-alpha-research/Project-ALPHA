@@ -3,7 +3,6 @@ owner: command line control plane
 sources:
   - apps/alpha-cli/src/alpha_cli/control_store.py
   - apps/alpha-cli/src/alpha_cli/_control_*.py
-  - apps/alpha-cli/src/alpha_cli/owner_auth*.py
   - apps/alpha-cli/src/alpha_cli/durable_lease.py
   - apps/alpha-cli/src/alpha_cli/job_capacity.py
   - apps/alpha-cli/src/alpha_cli/job_rows.py
@@ -82,12 +81,12 @@ workspaces. [ADR-0014](../../adr/0014-cli-owned-development-control-plane.md)
 - The closed action list is `OWNER_ACTION_TYPES` in `control_store.py`. Adding an action is a governance change, not
   a refactor. [ADR-0038](../../adr/0038-local-confirmation-and-terminal-archive-charts.md)
 - Every confirmation is bound to action type, project, artifact hash, current case revision, consequence summary,
-  reason and request-payload hash (`owner_auth.action_binding`). A changed case, payload or artifact fails before use.
-- Challenges expire after 60 seconds (`CHALLENGE_LIFETIME_SECONDS`) and are single-use: the consuming transaction
-  rejects a used or expired challenge. Enforced by `tests/unit/test_owner_auth_store.py` and
-  `tests/unit/test_owner_local_confirmation.py`.
-- The receipt records the actual method (`local_confirmation` or `webauthn`). Local confirmation proves local intent,
-  not human presence; never describe it as biometric. Legacy WebAuthn stays optional.
+  reason and request-payload hash, stored with the challenge. A changed case, payload or artifact fails before use.
+- Challenges are single-use: the consuming transaction rejects a used or expired challenge. Enforced by
+  `tests/unit/test_owner_auth_store.py`.
+- The receipt records the actual method (`local_confirmation`, or `webauthn` on legacy rows). Local confirmation proves
+  local intent, not human presence; never describe it as biometric. Nothing verifies WebAuthn any more: the `webauthn`
+  dependency left the CLI.
   [ADR-0030](../../adr/0030-touch-id-owner-presence-for-research-actions.md) is partly superseded by ADR-0038.
 - The reserved-period final check (`alpha confirm run`) is not an owner-auth action: it has no challenge and no
   receipt in `owner_action_receipts`. Its slots are two additive, insert-only tables in the same file
@@ -136,6 +135,6 @@ workspaces. [ADR-0014](../../adr/0014-cli-owned-development-control-plane.md)
 
 ## Approval-bound bytes
 
-- No rule approval binds `control_store.py`, `_control_json.py`, `owner_auth.py` or `durable_lease.py` any more, and
+- No rule approval binds `control_store.py`, `_control_json.py` or `durable_lease.py` any more, and
   the store has no rule or daily-rule contract branch; the binding decision is history
   ([ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)).

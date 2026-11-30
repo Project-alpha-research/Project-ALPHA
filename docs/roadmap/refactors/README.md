@@ -57,7 +57,6 @@ The critical path: `control_store.py` goes when no kept file imports it.
 
 | Order | Removes the import from |
 |---|---|
-| owner-auth-core-gone | `owner_auth.py` |
 | research-commands-gone | `research_cmds.py`, `_research_cmd_parts.py`, `local_pdf_cmds.py` |
 | no order yet | `research_stage_completion.py` (only `research_cmds.py` imports it) |
 | research-helpers-gone | `research_study_status.py` |

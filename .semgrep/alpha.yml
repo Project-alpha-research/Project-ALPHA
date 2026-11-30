@@ -180,7 +180,6 @@ rules:
         - "/apps/alpha-cli/src/alpha_cli/lookalike_cmds.py"
         - "/apps/alpha-cli/src/alpha_cli/ml_contract.py"
         - "/apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py"
-        - "/apps/alpha-cli/src/alpha_cli/owner_auth.py"
         - "/apps/alpha-cli/src/alpha_cli/paper_resources.py"
         - "/apps/alpha-cli/src/alpha_cli/provider_readiness.py"
         - "/apps/alpha-cli/src/alpha_cli/research_crypto_runtime.py"

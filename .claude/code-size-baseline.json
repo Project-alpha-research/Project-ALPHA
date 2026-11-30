@@ -72,6 +72,7 @@
     "scripts/gate_preflight.py::freshness_index_alignment": 158,
     "scripts/harness_quant.py::mutate": 180,
     "scripts/mutation_sweep.py::aggregate": 158,
+    "workers/qlib/src/alpha_qlib_worker/diagnostics.py::_diagnostic_signal_analysis": 168,
     "workers/qlib/src/alpha_qlib_worker/real.py::_fold_model": 394,
     "workers/qlib/src/alpha_qlib_worker/real.py::_run_real": 169,
     "workers/qlib/src/alpha_qlib_worker/tabular_adapters.py::fit_tabular": 329,

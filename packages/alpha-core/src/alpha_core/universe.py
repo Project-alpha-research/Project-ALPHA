@@ -16,7 +16,7 @@ from datetime import date
 from pydantic import BaseModel, ConfigDict, model_validator
 
 
-class UniverseMembership(BaseModel):
+class UniverseMembership(BaseModel):  # type: ignore[explicit-any]
     """One membership interval ``[effective_from, effective_to)`` for ``symbol``."""
 
     model_config = ConfigDict(frozen=True)

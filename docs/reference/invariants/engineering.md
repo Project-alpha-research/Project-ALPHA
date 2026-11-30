@@ -51,10 +51,9 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## Strict typing
 
-- `mypy --strict` covers `packages`, `apps`, `tests` and the harness scripts. Only the overrides in
-  `pyproject.toml` (Nautilus, scipy, quantstats, STUMPY, statsmodels, ruptures, vendored Kronos) are exempt.
-- statsmodels and ruptures ship no stubs; the owner decided on 2026-11-17 to use them as untyped
-  libraries through the same `ignore_missing_imports` override as scipy, not with inline ignores.
+- `mypy --strict` covers `packages`, `apps`, `tests` and the harness scripts. Untyped libraries
+  (statsmodels and ruptures by owner decision 2026-11-17) and vendored Kronos are exempt only
+  through the overrides in `pyproject.toml`, never by inline ignores.
 - A `type: ignore` must name its error code (semgrep rule `alpha-type-ignore-without-code`).
 
 ## Polars by default
@@ -79,6 +78,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 - Name the expected error (ruff `BLE001`; a blind catch needs `# noqa: BLE001` and a reason).
   Product code uses a real check, not `assert` (`S101`; tests exempt). Recorded lists only shrink.
+- Typed interfaces: mypy bans explicit `Any` in `CLEAN_PACKAGES`
+  (`tests/unit/test_mypy_explicit_any_modules.py`); a package joins once it has none.
 
 ## Hash-bound source bytes
 

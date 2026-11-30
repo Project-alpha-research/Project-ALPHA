@@ -8,7 +8,14 @@ import polars as pl
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import Field, JsonValue, field_validator, model_validator
 
-from alpha_web import _ml
+from alpha_web import (
+    _ml,
+    _ml_exchanges,
+    _ml_experiment_list,
+    _ml_experiment_preflight,
+    _ml_json,
+    _ml_service_status,
+)
 from alpha_web.api._common import data_dir
 from alpha_web.api.ml_diagnostic_models import (
     MlCosts,
@@ -348,9 +355,9 @@ class MlJobAccepted(StrictModel):
 
 
 def _http_error(exc: Exception) -> HTTPException:
-    if isinstance(exc, _ml.MlNotFoundError):
+    if isinstance(exc, _ml_json.MlNotFoundError):
         return HTTPException(status_code=404, detail=str(exc))
-    if isinstance(exc, _ml.MlBusyError):
+    if isinstance(exc, _ml_json.MlBusyError):
         return HTTPException(status_code=409, detail=str(exc))
     return HTTPException(status_code=422, detail=str(exc))
 
@@ -359,7 +366,7 @@ def _http_error(exc: Exception) -> HTTPException:
 def get_readiness() -> dict[str, object]:
     """Isolation/readiness status without importing Qlib or probing any network."""
     try:
-        return _ml.readiness(data_dir=data_dir())
+        return _ml_service_status.readiness(data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -377,7 +384,7 @@ def get_capabilities() -> dict[str, object]:
 def get_service_status() -> dict[str, object]:
     """Compact service contract used by the ML Research workstation panel."""
     try:
-        return _ml.service_status(data_dir=data_dir())
+        return _ml_service_status.service_status(data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -422,7 +429,7 @@ def get_exchanges(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
 ) -> dict[str, object]:
-    return _ml.list_exchanges(data_dir=data_dir(), limit=limit, offset=offset)
+    return _ml_exchanges.list_exchanges(data_dir=data_dir(), limit=limit, offset=offset)
 
 
 @router.get("/experiments", response_model=MlExperimentPage)
@@ -433,7 +440,7 @@ def get_experiments(
 ) -> dict[str, object]:
     """Project-aware summaries over immutable worker exchange experiments."""
     try:
-        return _ml.list_experiments(
+        return _ml_experiment_list.list_experiments(
             data_dir=data_dir(), project_id=project_id, limit=limit, offset=offset
         )
     except (RuntimeError, OSError) as exc:
@@ -444,7 +451,7 @@ def get_experiments(
 def post_experiment_preflight(body: MlSpecRequest) -> dict[str, object]:
     """Recompute spec, data, worker, and capacity prerequisites without launching."""
     try:
-        return _ml.experiment_preflight(spec=body.spec, data_dir=data_dir())
+        return _ml_experiment_preflight.experiment_preflight(spec=body.spec, data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -457,13 +464,15 @@ def post_experiment_preflight(body: MlSpecRequest) -> dict[str, object]:
 def generate_experiment(body: MlExperimentGenerateRequest) -> dict[str, object]:
     """One-click verified snapshot export followed by immutable worker-exchange preparation."""
     try:
-        preflight = _ml.experiment_preflight(data_dir=data_dir(), spec=body.spec)
+        preflight = _ml_experiment_preflight.experiment_preflight(
+            data_dir=data_dir(), spec=body.spec
+        )
         if preflight.get("ready") is not True:
             checks = cast(list[dict[str, object]], preflight.get("checks", []))
             blocked = [
                 str(check.get("message")) for check in checks if check.get("state") == "blocked"
             ]
-            raise _ml.MlError("ML experiment preflight blocked: " + " ".join(blocked))
+            raise _ml_json.MlError("ML experiment preflight blocked: " + " ".join(blocked))
         return _ml.launch_experiment_generation(
             data_dir=data_dir(),
             spec=body.spec,
@@ -478,7 +487,7 @@ def generate_experiment(body: MlExperimentGenerateRequest) -> dict[str, object]:
 @router.get("/exchanges/{exchange_id}", response_model=MlExchangeDetail)
 def get_exchange(exchange_id: OpaqueId) -> dict[str, object]:
     try:
-        return _ml.exchange_detail(exchange_id, data_dir=data_dir())
+        return _ml_exchanges.exchange_detail(exchange_id, data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -487,7 +496,7 @@ def get_exchange(exchange_id: OpaqueId) -> dict[str, object]:
 def get_exchange_result(exchange_id: OpaqueId) -> dict[str, object]:
     """Validated portable worker completion metadata; model objects never cross this route."""
     try:
-        return _ml.exchange_result(exchange_id, data_dir=data_dir())
+        return _ml_exchanges.exchange_result(exchange_id, data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 
@@ -496,7 +505,7 @@ def get_exchange_result(exchange_id: OpaqueId) -> dict[str, object]:
 def get_evaluation(exchange_id: OpaqueId) -> dict[str, object]:
     """Validated portable score diagnostics; not an ALPHA verdict."""
     try:
-        return _ml.evaluate_exchange(exchange_id, data_dir=data_dir())
+        return _ml_exchanges.evaluate_exchange(exchange_id, data_dir=data_dir())
     except (RuntimeError, OSError) as exc:
         raise _http_error(exc) from exc
 

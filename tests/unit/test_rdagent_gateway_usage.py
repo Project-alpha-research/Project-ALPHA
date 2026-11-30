@@ -13,7 +13,7 @@ import pytest
 
 from tests.unit.test_rdagent_embedding_cap import chat, model, rows
 from tests.unit.test_rdagent_factor_launch import launch, loop_calls
-from workers.rdagent import gateway_chat, gateway_usage
+from workers.rdagent import gateway_chat, gateway_provider, gateway_usage
 from workers.rdagent import model_gateway as gw
 
 __all__ = ["model"]
@@ -51,7 +51,7 @@ def test_response_facts_are_recorded_or_null(
     model: gw.Gateway, monkeypatch: pytest.MonkeyPatch, facts: bool
 ) -> None:
     api(model, monkeypatch)
-    monkeypatch.setattr(gw, "post_json", lambda *a, **kw: response(facts=facts))
+    monkeypatch.setattr(gateway_provider, "post_json", lambda *a, **kw: response(facts=facts))
     model.chat(chat())
     row = rows(model)[0]
     expected = {
@@ -86,7 +86,7 @@ def test_api_body_only_adds_run_session(
         bodies.append(copy.deepcopy(body))
         return response()
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     model.chat(request)
     expected = {
         "model": "test-model",
@@ -131,7 +131,7 @@ def test_timeout_unknown_and_budget_unchanged(
             raise gw.GatewayError(504, "provider_timeout", "deadline")
         return response()
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     model.chat(chat())
     row = rows(model)[0]
     assert row["usage_known"] is False
@@ -287,7 +287,7 @@ def test_json_retry_retains_each_provider_and_generation(
     replies = [response(), response()]
     replies[1].update(provider="upstream-b", id="gen-456")
     replies[1]["choices"][0]["message"]["content"] = "{}"
-    monkeypatch.setattr(gw, "post_json", lambda *a, **kw: replies.pop(0))
+    monkeypatch.setattr(gateway_provider, "post_json", lambda *a, **kw: replies.pop(0))
     model.chat({**chat(), "response_format": {"type": "json_object"}})
     row = rows(model)[0]
     assert row["provider"] is None and row["id"] is None
@@ -311,7 +311,7 @@ def test_abandoned_only_attempt_keeps_nulls(
     def post(*args: Any, **kwargs: Any) -> dict[str, Any]:
         raise gw.GatewayError(504, "provider_timeout", "deadline")
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     with pytest.raises(gw.GatewayError, match="deadline"):
         model.chat(chat())
     row = rows(model)[0]
@@ -344,7 +344,7 @@ def test_caller_cannot_supply_private_session(
         assert body.get("session_id") == (None if disabled else "test")
         return response()
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     model.chat({**chat(), "session_id": "private@example.invalid"})
     assert "private@example.invalid" not in model.log_path.read_text()
     assert "session_id" not in rows(model)[0]["honoured"]
@@ -359,7 +359,7 @@ def test_malformed_details_fail_loud(
     model.settings.provider_retries = 0
     reply = response()
     reply["usage"]["prompt_tokens_details"] = detail
-    monkeypatch.setattr(gw, "post_json", lambda *a, **kw: reply)
+    monkeypatch.setattr(gateway_provider, "post_json", lambda *a, **kw: reply)
     with pytest.raises(gw.GatewayError) as error:
         model.chat(chat())
     assert error.value.code == "invalid_provider_response"

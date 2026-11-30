@@ -48,8 +48,9 @@ def test_the_rdagent_proposer_ledger_text_is_byte_identical(
 
 
 def test_the_proposer_never_reads_the_spine_reader_or_its_words() -> None:
-    source = (REPO / "workers/rdagent/alpha_factor_judge.py").read_text()
-    assert "alpha_cli.spine" not in source and "machine_outcome" not in source
+    for name in ("alpha_factor_judge.py", "alpha_factor_feedback.py", "alpha_factor_scenario.py"):
+        source = (REPO / "workers/rdagent" / name).read_text()
+        assert "alpha_cli.spine" not in source and "machine_outcome" not in source
 
 
 def test_the_setup_words_have_one_home() -> None:

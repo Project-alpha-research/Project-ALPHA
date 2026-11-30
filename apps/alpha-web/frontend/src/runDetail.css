@@ -1,4 +1,231 @@
-/* Live job console, price chart and data explorer, design-system v2 skeleton, glossary term and error boundary, and Run Detail v2 tabs, explain cards and gate viz. */
+/* Run detail, Strategy Lab forms, live job console, price chart and data explorer, design-system v2 skeleton, glossary term and error boundary, and Run Detail v2 tabs, explain cards and gate viz. */
+/* ==========================================================================
+   Run detail
+   ========================================================================== */
+
+.rd-head {
+  font-size: var(--font-size);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 9px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.crypto-center {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.crypto-center-head,
+.crypto-actions,
+.crypto-storage-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.crypto-center-head {
+  justify-content: space-between;
+}
+.crypto-center-head p {
+  margin: 3px 0 0;
+}
+.crypto-next {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.crypto-next.ready {
+  border-color: var(--up);
+}
+.crypto-next.blocked {
+  border-color: var(--down);
+}
+.crypto-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-bottom: 3px;
+}
+.crypto-tabs .area-tab {
+  flex: 0 0 auto;
+}
+.crypto-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px;
+}
+.crypto-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+}
+.crypto-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.crypto-form-grid .btn {
+  align-self: end;
+}
+.crypto-coverage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.crypto-dataset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: var(--font-size);
+}
+.crypto-dataset.selected {
+  border-color: var(--up);
+  background: var(--up-soft);
+}
+.crypto-dataset.selected .chip.pass {
+  color: var(--up);
+}
+.crypto-dataset-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.crypto-dataset-select > span,
+.crypto-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.crypto-dataset > .advanced-only {
+  grid-column: 1 / -1;
+}
+.crypto-dataset > .mono,
+.crypto-dataset > .muted {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.crypto-detail {
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: var(--font-size);
+}
+.crypto-storage-stats > span:not(.chip) {
+  padding-right: 10px;
+  border-right: 1px solid var(--line);
+  color: var(--ink-dim);
+  font-size: var(--font-size);
+}
+.research-data-explorer .mono {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.leak {
+  padding: 8px 12px;
+  border-radius: var(--r);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: var(--font-size);
+}
+.dim {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+}
+.metric-val {
+  font-size: 15px;
+  color: var(--ink);
+}
+.gates {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.gate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--font-size);
+}
+
+.tearsheet {
+  width: 100%;
+  height: 520px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+}
+
+/* ==========================================================================
+   Strategy Lab / forms
+   ========================================================================== */
+
+.lab {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 860px;
+}
+.lab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 130px;
+}
+.field-label {
+  font-size: var(--font-size);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lab-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 /* ==========================================================================
    Live job console
    ========================================================================== */

@@ -80,7 +80,7 @@ See [engineering § Subprocess boundary](../../docs/reference/invariants/enginee
   with the source. For appearance changes, follow the [theme contract](../../docs/reference/invariants/web-frontend.md#workstation-themes-and-readability).
 - CI runs the whole loop as `uv run python scripts/gate.py component frontend`; it fails if the
   generated client differs from what is committed.
-- Regenerated `frontend/openapi.json`, `src/api/generated.ts`, the static bundle and the governance
+- Regenerated `frontend/openapi.json`, `src/api/generated.ts`, the static bundle, rebuilt locally (git-ignored), and the governance
   classification, as above.
 
 ## Also read

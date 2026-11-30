@@ -107,15 +107,8 @@ def create_job(
     request: Mapping[str, object],
     *,
     data_dir: Path,
-    project_id: str | None,
-    experiment_id: str | None,
 ) -> dict[str, Any]:
-    args = ["project", "job-create", kind, "--request-json", _json(request)]
-    if project_id is not None:
-        args += ["--project-id", project_id]
-    if experiment_id is not None:
-        args += ["--experiment-id", experiment_id]
-    args.append("--json")
+    args = ["project", "job-create", kind, "--request-json", _json(request), "--json"]
     return _object(_invoke.run_json(args, data_dir=data_dir), "development job")
 
 

@@ -42,7 +42,7 @@ def parse(ref: str) -> tuple[str, int, str, str]:
 
 
 def _roots(home: Path) -> list[Path]:
-    env = os.environ.get("ALPHA_RDAGENT_RUNS_DIR")
+    env = os.environ.get("ALPHA_RDAGENT_RUNS_DIR")  # noqa: TID251
     return [Path(env)] if env else [home / "runs" / "rdagent", home.parent / "runs"]
 
 

@@ -14,10 +14,9 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from alpha_cli._cli_json import json_object_option as _object
-from alpha_cli.control_store import _MAX_OWNER_PDF_BYTES
 from alpha_core import DataError
 
-_MAX_PDF_BYTES = _MAX_OWNER_PDF_BYTES
+_MAX_PDF_BYTES = 10 * 1024 * 1024
 _MAX_PDF_PAGES = 200
 _MAX_PDF_CHARACTERS = 2_000_000
 _SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -54,7 +53,7 @@ def _run_literature_worker(argv: list[str], *, timeout_seconds: int = 180) -> di
         "UV_OFFLINE": "1",
     }
     with ExitStack() as cleanup:
-        configured_cache = os.environ.get("UV_CACHE_DIR")
+        configured_cache = os.environ.get("UV_CACHE_DIR")  # noqa: TID251
         if configured_cache is None:
             cache_dir = cleanup.enter_context(
                 tempfile.TemporaryDirectory(prefix="alpha-literature-uv-cache-")

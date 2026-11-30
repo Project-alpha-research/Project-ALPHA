@@ -199,6 +199,96 @@ def test_check_tests_only_runs_pytest_and_says_so(
     assert "Lint and types were left to the static job" in capsys.readouterr().out
 
 
+_FAILING_REPORT = """<?xml version="1.0" encoding="utf-8"?>
+<testsuites><testsuite name="pytest" errors="1" failures="1" tests="3">
+<testcase classname="tests.unit.test_a" name="test_ok" time="0.1" />
+<testcase classname="tests.unit.test_a.TestA" name="test_diff[case.one]" time="0.1">
+<failure message="assert">long diff</failure></testcase>
+<testcase classname="tests.unit.test_b" name="test_setup" time="0.1">
+<error message="fixture">boom</error></testcase>
+</testsuite></testsuites>
+"""
+
+
+def test_failing_test_ids_reads_failures_and_errors_in_report_order(tmp_path: Path) -> None:
+    report = tmp_path / "report.xml"
+    report.write_text(_FAILING_REPORT)
+    assert gate.failing_test_ids(report) == [
+        "tests/unit/test_a.py::TestA::test_diff[case.one]",
+        "tests/unit/test_b.py::test_setup",
+    ]
+
+
+def test_failing_test_ids_names_a_collection_error_by_its_file(tmp_path: Path) -> None:
+    report = tmp_path / "report.xml"
+    report.write_text(
+        '<testsuites><testsuite><testcase classname="" name="tests.unit.test_c">'
+        "<error>ImportError</error></testcase></testsuite></testsuites>"
+    )
+    assert gate.failing_test_ids(report) == ["tests/unit/test_c.py"]
+
+
+def test_failing_test_ids_is_empty_for_passing_missing_or_unreadable_reports(
+    tmp_path: Path,
+) -> None:
+    passing = tmp_path / "passing.xml"
+    passing.write_text(
+        '<testsuites><testsuite><testcase classname="tests.unit.test_a" name="test_ok" />'
+        "</testsuite></testsuites>"
+    )
+    broken = tmp_path / "broken.xml"
+    broken.write_text("<testsuites><testcase")
+    assert gate.failing_test_ids(passing) == []
+    assert gate.failing_test_ids(tmp_path / "missing.xml") == []
+    assert gate.failing_test_ids(broken) == []
+    assert gate.failing_test_ids(tmp_path) == []
+
+
+def _junit_path(command: list[str]) -> Path:
+    return Path(next(arg for arg in command if arg.startswith("--junitxml="))[len("--junitxml=") :])
+
+
+def test_check_names_every_failing_test_before_a_long_output_tail(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reports: list[Path] = []
+    diff = "E   " + "x" * 10_000
+
+    def runner(command: list[str], **_: object) -> tuple[bool, float, str]:
+        if command[:3] != ["uv", "run", "pytest"]:
+            return (True, 0.1, "")
+        reports.append(_junit_path(command))
+        reports[-1].write_text(_FAILING_REPORT)
+        return (False, 0.1, f"tests/unit/test_a.py::TestA::test_diff\n{diff}")
+
+    assert gate.run_check(repo, run_all=True, runner=runner) == 1
+    err = capsys.readouterr().err
+    assert err.startswith(
+        "FAILED tests/unit/test_a.py::TestA::test_diff[case.one]\n"
+        "FAILED tests/unit/test_b.py::test_setup\n"
+    )
+    assert err.rstrip("\n").endswith(diff[-4000:])
+    assert len(reports) == 1 and not reports[0].exists()
+
+
+def test_a_passing_check_prints_no_test_names(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reports: list[Path] = []
+
+    def runner(command: list[str], **_: object) -> tuple[bool, float, str]:
+        if command[:3] == ["uv", "run", "pytest"]:
+            reports.append(_junit_path(command))
+            reports[-1].write_text(_FAILING_REPORT.replace("failure", "x").replace("error", "y"))
+        return (True, 0.1, "")
+
+    assert gate.run_check(repo, run_all=True, runner=runner) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert "FAILED" not in captured.out
+    assert len(reports) == 1 and not reports[0].exists()
+
+
 def test_last_failures_survive_renamed_cases_and_drop_removed_tests(tmp_path: Path) -> None:
     _write(
         tmp_path,

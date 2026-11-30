@@ -12,7 +12,7 @@ import pytest
 
 from tests.unit.test_rdagent_embedding_cap import chat, embed, model, rows
 from tests.unit.test_rdagent_factor_launch import launch, loop_calls
-from workers.rdagent import gateway_embeddings
+from workers.rdagent import gateway_embeddings, gateway_provider
 from workers.rdagent import model_gateway as gateway
 from workers.rdagent import model_gateway as gw
 
@@ -40,7 +40,7 @@ def test_whole_inputs_reserve_then_settle(
         assert model.budget.status()["runs"]["test"]["usd"] == pytest.approx(0.012)
         return {"data": [{"index": 0, "embedding": [1.0, 2.0]}], "usage": {"total_tokens": 12}}
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     result = model.embeddings({"model": "alpha-embed", "input": text})
     assert result["model"] == "model-a"
     state = model.budget.status()["runs"]["test"]
@@ -74,7 +74,7 @@ def test_settlement_on_success_and_error(
             )
         return {"data": [{"index": 0, "embedding": [1.0]}]}
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     if failure:
         with pytest.raises(gw.GatewayError):
             embed(model)
@@ -90,7 +90,7 @@ def test_provider_does_not_spend_chat_calls(
 ) -> None:
     provider(model, monkeypatch)
     monkeypatch.setattr(
-        gw, "post_json", lambda *a, **kw: {"data": [{"index": 0, "embedding": [1.0]}]}
+        gateway_provider, "post_json", lambda *a, **kw: {"data": [{"index": 0, "embedding": [1.0]}]}
     )
     for _ in range(60):
         model.chat(chat())
@@ -111,7 +111,7 @@ def test_money_caps_refuse_before_transport(
     def post(*args: Any, **kwargs: Any) -> dict[str, Any]:
         pytest.fail("transport called after cap")
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     with pytest.raises(gw.GatewayError, match=cap):
         embed(model)
     assert model.budget.status()["runs"] == {}
@@ -142,7 +142,7 @@ def test_no_split_and_no_secret_in_errors(
     def post(*args: Any, **kwargs: Any) -> dict[str, Any]:
         raise gw.GatewayError(400, "input_too_long", key, payload={"error": {"message": key}})
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     with pytest.raises(gw.GatewayError) as error:
         model.embeddings({"model": "alpha-embed", "input": "long " * 3000})
     assert key not in str(error.value) + json.dumps(error.value.body()) + model.log_path.read_text()
@@ -248,7 +248,7 @@ def test_harness_can_request_split_counts_without_changing_default_reply(
             raise gw.GatewayError(400, "input_too_long", "too long")
         return {"embeddings": [[1.0] for _ in body["input"]]}
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     request = {"model": "alpha-embed", "input": "word. " * 600}
     assert "chunked_inputs" not in model.embeddings(request)
     assert model.embeddings({**request, "report_embedding_stats": True})["chunked_inputs"] == 0
@@ -262,7 +262,7 @@ def test_launcher_provider_options_and_receipt(
 
     provider(model, monkeypatch)
     monkeypatch.setattr(
-        gw,
+        gateway_provider,
         "post_json",
         lambda *a, **kw: {"data": [{"index": 0, "embedding": [1.0]}], "usage": {"total_tokens": 2}},
     )
@@ -334,7 +334,7 @@ def test_transport_failures_settle_conservatively(
     def post(*args: Any, **kwargs: Any) -> dict[str, Any]:
         raise gw.GatewayError(502, cause, cause)
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     with pytest.raises(gw.GatewayError):
         embed(model)
     expected = 0 if cause == "provider_unavailable" else 5e-6
@@ -347,7 +347,7 @@ def test_no_request_sent_settles_zero(model: gw.Gateway, monkeypatch: pytest.Mon
     def post(*args: Any, **kwargs: Any) -> dict[str, Any]:
         raise ValueError("request could not be constructed")
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     with pytest.raises(gw.GatewayError, match="request could not be sent"):
         embed(model)
     assert model.budget.status()["runs"]["test"]["usd"] == 0
@@ -365,7 +365,7 @@ def test_wrong_provider_model_is_not_used_but_is_paid(
             "usage": {"total_tokens": 4},
         }
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     with pytest.raises(gw.GatewayError, match="invalid embeddings"):
         embed(model)
     assert model.budget.status()["runs"]["test"]["usd"] == pytest.approx(12e-6)
@@ -398,7 +398,7 @@ def test_local_default_preserves_wire_bytes(
         captured.append(json.dumps(body).encode())
         return {"embeddings": [[1.0, 2.0]], "prompt_eval_count": 4}
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     response = model.embeddings({"model": "alpha-embed", "input": "  exact\ntext  "})
     assert captured == [
         json.dumps({"model": "nomic-embed-text", "input": ["  exact\ntext  "]}).encode()
@@ -478,7 +478,7 @@ def test_invalid_provider_model_configuration_is_not_input_skip(
     def post(*args: Any, **kwargs: Any) -> dict[str, Any]:
         raise gw.GatewayError(400, "model_not_found", "configured model does not exist")
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     with pytest.raises(gw.GatewayError) as error:
         embed(model)
     assert error.value.code == "model_not_found"
@@ -497,7 +497,7 @@ def test_explicit_provider_error_without_usage_refunds_even_timeout_code(
             payload={"error": {"code": "provider_timeout"}},
         )
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     with pytest.raises(gw.GatewayError):
         embed(model)
     assert model.budget.status()["runs"]["test"]["usd"] == 0
@@ -528,7 +528,7 @@ def test_provider_spelling_of_the_same_model_is_accepted(
             "usage": {"total_tokens": 4},
         }
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     assert embed(model)["model"] == requested
 
 
@@ -550,7 +550,7 @@ def test_embedding_missing_model_is_logged_and_counted(
 ) -> None:
     provider(model, monkeypatch)
     monkeypatch.setattr(
-        gw, "post_json", lambda *a, **kw: {"data": [{"index": 0, "embedding": [1.0]}]}
+        gateway_provider, "post_json", lambda *a, **kw: {"data": [{"index": 0, "embedding": [1.0]}]}
     )
     model.embeddings({"model": "alpha-embed", "input": "abc"})
     row = rows(model)[-1]
@@ -580,7 +580,7 @@ def test_provider_batches_order_and_single_settlement(
             "usage": {"total_tokens": len(inputs)},
         }
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     result = model.embeddings({"model": "alpha-embed", "input": [str(i) for i in range(65)]})
     assert [len(batch) for batch in sent] == [32, 32, 1]
     assert [item["embedding"][0] for item in result["data"]] == list(range(65))
@@ -612,7 +612,7 @@ def test_refused_batch_retries_singly_and_keeps_good_inputs(
             "usage": {"total_tokens": 1},
         }
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     result = model.embeddings({"model": "alpha-embed", "input": ["1", "bad", "3"]})
     assert sent == [["1", "bad", "3"], ["1"], ["bad"], ["3"]]
     assert [(item["index"], item["embedding"]) for item in result["data"]] == [
@@ -640,7 +640,7 @@ def test_bad_last_input_in_partial_batch_keeps_earlier_vectors(
             "data": [{"index": i, "embedding": [1.0]} for i in range(len(body["input"]))],
         }
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     result = model.embeddings(
         {"model": "alpha-embed", "input": [f"good{i}" for i in range(32)] + ["bad"]}
     )
@@ -652,7 +652,7 @@ def test_mismatched_embedding_model_is_logged_even_when_refused(
 ) -> None:
     provider(model, monkeypatch)
     monkeypatch.setattr(
-        gw,
+        gateway_provider,
         "post_json",
         lambda *a, **kw: {
             "model": "wrong",

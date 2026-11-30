@@ -5255,6 +5255,297 @@ def test_verified_blind_semantic_resolver_reads_registered_d0_without_writing(
     assert database.read_bytes() == before
 
 
+_SEMANTIC_AUTH_NOW = datetime(2026, 8, 13, 2, 0, tzinfo=UTC)
+_SEMANTIC_AUTH_CASE = {
+    "project_id": PROJECT_ID,
+    "active_contract_id": "rc_" + "a" * 64,
+    "phase": "exploration_review",
+    "execution_state": "idle",
+    "source_pack_id": "sp_" + "b" * 64,
+}
+
+
+def _semantic_authorization_fixture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[ControlStore, str, dict[str, object], dict[str, object], dict[str, object]]:
+    """One enrolled credential and one unconsumed semantic action challenge."""
+    store = ControlStore(tmp_path)
+    _project(store)
+    database = tmp_path / "control" / control_store_module.DATABASE_NAME
+    with sqlite3.connect(database) as connection:
+        for contract_id in ("rc_" + "1" * 64, "rc_" + "2" * 64):
+            connection.execute(
+                """INSERT INTO research_contracts
+                (contract_id, project_id, scope, parent_contract_id, payload_json,
+                 created_by, author_kind, created_at)
+                VALUES (?, ?, 'exploration', NULL, '{}', 'owner', 'human', ?)""",
+                (contract_id, PROJECT_ID, _SEMANTIC_AUTH_NOW.isoformat().replace("+00:00", "Z")),
+            )
+    token_hash = hashlib.sha256(b"trusted-test-token").hexdigest()
+    request = store.create_owner_enrollment_request(
+        token_hash=token_hash,
+        reason="initial enrollment",
+        replace_existing=False,
+        now=_SEMANTIC_AUTH_NOW,
+        expires_at=_SEMANTIC_AUTH_NOW + timedelta(minutes=5),
+    )
+    registration = store.create_owner_auth_challenge(
+        ceremony="registration",
+        challenge=b"r" * 32,
+        binding={"token_hash": token_hash},
+        enrollment_request_id=str(request["request_id"]),
+        now=_SEMANTIC_AUTH_NOW,
+        expires_at=_SEMANTIC_AUTH_NOW + timedelta(seconds=60),
+    )
+    credential_id = "touch-id-credential"
+    store.complete_owner_registration(
+        token_hash=token_hash,
+        challenge_id=str(registration["challenge_id"]),
+        credential_id=credential_id,
+        public_key=b"public-key",
+        sign_count=1,
+        transports=["internal"],
+        now=_SEMANTIC_AUTH_NOW + timedelta(seconds=1),
+    )
+    revision = control_store_module.research_case_revision(_SEMANTIC_AUTH_CASE)
+    source = {**_semantic_source(), "case_revision": revision}
+    payload = _semantic_definition_payload(
+        source, control_store_module._semantic_empty_head_sha256(PROJECT_ID)
+    )
+    monkeypatch.setattr(ControlStore, "research_case_summary", lambda *_: _SEMANTIC_AUTH_CASE)
+    monkeypatch.setattr(
+        ControlStore,
+        "_research_case_revision_locked",
+        lambda self, _connection, _project_id: revision,
+    )
+    monkeypatch.setattr(
+        ControlStore,
+        "_verified_semantic_source_locked",
+        lambda self, _connection, _project_id: source,
+    )
+    prepared = store.prepare_semantic_action(PROJECT_ID, payload, expected_case_revision=revision)
+    binding: dict[str, object] = {
+        "action_type": "record_semantic_event",
+        "project_id": PROJECT_ID,
+        "artifact_hash": prepared["artifact_hash"],
+        "expected_case_revision": revision,
+        "consequence_summary": "Record the exact semantic event.",
+        "reason": "owner reviewed the semantic definition.",
+        "request_hash": prepared["request_hash"],
+    }
+    challenge = store.create_owner_auth_challenge(
+        ceremony="action",
+        challenge=b"s" * 32,
+        binding=binding,
+        now=_SEMANTIC_AUTH_NOW,
+        expires_at=_SEMANTIC_AUTH_NOW + timedelta(seconds=60),
+    )
+    return store, credential_id, payload, challenge, binding
+
+
+def test_semantic_assertion_rejects_tampered_artifact_binding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store, credential_id, payload, challenge, binding = _semantic_authorization_fixture(
+        tmp_path, monkeypatch
+    )
+    tampered = {**binding, "artifact_hash": "f" * 64}
+    with sqlite3.connect(tmp_path / "control" / control_store_module.DATABASE_NAME) as connection:
+        connection.execute(
+            "UPDATE owner_auth_challenges SET binding_json = ? WHERE challenge_id = ?",
+            (
+                control_store_module._canonical_json(tampered, "binding"),
+                challenge["challenge_id"],
+            ),
+        )
+        connection.commit()
+    with pytest.raises(DataError, match="artifact binding"):
+        store.record_semantic_event_authorization(
+            challenge_id=str(challenge["challenge_id"]),
+            credential_id=credential_id,
+            previous_sign_count=1,
+            new_sign_count=2,
+            assertion_hash="a" * 64,
+            payload=payload,
+            now=_SEMANTIC_AUTH_NOW + timedelta(seconds=2),
+            receipt_id="11111111-1111-4111-8111-111111111111",
+        )
+
+
+def test_semantic_authorization_recovers_the_committed_outcome_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store, credential_id, payload, challenge, binding = _semantic_authorization_fixture(
+        tmp_path, monkeypatch
+    )
+    challenge_id = str(challenge["challenge_id"])
+    result = store.record_semantic_event_authorization(
+        challenge_id=challenge_id,
+        credential_id=credential_id,
+        previous_sign_count=1,
+        new_sign_count=2,
+        assertion_hash="a" * 64,
+        payload=payload,
+        now=_SEMANTIC_AUTH_NOW + timedelta(seconds=2),
+        receipt_id="44444444-4444-4444-8444-444444444444",
+    )
+    assert cast(dict[str, object], result["outcome"])["status"] == "semantic_event_recorded"
+
+    recovered = store.recover_semantic_event_authorization(
+        challenge_id=challenge_id, payload=payload
+    )
+
+    assert recovered["outcome"] == result["outcome"]
+    with pytest.raises(DataError, match="payload hash"):
+        store.recover_semantic_event_authorization(
+            challenge_id=challenge_id, payload={**payload, "definition_text": "different"}
+        )
+    with sqlite3.connect(tmp_path / "control" / control_store_module.DATABASE_NAME) as connection:
+        connection.execute(
+            "UPDATE owner_auth_challenges SET binding_json = ? WHERE challenge_id = ?",
+            (
+                control_store_module._canonical_json(
+                    {**binding, "artifact_hash": "f" * 64}, "binding"
+                ),
+                challenge_id,
+            ),
+        )
+        connection.commit()
+    with pytest.raises(DataError, match="recovery receipt binding"):
+        store.recover_semantic_event_authorization(challenge_id=challenge_id, payload=payload)
+
+
+@pytest.mark.parametrize("failure", ["case", "source", "head", "counter", "challenge"])
+def test_semantic_assertion_rechecks_all_atomic_preconditions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    store, credential_id, payload, challenge, binding = _semantic_authorization_fixture(
+        tmp_path, monkeypatch
+    )
+    database = tmp_path / "control" / control_store_module.DATABASE_NAME
+    if failure == "case":
+        monkeypatch.setattr(
+            ControlStore,
+            "_research_case_revision_locked",
+            lambda self, _connection, _project_id: "f" * 64,
+        )
+    elif failure == "source":
+        changed_source = {
+            **_semantic_source(),
+            "case_revision": control_store_module.research_case_revision(_SEMANTIC_AUTH_CASE),
+            "run_id": "f" * 16,
+        }
+        monkeypatch.setattr(
+            ControlStore,
+            "_verified_semantic_source_locked",
+            lambda self, _connection, _project_id: changed_source,
+        )
+    elif failure == "head":
+        changed_payload = {**payload, "expected_semantic_head_sha256": "f" * 64}
+        changed_binding = {
+            **binding,
+            "request_hash": hashlib.sha256(
+                control_store_module._canonical_json(changed_payload, "payload").encode()
+            ).hexdigest(),
+        }
+        with sqlite3.connect(database) as connection:
+            connection.execute(
+                "UPDATE owner_auth_challenges SET binding_json = ? WHERE challenge_id = ?",
+                (
+                    control_store_module._canonical_json(changed_binding, "binding"),
+                    challenge["challenge_id"],
+                ),
+            )
+            connection.commit()
+        payload = changed_payload
+    elif failure == "counter":
+        with sqlite3.connect(database) as connection:
+            connection.execute(
+                "UPDATE owner_credentials SET sign_count = 9 WHERE credential_id = ?",
+                (credential_id,),
+            )
+            connection.commit()
+    else:
+        with sqlite3.connect(database) as connection:
+            connection.execute(
+                "UPDATE owner_auth_challenges SET used_at = ? WHERE challenge_id = ?",
+                ("2026-08-13T02:00:01.000000Z", challenge["challenge_id"]),
+            )
+            connection.commit()
+    expected_sign_count = 9 if failure == "counter" else 1
+    expected_used_at = "2026-08-13T02:00:01.000000Z" if failure == "challenge" else None
+    with pytest.raises(DataError):
+        store.record_semantic_event_authorization(
+            challenge_id=str(challenge["challenge_id"]),
+            credential_id=credential_id,
+            previous_sign_count=1,
+            new_sign_count=2,
+            assertion_hash="a" * 64,
+            payload=payload,
+            now=_SEMANTIC_AUTH_NOW + timedelta(seconds=2),
+            receipt_id="22222222-2222-4222-8222-222222222222",
+        )
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT sign_count FROM owner_credentials WHERE credential_id = ?",
+            (credential_id,),
+        ).fetchone() == (expected_sign_count,)
+        assert connection.execute(
+            "SELECT used_at FROM owner_auth_challenges WHERE challenge_id = ?",
+            (challenge["challenge_id"],),
+        ).fetchone() == (expected_used_at,)
+        assert connection.execute("SELECT COUNT(*) FROM owner_action_receipts").fetchone() == (0,)
+        assert connection.execute("SELECT COUNT(*) FROM research_semantic_events").fetchone() == (
+            0,
+        )
+
+
+def test_populated_v5_migration_preserves_semantic_receipt_and_backup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store, credential, payload, envelope, _ = _semantic_authorization_fixture(tmp_path, monkeypatch)
+    store.record_semantic_event_authorization(
+        challenge_id=str(envelope["challenge_id"]),
+        credential_id=credential,
+        previous_sign_count=1,
+        new_sign_count=2,
+        assertion_hash="a" * 64,
+        payload=payload,
+        now=_SEMANTIC_AUTH_NOW,
+        receipt_id="33333333-3333-4333-8333-333333333333",
+    )
+    module = control_store_module
+    database = tmp_path / "control" / module.DATABASE_NAME
+    with sqlite3.connect(database) as connection:
+        before = connection.execute("SELECT * FROM owner_action_receipts").fetchone()[:-1]
+        event = connection.execute("SELECT * FROM research_semantic_events").fetchone()
+        connection.execute("PRAGMA foreign_keys = OFF")
+        module._drop_owner_receipt_support(connection)
+        module._execute_static_sql_script(
+            connection,
+            module._SCHEMA_V5_RECEIPT.replace("owner_action_receipts (", "old_receipts ("),
+        )
+        connection.execute(
+            "INSERT INTO old_receipts VALUES (" + ",".join("?" for _ in before) + ")", before
+        )
+        connection.execute("DROP TABLE owner_action_receipts")
+        connection.execute("ALTER TABLE old_receipts RENAME TO owner_action_receipts")
+        module._execute_static_sql_script(connection, module._SCHEMA_V5)
+        connection.execute("PRAGMA user_version = 5")
+    assert store.list_projects()
+    with sqlite3.connect(database) as connection:
+        row = connection.execute("SELECT * FROM owner_action_receipts").fetchone()
+        assert row[:-1] == before and row[-1] == "webauthn"
+        assert connection.execute("SELECT * FROM research_semantic_events").fetchone() == event
+        assert not connection.execute("PRAGMA foreign_key_check").fetchall()
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute("DELETE FROM owner_action_receipts")
+    with sqlite3.connect(str(database) + ".v5.bak") as backup:
+        assert backup.execute("PRAGMA user_version").fetchone() == (5,)
+        assert backup.execute("SELECT * FROM owner_action_receipts").fetchone() == before
+        assert backup.execute("SELECT * FROM research_semantic_events").fetchone() == event
+
+
 def test_confirmation_semantic_resolver_binds_active_source_pack_and_shared_bytes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

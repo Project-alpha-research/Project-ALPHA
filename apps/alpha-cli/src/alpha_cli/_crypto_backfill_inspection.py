@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from pathlib import Path
@@ -17,6 +16,7 @@ from alpha_cli._crypto_backfill import (
 )
 from alpha_cli._crypto_backfill_evidence import verify_completed_window
 from alpha_core import DataError
+from alpha_core.ids import SHA256_RE
 from alpha_data.crypto.contracts import CryptoFamily
 from alpha_data.crypto.storage import CryptoBulkStore
 from alpha_data.crypto.verification import (
@@ -187,7 +187,7 @@ def inspect_backfill(
             row.update(status="recorded_failure", reason="REVIEW_FAILURE_BEFORE_RESUME")
         elif entry["state"] == "done":
             manifest = entry.get("manifest_id")
-            if isinstance(manifest, str) and re.fullmatch(r"[0-9a-f]{64}", manifest):
+            if isinstance(manifest, str) and SHA256_RE.fullmatch(manifest):
                 row["manifest_id"] = manifest
             if budget.failed or metadata_budget.failed:
                 blocked = True

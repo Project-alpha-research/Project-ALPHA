@@ -10,7 +10,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class AlphaSettings(BaseSettings):
+class AlphaSettings(BaseSettings):  # type: ignore[explicit-any]
     model_config = SettingsConfigDict(env_prefix="ALPHA_", env_file=".env", extra="ignore")
 
     data_dir: Path = Field(default=Path("data"))

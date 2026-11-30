@@ -209,7 +209,7 @@ def _neckline_value(ev_n1: Swing, ev_n2: Swing, index: float) -> float:
     return float(ev_n1.price + frac * (ev_n2.price - ev_n1.price))
 
 
-def _trailing_mean(values: np.ndarray, window: int) -> np.ndarray:
+def _trailing_mean(values: FloatArray, window: int) -> FloatArray:
     csum = np.concatenate(([0.0], np.cumsum(values)))
     idx = np.arange(values.size)
     lo = np.maximum(0, idx - window + 1)
@@ -278,7 +278,7 @@ def _try_build(
     rs: Swing,
     necks: list[Swing],
     cfg: HSConfig,
-    vol_mean: np.ndarray,
+    vol_mean: FloatArray,
     n: int,
 ) -> HSEvent | None:
     """Apply the shape constraints to one (LS, head, RS) triple; return an event or None."""

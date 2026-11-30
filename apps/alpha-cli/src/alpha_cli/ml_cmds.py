@@ -50,7 +50,7 @@ _WORKER_ENV_NAMES = frozenset(
 
 def _worker_environment(*, seed: int) -> dict[str, str]:
     """Build the credential-free environment allowed into the isolated Qlib worker."""
-    environment = {name: value for name, value in os.environ.items() if name in _WORKER_ENV_NAMES}
+    environment = {name: value for name, value in os.environ.items() if name in _WORKER_ENV_NAMES}  # noqa: TID251
     environment["PYTHONHASHSEED"] = str(seed)
     for name in (
         "OMP_NUM_THREADS",

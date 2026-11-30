@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final, Literal, cast
 
 from alpha_core import DataError
+from alpha_core.ids import SHA256_RE
 
 type CryptoFamily = Literal[
     "market_bars",
@@ -84,7 +84,6 @@ FAMILY_AUTHORITIES: Final[dict[CryptoFamily, str]] = {
     "comparison_bars": "ccxt:coinbase",
     "defi_tvl": "defillama",
 }
-_HEX = re.compile(r"^[0-9a-f]{64}$")
 _CASE_INSENSITIVE_ADDRESS_NETWORKS = frozenset(
     {
         "arbitrum",
@@ -128,7 +127,7 @@ def normalize_crypto_address(network: str, address: str) -> str:
 
 
 def _sha(value: str, label: str) -> str:
-    if not isinstance(value, str) or _HEX.fullmatch(value) is None:
+    if not isinstance(value, str) or SHA256_RE.fullmatch(value) is None:
         raise DataError(f"crypto {label} must be lowercase SHA-256")
     return value
 

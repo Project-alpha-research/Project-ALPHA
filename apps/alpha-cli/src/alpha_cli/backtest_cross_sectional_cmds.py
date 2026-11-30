@@ -9,7 +9,7 @@ from typing import Any
 
 import typer
 
-from alpha_cli import _artifacts, _runner
+from alpha_cli import _artifacts, _run_sidecars, _runner
 from alpha_cli._backtest_run_inputs import _RESEARCH_GATE_OVERRIDE_HELP
 from alpha_cli.spine import reserve
 from alpha_core import DataError
@@ -101,8 +101,8 @@ def cross_sectional(
     rdir = settings.data_dir / "cross_sectional" / run_id
     rdir.mkdir(parents=True, exist_ok=True)
     # the OOS stream as an equity curve (validate-run schema, base 1.0), written BEFORE the
-    # manifest — manifest.json is the run-exists marker (see _artifacts.write_run)
-    _artifacts.write_equity_curve(
+    # manifest — manifest.json is the run-exists marker (see _run_sidecars.write_run)
+    _run_sidecars.write_equity_curve(
         rdir,
         baseline_ts=result.baseline_ts,
         timestamps=result.timestamps,

@@ -376,8 +376,8 @@ def build(run: Path, out: Path | None, factor: str | None, dark: bool) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     with _locked(root), TemporaryDirectory(dir=root) as temp:
         staging = Path(temp)
-        previous = os.environ.get("MPLCONFIGDIR")
-        os.environ["MPLCONFIGDIR"] = str(staging / "matplotlib")
+        previous = os.environ.get("MPLCONFIGDIR")  # noqa: TID251
+        os.environ["MPLCONFIGDIR"] = str(staging / "matplotlib")  # noqa: TID251
         try:
             for folder, row, record, source in selected:
                 key = record["iteration"], row["name"], row["code_sha256"]
@@ -388,9 +388,9 @@ def build(run: Path, out: Path | None, factor: str | None, dark: bool) -> Path:
                 _json(stage / "journey.json", story)
         finally:
             if previous is None:
-                del os.environ["MPLCONFIGDIR"]
+                del os.environ["MPLCONFIGDIR"]  # noqa: TID251
             else:
-                os.environ["MPLCONFIGDIR"] = previous
+                os.environ["MPLCONFIGDIR"] = previous  # noqa: TID251
         for folder, *_ in selected:
             dest = _path(root, folder)
             dest.mkdir(exist_ok=True)

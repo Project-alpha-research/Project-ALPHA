@@ -87,6 +87,8 @@ select = [
 "os._exit".msg = "Do not end a run by calling os._exit; a run must end by its own result."
 "numpy.random.seed".msg = "Pass the seed to numpy.random.default_rng(seed); seeds and fingerprints are deterministic and local."
 "numpy.random.RandomState".msg = "Use numpy.random.default_rng(seed); seeds and fingerprints are deterministic and local."
+"os.environ".msg = "Read config through alpha_core.config.AlphaSettings; config is read in one place."
+"os.getenv".msg = "Read config through alpha_core.config.AlphaSettings; config is read in one place."
 
 [tool.ruff.lint.per-file-ignores]
 # Source bytes bound into runtime identities: the alpha_research tree feeds the research
@@ -99,7 +101,7 @@ select = [
 "scripts/**" = ["DTZ", "TID251"]
 "packages/alpha-data/src/alpha_data/pipeline.py" = ["RUF100", "S101"]
 "packages/alpha-data/src/alpha_data/snapshot.py" = ["RUF100"]
-"packages/alpha-data/src/alpha_data/adapters/tiingo_adapter.py" = ["RUF100"]
+"packages/alpha-data/src/alpha_data/adapters/tiingo_adapter.py" = ["RUF100", "TID251"]
 # Recorded blind catches in files that may not carry a noqa comment: gate.py counts every noqa in
 # alpha-validation/src.
 "packages/alpha-validation/src/alpha_validation/regimes.py" = ["BLE001"]
@@ -170,6 +172,17 @@ ignore_missing_imports = true
 module = ["alpha_forecast._vendor.*"]
 follow_imports = "skip"
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# No explicit Any in these packages; the list only grows (test_mypy_explicit_any_modules.py).
+module = [
+    "alpha_core", "alpha_core.*",
+    "alpha_patterns", "alpha_patterns.*",
+    "alpha_strategies", "alpha_strategies.*",
+    "alpha_backtest", "alpha_backtest.*",
+    "alpha_forecast", "alpha_forecast.*",
+]
+disallow_any_explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -415,7 +428,8 @@ source_modules = [
     "alpha_cli._rdagent_checks", "alpha_cli._rdagent_clocks", "alpha_cli._rdagent_costs",
     "alpha_cli._rdagent_freeze", "alpha_cli._rdagent_identity", "alpha_cli._rdagent_judge", "alpha_cli._rdagent_ledger",
     "alpha_cli._rdagent_membership", "alpha_cli._rdagent_stability", "alpha_cli._rdagent_stats",
-    "alpha_cli._rdagent_twins", "alpha_cli._rdagent_universe", "alpha_cli._runner",
+    "alpha_cli._rdagent_twins", "alpha_cli._rdagent_universe", "alpha_cli._run_sidecars",
+    "alpha_cli._runner",
     "alpha_cli._schemas", "alpha_cli._screen_trials", "alpha_cli._seeds",
     "alpha_cli._setup_spec_build", "alpha_cli._strategies", "alpha_cli._surrogate",
     "alpha_cli._synth",

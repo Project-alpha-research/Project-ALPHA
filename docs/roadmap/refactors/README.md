@@ -57,8 +57,7 @@ The critical path: `control_store.py` goes when no kept file imports it.
 
 | Order | Removes the import from |
 |---|---|
-| research-commands-gone | `research_cmds.py`, `_research_cmd_parts.py`, `local_pdf_cmds.py` |
-| no order yet | `research_stage_completion.py` (only `research_cmds.py` imports it) |
+| research-commands-gone | `research_cmds.py`, `_research_cmd_parts.py`, `local_pdf_cmds.py`; deletes `research_stage_completion.py` (only `research_cmds.py` imports it) |
 | research-helpers-gone | `research_study_status.py` |
 | jobs-without-projects, job-tests-use-job-store | `jobs_cmds.py`, `literature_call.py`, the kept job tests |
 | control-store-gone | the store, its schema, `_ml_observation_store.py` |
@@ -84,8 +83,9 @@ ls apps/alpha-cli/src/alpha_cli/*.py | wc -l  # 4
 ```
 
 Of the 26: Phase 1 deletes 11; open split orders cover 12, but leave `model_gateway.py` and
-`index.css` over 800. New orders take those two, `crypto_crowding.py` and `figures/render.py`
-under 800. `gate.py` has no pure move yet: a test runs it with `python -I`, which finds no sibling module.
+`index.css` over 800. New orders take those two and `crypto_crowding.py` under 800.
+`figures/render.py` gets no split order: it stays at about 900 lines by the owner's choice of 2026-11-30.
+`gate.py` has no pure move yet: a test runs it with `python -I`, which finds no sibling module.
 
 ## Rules for every refactor change
 

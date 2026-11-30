@@ -279,6 +279,8 @@ def judge_sha256() -> str:
     names = (
         "alpha_factor_judge.py",
         "alpha_factor_runner.py",
+        "alpha_factor_feedback.py",
+        "alpha_factor_scenario.py",
         "alpha_factor_hypothesis.py",
         "discussion.py",
         "discussion_prompts.py",

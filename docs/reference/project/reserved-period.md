@@ -10,7 +10,7 @@ sources:
   - apps/alpha-cli/src/alpha_cli/spine/confirm*.py
   - packages/alpha-data/src/alpha_data/context/daily_funding.py
   - workers/rdagent/alpha_factor_data.py
-  - workers/rdagent/alpha_factor_judge.py
+  - workers/rdagent/alpha_factor_[js]*.py
 ---
 
 # The reserved period

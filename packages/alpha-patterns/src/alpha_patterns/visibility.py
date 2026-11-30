@@ -20,14 +20,14 @@ from collections import deque
 import numpy as np
 
 from alpha_core import DataError
-from alpha_patterns.series import FloatArray
+from alpha_patterns.series import BoolArray, FloatArray
 
 MAX_VG_LOOKBACK = 500
 
 
 def visibility_graph(
     values: FloatArray, *, horizontal: bool = False, times: FloatArray | None = None
-) -> np.ndarray:
+) -> BoolArray:
     """Symmetric boolean adjacency of the (natural or horizontal) visibility graph."""
     x = np.asarray(values, dtype=np.float64)
     if x.ndim != 1 or x.size < 2:
@@ -70,7 +70,7 @@ def visibility_graph(
     return adj
 
 
-def average_shortest_path(adjacency: np.ndarray) -> float:
+def average_shortest_path(adjacency: BoolArray) -> float:
     """Mean shortest-path length over ordered node pairs (``networkx`` convention)."""
     adj = np.asarray(adjacency, dtype=bool)
     n = int(adj.shape[0])

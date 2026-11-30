@@ -134,7 +134,8 @@ The 2026-11-16 health check of RD-Agent's factor loop (pull request #212) found:
 - `apps/alpha-cli/src/alpha_cli/_rdagent_universe.py`: `validate`, `eligibility`, `evaluable`.
 - `workers/rdagent/alpha_factor_judge.py`: `FAMILY_KEYWORDS`, `idea_family`, `family_summary`,
   `spread_line`.
-- `workers/rdagent/model_gateway.py`: `post_json` deadline, `PROVIDER_RETRYABLE`, `Gateway.chat`.
+- `workers/rdagent/gateway_provider.py`: `post_json` deadline.
+- `workers/rdagent/model_gateway.py`: `PROVIDER_RETRYABLE`, `Gateway.chat`.
 - `workers/rdagent/factor_loop_launch.py`: `call_split`, the new options.
 - Tests: `tests/unit/test_rdagent_factor_spread.py`,
   `tests/bias_guards/test_rdagent_spread_future_poison.py`, and the new cases in

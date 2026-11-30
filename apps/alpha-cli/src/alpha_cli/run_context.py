@@ -15,7 +15,7 @@ LEGACY_CONTEXT_UNKNOWN = "LEGACY_CONTEXT_UNKNOWN"
 
 def run_context_from_environment() -> dict[str, object] | None:
     """Return a validated V1 run context, or ``None`` for historical/direct CLI runs."""
-    text = os.environ.get(RUN_CONTEXT_ENV)
+    text = os.environ.get(RUN_CONTEXT_ENV)  # noqa: TID251
     if text is None:
         return None
     try:

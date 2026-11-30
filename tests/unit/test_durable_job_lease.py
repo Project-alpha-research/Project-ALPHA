@@ -16,17 +16,17 @@ from unittest.mock import Mock
 import pytest
 
 import alpha_cli.durable_lease as durable_lease
-from alpha_cli.control_store import ControlStore
 from alpha_cli.durable_lease import (
     DurableJobLease,
     DurableLeaseCancelled,
     DurableLeaseError,
     terminate_and_reap,
 )
+from alpha_cli.job_store import JobStore
 from alpha_core import DataError
 
 
-def _running_job(store: ControlStore, *, job_id: str) -> None:
+def _running_job(store: JobStore, *, job_id: str) -> None:
     store.create_job(
         kind="ml_train",
         request={"test": True},
@@ -72,7 +72,7 @@ def _process_is_alive(pid: int) -> bool:
 def test_silent_child_renews_lease_and_only_becomes_reconcilable_after_stop(
     tmp_path: Path,
 ) -> None:
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job_id = "11111111-1111-4111-8111-111111111111"
     _running_job(store, job_id=job_id)
     heartbeats = 0
@@ -150,7 +150,7 @@ def test_silent_child_renews_lease_and_only_becomes_reconcilable_after_stop(
 def test_exited_leader_keeps_descendant_group_leased_until_audited_cancellation(
     tmp_path: Path,
 ) -> None:
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job_id = "12121212-1212-4212-8212-121212121212"
     _running_job(store, job_id=job_id)
     ready_path = tmp_path / "leased-descendant.pid"
@@ -246,7 +246,7 @@ def test_exited_leader_keeps_descendant_group_leased_until_audited_cancellation(
 
 
 def test_renewal_failure_terminates_reaps_and_fails_the_journal(tmp_path: Path) -> None:
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job_id = "22222222-2222-4222-8222-222222222222"
     _running_job(store, job_id=job_id)
     attempts = 0
@@ -417,7 +417,7 @@ def test_terminate_and_reap_kills_sigterm_ignoring_nested_child(tmp_path: Path) 
 def test_cancel_cleanup_failure_keeps_durable_capacity_reserved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job_id = "33333333-3333-4333-8333-333333333333"
     _running_job(store, job_id=job_id)
     cancelled_calls = 0
@@ -468,7 +468,7 @@ def test_cancel_cleanup_failure_keeps_durable_capacity_reserved(
 def test_success_cleanup_failure_keeps_durable_capacity_reserved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job_id = "44444444-4444-4444-8444-444444444444"
     _running_job(store, job_id=job_id)
     child = _silent_child(0.05)
@@ -714,7 +714,7 @@ def test_lease_start_is_one_shot() -> None:
 def test_heartbeat_thread_start_failure_reaps_child_before_failing_journal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job_id = "13131313-1313-4313-8313-131313131313"
     _running_job(store, job_id=job_id)
     child = _silent_child(30.0)
@@ -742,7 +742,7 @@ def test_heartbeat_thread_start_failure_reaps_child_before_failing_journal(
 def test_heartbeat_thread_start_cleanup_failure_keeps_capacity_reserved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job_id = "14141414-1414-4414-8414-141414141414"
     _running_job(store, job_id=job_id)
     child = _silent_child(30.0)

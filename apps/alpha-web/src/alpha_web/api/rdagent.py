@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api/rdagent", tags=["rdagent"])
 
 def _paths() -> tuple[Path, Path]:
     parent = data_dir().resolve().parent
-    root = Path(os.environ.get("ALPHA_RDAGENT_RUNS_DIR", str(parent / "runs")))
+    root = Path(os.environ.get("ALPHA_RDAGENT_RUNS_DIR", str(parent / "runs")))  # noqa: TID251
     ledger = (
         root / "rdagent-trial-ledger/rdagent-factor-trials.jsonl"
     )  # the CLI default sits in runs/

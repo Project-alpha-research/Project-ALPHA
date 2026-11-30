@@ -30,7 +30,7 @@ It imports nothing internal; every other package imports it, so a change reaches
 ## How to change it
 
 - Code, tests and checks: [code map](../../docs/reference/invariants/core.md#code-map); run `uv run python scripts/gate.py check`.
-- A machine-local setting never enters a run id: [settings](../../docs/reference/invariants/core.md#settings).
+- A machine-local setting never enters a run id: [settings](../../docs/reference/invariants/core-settings.md#settings).
 
 ## Outputs
 

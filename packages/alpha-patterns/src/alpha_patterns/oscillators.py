@@ -33,7 +33,7 @@ import numpy as np
 
 from alpha_core import DataError
 from alpha_patterns.indicators import rolling_mean
-from alpha_patterns.series import OHLCV, FloatArray
+from alpha_patterns.series import OHLCV, BoolArray, FloatArray
 
 #: Classic parameterisations, named so a study cannot silently drift from the convention it claims.
 MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
@@ -321,9 +321,9 @@ class Ichimoku:
     span_a: FloatArray
     span_b: FloatArray
     #: True where close sits above both cloud edges, the classic bullish regime filter.
-    above_cloud: np.ndarray
+    above_cloud: BoolArray
     #: ``close[i] > close[i - shift]`` — the chikou verdict, stamped where it is knowable.
-    chikou_above: np.ndarray
+    chikou_above: BoolArray
 
 
 def _midpoint(bars: OHLCV, window: int) -> FloatArray:
@@ -368,7 +368,7 @@ def ichimoku(
     return Ichimoku(t, k, a, b, above, (bars.close > lagged).astype(bool))
 
 
-def squeeze(bandwidth: FloatArray, keltner: Channel, close: FloatArray) -> np.ndarray:
+def squeeze(bandwidth: FloatArray, keltner: Channel, close: FloatArray) -> BoolArray:
     """True where the Bollinger bands sit inside the Keltner channel — the classic squeeze.
 
     ``bandwidth`` is the Bollinger width as a fraction of its centre, as

@@ -101,7 +101,7 @@ def strategy_fingerprint(strategy_name: str | None) -> str | None:
         return None
     root = _package_root("alpha_strategies")
     selected = _STRATEGY_MODULES.get(strategy_name)
-    filenames = ["base.py", "signals.py", "sizing.py"]
+    filenames = ["base.py", "order_limits.py", "signals.py", "sizing.py"]
     if selected is not None:
         filenames.extend([selected] if isinstance(selected, str) else selected)
     files = [(f"alpha_strategies/{name}", root / name) for name in filenames]

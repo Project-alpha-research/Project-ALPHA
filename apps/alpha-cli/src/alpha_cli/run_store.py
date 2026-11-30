@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
 from alpha_core import DataError
+from alpha_core.ids import RUN_ID_RE
 
 RUN_DIRS = ("runs", "portfolio", "cross_sectional", "optim", "propfirm", "forecast")
-_RUN_ID_RE = re.compile(r"[0-9a-f]{16}")
 
 # spec §15 / ADR-0026: the permanent marker on any run launched under an owner
 # research-gate override. Polars-free here so the suite planner and web/MCP readers
@@ -69,7 +68,7 @@ def run_context_projection(manifest: Any) -> dict[str, str | None]:
 
 
 def valid_run_id(run_id: str) -> bool:
-    return _RUN_ID_RE.fullmatch(run_id) is not None
+    return RUN_ID_RE.fullmatch(run_id) is not None
 
 
 def find_run_dir(data_dir: Path, run_id: str) -> Path | None:

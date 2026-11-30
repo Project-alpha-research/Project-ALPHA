@@ -6,7 +6,6 @@ sources:
   - tests/unit/test_bar_invariants.py
   - tests/unit/test_corporate_actions.py
   - tests/unit/test_universe_store.py
-  - tests/unit/test_forecast_settings.py
 ---
 
 # Core invariants
@@ -68,21 +67,6 @@ errors, settings and structural protocols that every other package imports. Proj
   and the charged fee use the identical operation. `tests/integration/test_frictions.py`,
   `tests/integration/test_order_rejection.py::test_fee_reserve_uses_the_identical_rate_operation_and_currency_rounding`.
 
-## Settings
-
-- `AlphaSettings` reads `ALPHA_*` environment variables and `.env`. No setting builds
-  an execution client. [research integrity § No live capital](research-integrity.md#no-live-capital).
-- `data_dir` stays the authority for manifests, control state and sensitive metadata; `bulk_data_dir` may
-  live on a separately pinned volume for public bulk datasets only.
-- `forecast_hub_cache` and `forecast_local_only` are machine-local
-  execution details: never put them in run ids, manifests or signal-cache keys. Kronos weight identity is
-  model id plus revision. [ADR-0010](../../adr/0010-local-kronos-weights-offline-policy.md).
-- `random_seed` (default 7) is a setting; research D0/D1 seeds are frozen, not derived from settings.
-  [research integrity § Deterministic seeds and identity](research-integrity.md#deterministic-seeds-and-identity).
-- Forecast settings (device, revisions, pretrain cutoff) are covered in [forecast § Settings and leakage](forecast.md#settings-and-leakage).
-- A new setting is a field on `AlphaSettings` (`TID251` bans `os.environ`/`os.getenv`; old ones
-  carry noqa) and never enters a run id or manifest if machine-local.
-
 ## Source identity
 
 - `alpha_core` source bytes feed the v3 run `execution_fingerprint` (`apps/alpha-cli/src/alpha_cli/_identity.py`)
@@ -113,6 +97,7 @@ here reaches the whole repository.
   `packages/alpha-core/src/alpha_core/costs.py`
   `packages/alpha-core/src/alpha_core/errors.py`
   `packages/alpha-core/src/alpha_core/fingerprint.py`
+  `packages/alpha-core/src/alpha_core/ids.py`
   `packages/alpha-core/src/alpha_core/protocols.py`
   `packages/alpha-core/src/alpha_core/reserve.py`
   `packages/alpha-core/src/alpha_core/types.py`
@@ -140,4 +125,4 @@ here reaches the whole repository.
   here maps to a large selection; run `uv run python scripts/gate.py check --all` for the fast tier.
 - A unit test for every new value rule or error, and a bias guard if a protocol's read semantics change.
 
-See also: [core-corporate-actions.md](core-corporate-actions.md)
+See also: [core-corporate-actions.md](core-corporate-actions.md), [core-settings.md](core-settings.md)

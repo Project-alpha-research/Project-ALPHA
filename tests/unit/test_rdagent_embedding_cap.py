@@ -28,12 +28,15 @@ def model(monkeypatch: pytest.MonkeyPatch) -> Iterator[gw.Gateway]:
 
     # This sandbox marks /tmp as a git tree too. Directory policy has its own tests;
     # this fixture isolates accounting and never opens a socket or a real provider.
+    # Its data dir is the system temp folder.
     def storage_only(settings: gw.Settings) -> None:
         settings.state_dir.mkdir(exist_ok=True)
 
     monkeypatch.setattr(gw.Settings, "validate", storage_only)
     monkeypatch.setattr(gw, "post_json", local_post)
-    with tempfile.TemporaryDirectory(prefix="embedding-cap-", dir="/tmp") as directory:
+    with tempfile.TemporaryDirectory(
+        prefix="embedding-cap-", dir=tempfile.gettempdir()
+    ) as directory:
         yield gw.Gateway(gw.Settings(data_dir=Path(directory), run_id="test", chat_route="fake"))
 
 

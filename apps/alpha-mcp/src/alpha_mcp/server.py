@@ -562,20 +562,9 @@ def get_provider_registry() -> _types.ProviderRegistryOut:
 def create_development_job(
     kind: str,
     request: dict[str, Any],
-    project_id: str | None = None,
-    experiment_id: str | None = None,
 ) -> _types.ControlJobOut:
     """Create a durable queued journal entry only; this tool does not execute arbitrary code."""
-    return cast(
-        _types.ControlJobOut,
-        _control.create_job(
-            kind,
-            request,
-            data_dir=_data_dir(),
-            project_id=project_id,
-            experiment_id=experiment_id,
-        ),
-    )
+    return cast(_types.ControlJobOut, _control.create_job(kind, request, data_dir=_data_dir()))
 
 
 @mcp.tool()

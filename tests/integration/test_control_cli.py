@@ -23,6 +23,12 @@ def test_job_cli_projections(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         at=parse_timestamp("2026-07-19T07:00:00Z"),
     )
     project_id = str(project["project_id"])
+    for option in ("--project-id", "--experiment-id"):
+        bound = runner.invoke(
+            app, ["project", "job-create", "validation_suite", option, project_id, "--json"]
+        )
+        assert bound.exit_code == 2, bound.output
+        assert "No such option" in bound.output
 
     created_job = runner.invoke(
         app,
@@ -30,8 +36,6 @@ def test_job_cli_projections(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
             "project",
             "job-create",
             "validation_suite",
-            "--project-id",
-            project_id,
             "--request-json",
             '{"family":"bootstrap"}',
             "--json",

@@ -1437,21 +1437,8 @@ def _create_job(
     data_dir: Path,
     kind: str,
     request: Mapping[str, object],
-    project_id: str | None,
-    experiment_id: str | None,
 ) -> str:
-    args = [
-        "project",
-        "job-create",
-        kind,
-        "--request-json",
-        _canonical_json(request),
-    ]
-    if project_id is not None:
-        args.extend(["--project-id", project_id])
-    if experiment_id is not None:
-        args.extend(["--experiment-id", experiment_id])
-    args.append("--json")
+    args = ["project", "job-create", kind, "--request-json", _canonical_json(request), "--json"]
     try:
         job = _journal(args, data_dir=data_dir)
     except RuntimeError as exc:
@@ -1487,8 +1474,6 @@ def launch_input_generation(
         data_dir=data_dir,
         kind=_JOB_KIND["export-input"],
         request=safe_request,
-        project_id=None,
-        experiment_id=None,
     )
     _start_job(
         job_id,
@@ -1558,8 +1543,6 @@ def launch_experiment_generation(
         data_dir=data_dir,
         kind=_JOB_KIND["generate-experiment"],
         request=safe_request,
-        project_id=None,
-        experiment_id=None,
     )
     export_timeout = min(timeout_seconds, 3600)
     prepare_timeout = min(timeout_seconds, 600)
@@ -1689,8 +1672,6 @@ def launch_action(
         data_dir=data_dir,
         kind=_JOB_KIND[action],
         request=safe_request,
-        project_id=project_id,
-        experiment_id=experiment_id,
     )
     _start_job(
         job_id,

@@ -363,7 +363,7 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
     assert "--no-sync" in started[0][1]
     assert started[1][2] == 600
     assert "--starting-cash" in started[3][1]
-    assert any("--project-id" in row for row in journal)
+    assert not any("--project-id" in row for row in journal)
 
     def busy_journal(args: list[str], **kwargs: object) -> dict[str, object]:
         del kwargs

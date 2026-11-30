@@ -143,7 +143,9 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   Each entry caps its code at its size on that date. Each entry is a ceiling: code may shrink below it
   with no edit. A sweep change lowers or removes entries later (owner decision, 2026-11-22). Code that
   grows past its entry fails. An entry added or raised since `origin/main` fails; split the
-  code instead. Same-name definitions
+  code instead; only a pure move may take an entry to a new key of its kind: the old key goes in
+  the same change, the code is identical (equal `ast.dump`; a file may change only its imports)
+  and the size does not grow. Same-name definitions
   (a property setter) are measured separately as `name#2`. Enforced by `tests/unit/test_code_size.py`.
 
 ## Working style

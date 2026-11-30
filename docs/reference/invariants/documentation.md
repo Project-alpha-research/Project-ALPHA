@@ -36,11 +36,14 @@ append-only records, and relative links.
 - Retrospectives are `docs/operations/retrospectives/YYYY-MM-DD-<slug>.md` with a `## Watch-outs` section.
 - Pages are kept true by structure, not by stamps. Anything code can derive is generated on demand and
   never stored (the command list, the status page, the roadmap index: see
-  [docs/README.md § Generated files](../../README.md#generated-files)). A prose page holds only purpose,
+  [docs/README.md § Generated files](../../README.md#generated-files)). The one allowed stored copy of a
+  derived list is a block a page holds between `<!-- generated: fs.py map <workspace> --block -->` and
+  `<!-- end generated -->`, because a test keeps it equal to the code. A prose page holds only purpose,
   reasoning and limits. Two checks keep context pages true. `tests/unit/test_context_names_exist.py` fails
   when a page names a file, command or test that does not exist. The context coupling step of `gate.py check`
   (scripts/check_context_coupling.py) fails when a change deletes or renames a file that a page names and does
   not change that page. A feature pull request fixes text it knows is wrong, and nothing else.
+- Component pages, the project overview and CONTEXT files hold no 2026-or-later date outside a link target.
 - When work lands, any page that listed it as queued, open or not built is updated in the same pull request (search for the feature's name).
 - Caps are split triggers, not targets. Near a cap, split by heading into a sibling file, or summarise and link. Never drop words
   to fit. CONTEXT files hold routing only, so they have nothing to cram.
@@ -51,8 +54,7 @@ append-only records, and relative links.
 
 The project's documentation: the file system's reference material (`docs/reference/`), decision
 records (`docs/adr/`), the architecture reference, operations runbooks, governance records and the
-roadmap. History is git log and pull requests. Documents describe the code; they never grant authority. Every fact has one home and
-other files link to it.
+roadmap. Documents describe the code; they never grant authority.
 
 ## Front matter
 
@@ -68,20 +70,6 @@ other files link to it.
   `tests/unit/test_filesystem_contract.py`: front matter `owner`, `sources`; at most 40 lines and 2,560 bytes for a
   workspace `CONTEXT.md` and 200 lines for a reference file; no line over 160 characters; no paragraph
   repeated across files.
-
-## Roadmap index
-
-- `docs/roadmap/README.md` is three lines of routing, written by hand. The index of backlog items and
-  refactors is not stored: print it with `uv run python scripts/roadmap_index.py`
-  (`tests/unit/test_roadmap_index.py` checks the generator and the item templates).
-- A wanted feature with no plan is `docs/roadmap/backlog/<slug>.md` with `**Status:**` `Idea` or `Scoped` and
-  `**Rough size:**` `S`, `M`, `L` or `XL` within its first 8 lines. Remove it when the work lands.
-- A backlog note also has `## Problem / why`, `## What "done" looks like` and `## Dependencies`.
-  Every `alpha` command is named by a capability, and every component page has a `- **Plan:**` line
-  linking the roadmap; `tests/unit/test_filesystem_completeness.py` enforces both.
-- Health-plan items not yet done are listed once, in `docs/roadmap/health-plan.md`.
-- A staged refactor is `docs/roadmap/refactors/<slug>.md` with `**Risk:**` `L`, `M` or `H` within its first
-  8 lines. Copy an existing file's template.
 
 ## Generated files
 

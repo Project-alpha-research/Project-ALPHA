@@ -7,6 +7,7 @@ capture, run-id parse, terminal status — is exercised without the engine.
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import signal
 import subprocess
@@ -270,6 +271,10 @@ def test_silent_heavyweight_job_heartbeats_independently_of_stdout(
     job = _invoke.launch(["forecast", "run", "SPY"], data_dir=tmp_path, run_type=None)
     _wait(job)
 
+    create = calls[0]
+    assert create[:3] == ["project", "job-create", "kronos_forecast"]
+    request = json.loads(create[create.index("--request-json") + 1])
+    assert request == {"surface": "workstation", "argv": ["forecast", "run", "SPY"]}
     heartbeats = [args for args in calls if args[1:4] == ["job-event", job_id, "heartbeat"]]
     assert len(heartbeats) >= 2
     assert all("--json" in args for args in heartbeats)

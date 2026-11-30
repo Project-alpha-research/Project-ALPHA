@@ -9,7 +9,6 @@ link to the finished run. Jobs live in an in-process registry keyed by an opaque
 from __future__ import annotations
 
 import contextlib
-import json
 import os
 import re
 import signal
@@ -30,9 +29,9 @@ from alpha_cli.durable_lease import (
     DurableJobLease,
     DurableLeaseCancelled,
     DurableLeaseError,
+    reserve_heavyweight_job,
     terminate_and_reap,
 )
-from alpha_cli.job_capacity import heavyweight_job_kind_for_command
 from alpha_web._catalog import (
     DEFAULT_TIMEOUT_SECONDS,
     _cli_environment,
@@ -229,33 +228,6 @@ def cancel_job(job_id: str, *, data_dir: Path | None = None) -> Job | None:
     return job
 
 
-def _reserve_heavyweight_job(args: list[str], *, data_dir: Path) -> str | None:
-    kind = heavyweight_job_kind_for_command(args)
-    if kind is None:
-        return None
-    row = _run_json(
-        [
-            "project",
-            "job-create",
-            kind,
-            "--request-json",
-            json.dumps(
-                {"surface": "workstation", "argv": args},
-                sort_keys=True,
-                separators=(",", ":"),
-            ),
-            "--json",
-        ],
-        data_dir=data_dir,
-    )
-    if not isinstance(row, dict):
-        raise RuntimeError("heavyweight job reservation omitted its durable job id")
-    job_id = row.get("job_id")
-    if not isinstance(job_id, str):
-        raise RuntimeError("heavyweight job reservation omitted its durable job id")
-    return job_id
-
-
 def _set_durable_status(
     job: Job,
     status: str,
@@ -384,7 +356,9 @@ def launch(
     run_context: dict[str, object] | None = None,
 ) -> Job:
     """Spawn ``alpha <args>`` (sharing ``data_dir`` via the env) and tail its output in a thread."""
-    durable_job_id = _reserve_heavyweight_job(args, data_dir=data_dir)
+    durable_job_id = reserve_heavyweight_job(
+        args, surface="workstation", run_json=_run_json, data_dir=data_dir
+    )
     job = Job(args, run_type, job_id=durable_job_id, durable=durable_job_id is not None)
     JOBS[job.job_id] = job
     env = _cli_environment(data_dir, args, run_context=run_context)

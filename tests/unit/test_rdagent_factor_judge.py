@@ -95,13 +95,13 @@ sys.path.insert(0,sys.argv[1])
 from factor_loop_entry import install_source
 install_source(Path(sys.argv[2]))
 import alpha_factor_feedback
-import alpha_factor_judge as j
+from alpha_factor_scenario import AlphaFactorScenario
 from alpha_factor_feedback import AlphaFactorFeedback
 from alpha_factor_runner import AlphaFactorRunner
 from rdagent.core.developer import Developer
 from rdagent.core.proposal import Experiment2Feedback
 from rdagent.scenarios.qlib.experiment.factor_experiment import QlibFactorScenario
-assert issubclass(j.AlphaFactorScenario,QlibFactorScenario)
+assert issubclass(AlphaFactorScenario,QlibFactorScenario)
 assert issubclass(AlphaFactorRunner,Developer)
 assert issubclass(AlphaFactorFeedback,Experiment2Feedback)
 os.environ['ALPHA_FACTOR_RUN_DIR']=sys.argv[3]

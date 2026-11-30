@@ -646,10 +646,6 @@ def _is_crypto_crowding_contract(payload: Mapping[str, object]) -> bool:
 
 
 def _validate_registered_d0_contract(payload: Mapping[str, object]) -> dict[str, object]:
-    from alpha_cli._native_daily_rule_protocol import contract_is_daily
-
-    if contract_is_daily(payload):
-        raise DataError("the daily rule lane is retired; a daily contract cannot run a D0 pilot")
     return (
         validate_crypto_d0_contract(payload)
         if _is_crypto_crowding_contract(payload)

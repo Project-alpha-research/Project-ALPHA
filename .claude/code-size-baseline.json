@@ -1,8 +1,8 @@
 {
   "files": {
-    "apps/alpha-cli/src/alpha_cli/control_store.py": 13625,
+    "apps/alpha-cli/src/alpha_cli/control_store.py": 13512,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 3445,
-    "apps/alpha-cli/src/alpha_cli/research_cmds.py": 3391,
+    "apps/alpha-cli/src/alpha_cli/research_cmds.py": 3387,
     "apps/alpha-cli/src/alpha_cli/research_gate_packet.py": 1568,
     "apps/alpha-web/src/alpha_web/_ml.py": 1720,
     "workers/qlib/src/alpha_qlib_worker/real.py": 1578
@@ -24,8 +24,7 @@
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore._link_stage_run": 199,
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore._open_readonly": 168,
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore._pre_holdout_stage_evidence": 195,
-    "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore._require_research_run": 179,
-    "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore._validate_research_contract_for_approval": 251,
+    "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore._validate_research_contract_for_approval": 227,
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.build_research_context_packet": 192,
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.capture_research_case": 217,
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.create_experiment_spec": 166,
@@ -35,8 +34,7 @@
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.record_research_decision": 161,
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.record_semantic_event_authorization": 215,
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.research_case_summary": 223,
-    "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.reserve_d1_native_research_launch": 189,
-    "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.review_research_contract": 160,
+    "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.reserve_d1_native_research_launch": 170,
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.transition_research_phase": 189,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py::_acquire_result": 234,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py::_fetch_binance": 272,

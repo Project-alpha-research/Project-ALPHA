@@ -194,8 +194,6 @@ def _scope(
     connection: sqlite3.Connection, job_id: str, reservation_id: str, manifest: W09ManifestV1
 ) -> dict[str, object]:
     """Verify record associations only; never reinterpret the approved reservation."""
-    from alpha_cli._native_rule_protocol import is_rule_contract
-
     protocol = manifest.protocol
     job = ControlStore._require_job(connection, job_id)
     ControlStore._require_project_experiment(
@@ -207,7 +205,7 @@ def _scope(
     payload = json.loads(contract["payload_json"])
     if type(payload) is not dict:
         raise DataError("W09 diagnostic contract payload must be an object")
-    if is_rule_contract(payload) or ControlStore._has_native_claim(connection, job_id):
+    if ControlStore._has_native_claim(connection, job_id):
         raise DataError("W09 diagnostics cannot attach to rule/native-owner records")
     reservation = connection.execute(
         """SELECT r.*, e.active_job_id FROM research_launch_reservations r

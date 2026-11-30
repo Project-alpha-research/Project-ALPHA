@@ -62,8 +62,11 @@ def test_gateway_counts_timeout_retry_only_after_reservation(
         raise gateway.GatewayError(504, "provider_timeout", "provider read timed out")
 
     monkeypatch.setattr(gateway, "_post_json", timed_out)
-    # The gateway refuses a data dir inside any git checkout, so this test uses /tmp directly.
-    with tempfile.TemporaryDirectory(prefix="gateway-unit-", dir="/tmp") as directory:
+    # The gateway refuses a data dir inside any git checkout, so this test uses the system
+    # temp folder directly.
+    with tempfile.TemporaryDirectory(
+        prefix="gateway-unit-", dir=tempfile.gettempdir()
+    ) as directory:
         settings = gateway.Settings(
             data_dir=Path(directory),
             run_id="id",

@@ -94,23 +94,25 @@ from unittest.mock import patch
 sys.path.insert(0,sys.argv[1])
 from factor_loop_entry import install_source
 install_source(Path(sys.argv[2]))
+import alpha_factor_feedback
 import alpha_factor_judge as j
+from alpha_factor_feedback import AlphaFactorFeedback
 from alpha_factor_runner import AlphaFactorRunner
 from rdagent.core.developer import Developer
 from rdagent.core.proposal import Experiment2Feedback
 from rdagent.scenarios.qlib.experiment.factor_experiment import QlibFactorScenario
 assert issubclass(j.AlphaFactorScenario,QlibFactorScenario)
 assert issubclass(AlphaFactorRunner,Developer)
-assert issubclass(j.AlphaFactorFeedback,Experiment2Feedback)
+assert issubclass(AlphaFactorFeedback,Experiment2Feedback)
 os.environ['ALPHA_FACTOR_RUN_DIR']=sys.argv[3]
 panel = Path(sys.argv[3]) / 'panel'
 panel.mkdir()
 (panel / 'panel-receipt.json').write_text(json.dumps({'instruments': {'A': {}}}))
 exp=SimpleNamespace(hypothesis=SimpleNamespace(hypothesis='test'),sub_tasks=[],stdout='ALPHA test',alpha_evaluation={'iteration':0,'decision':False})
 scen=SimpleNamespace(get_scenario_all_desc=lambda:'scenario')
-with patch.object(j,'APIBackend') as backend:
+with patch.object(alpha_factor_feedback,'APIBackend') as backend:
  backend.return_value.build_messages_and_create_chat_completion.return_value=json.dumps({'Replace Best Result':True})
- fb=j.AlphaFactorFeedback(scen).generate_feedback(exp,None)
+ fb=AlphaFactorFeedback(scen).generate_feedback(exp,None)
  assert fb.decision is False
 row=json.loads((Path(sys.argv[3])/'feedback.jsonl').read_text())
 assert row['model_decision'] is True and row['alpha_decision'] is False
@@ -202,7 +204,7 @@ def judge_parts(*names: str) -> dict[str, Any]:
 
     body = [
         n
-        for file in ("alpha_factor_judge.py", "alpha_factor_runner.py")
+        for file in ("alpha_factor_judge.py", "alpha_factor_runner.py", "alpha_factor_feedback.py")
         for n in ast.parse((WORKER / file).read_text()).body
     ]
     nodes: list[ast.stmt] = [

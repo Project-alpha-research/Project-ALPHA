@@ -8,37 +8,51 @@ is an allowlisted ``alpha ml`` subprocess and every background action is mirrore
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import importlib.util
-import json
-import logging
-import math
-import re
 import subprocess
 import threading
 import uuid
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from time import monotonic
-from typing import Any, Literal, NoReturn, cast
+from typing import Any, Literal, cast
 
 import polars as pl
 
 from alpha_cli.artifact_contract import sha256_file, verify_manifest_artifacts
-from alpha_cli.durable_lease import (
-    DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
-    DurableJobLease,
-    DurableLeaseCancelled,
-    DurableLeaseError,
-    terminate_and_reap,
-)
+from alpha_cli.durable_lease import DurableLeaseCancelled, DurableLeaseError
 from alpha_cli.job_capacity import HEAVYWEIGHT_JOB_CAPACITY, HEAVYWEIGHT_JOB_KINDS
 from alpha_cli.ml_contract import MIN_ALIGNED_SESSIONS, MIN_SYMBOLS
 from alpha_cli.run_store import find_run_dir, read_manifest
 from alpha_core import DataError
-from alpha_web._catalog import _cli_environment, _command, _run_json, _strip_ansi
+from alpha_web._catalog import _run_json, _strip_ansi
 from alpha_web._catalog import commands as _catalog_commands
+from alpha_web._ml_job_process import (
+    _journal,
+    _parse_process_output,
+    _run_process,
+    _sanitize_message,
+)
+from alpha_web._ml_json import (
+    MlBusyError,
+    MlError,
+    MlNotFoundError,
+    _canonical_json,
+    _finite,
+    _json_object,
+    _object,
+    _objects,
+    _optional_finite,
+    _page,
+)
+from alpha_web._ml_paths import (
+    _ID,
+    _exchange_dir,
+    _ml_root,
+    _resource_dir,
+    _safe_id,
+    _worker_project,
+)
 
 MlAction = Literal[
     "export-input",
@@ -50,13 +64,8 @@ MlAction = Literal[
     "generate-experiment",
 ]
 
-_ID = re.compile(r"^[0-9a-f]{16,64}$")
-_MAX_CONTROL_JSON_BYTES = 16 * 1024 * 1024
 _TERMINAL_STATUSES = {"succeeded", "failed", "cancelled"}
 _ACTIVE_STATUSES = {"queued", "running"}
-_DURABLE_HEARTBEAT_INTERVAL_S = DEFAULT_HEARTBEAT_INTERVAL_SECONDS
-_DURABLE_HEARTBEAT_TIMEOUT_S = 5.0
-_DURABLE_TERMINAL_RECOVERY_TIMEOUT_S = 15.0
 _JOB_KIND: dict[MlAction, str] = {
     "export-input": "ml_export_input",
     "prepare": "ml_prepare",
@@ -66,113 +75,6 @@ _JOB_KIND: dict[MlAction, str] = {
     "replay": "ml_replay",
     "generate-experiment": "ml_prepare",
 }
-
-
-class MlError(RuntimeError):
-    """The bounded ML control surface cannot satisfy a request safely."""
-
-
-class MlNotFoundError(MlError):
-    """An opaque ML resource identifier is invalid or absent."""
-
-
-class MlBusyError(MlError):
-    """The one-heavy-job workstation limit is already occupied."""
-
-
-def _worker_project() -> Path:
-    return Path(__file__).resolve().parents[4] / "workers" / "qlib"
-
-
-def _ml_root(data_dir: Path) -> Path:
-    return Path(data_dir) / "control" / "ml"
-
-
-def _safe_id(value: str, label: str) -> str:
-    if _ID.fullmatch(value) is None:
-        raise MlNotFoundError(f"invalid {label}")
-    return value
-
-
-def _resource_dir(data_dir: Path, collection: str, resource_id: str, label: str) -> Path:
-    safe = _safe_id(resource_id, label)
-    path = _ml_root(data_dir) / collection / safe
-    if path.is_symlink() or not path.is_dir():
-        raise MlNotFoundError(f"{label} must resolve to an existing regular directory")
-    return path
-
-
-def _exchange_dir(exchange_id: str, *, data_dir: Path) -> Path:
-    return _resource_dir(data_dir, "exchanges", exchange_id, "exchange_id")
-
-
-def _reject_constant(value: str) -> NoReturn:
-    raise MlError(f"immutable JSON contains forbidden non-finite constant {value}")
-
-
-def _reject_duplicate_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise MlError(f"immutable JSON contains duplicate key {key!r}")
-        result[key] = value
-    return result
-
-
-def _json_object(path: Path, label: str) -> dict[str, Any]:
-    try:
-        if path.is_symlink() or not path.is_file():
-            raise MlError(f"invalid immutable {label}")
-        size = path.stat().st_size
-        if size > _MAX_CONTROL_JSON_BYTES:
-            raise MlError(f"{label} exceeds the bounded control-record size")
-        value: object = json.loads(
-            path.read_text(encoding="utf-8"),
-            parse_constant=_reject_constant,
-            object_pairs_hook=_reject_duplicate_pairs,
-        )
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise MlError(f"invalid immutable {label}") from exc
-    if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
-        raise MlError(f"invalid immutable {label}")
-    return cast(dict[str, Any], value)
-
-
-def _object(value: object, label: str) -> dict[str, Any]:
-    if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
-        raise MlError(f"invalid {label} projection")
-    return cast(dict[str, Any], value)
-
-
-def _objects(value: object, label: str) -> list[dict[str, Any]]:
-    if not isinstance(value, list):
-        raise MlError(f"invalid {label} projection")
-    return [_object(item, label) for item in value]
-
-
-def _finite(value: object, label: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise MlError(f"{label} must be finite")
-    result = float(value)
-    if not math.isfinite(result):
-        raise MlError(f"{label} must be finite")
-    return result
-
-
-def _optional_finite(value: object, label: str) -> float | None:
-    if value is None:
-        return None
-    return _finite(value, label)
-
-
-def _page(items: Sequence[dict[str, Any]], *, limit: int, offset: int) -> dict[str, Any]:
-    return {
-        "items": list(items[offset : offset + limit]),
-        "limit": limit,
-        "offset": offset,
-        "total": len(items),
-        "has_more": offset + limit < len(items),
-    }
 
 
 def _input_summary(input_id: str, path: Path) -> dict[str, Any]:
@@ -1009,197 +911,6 @@ def list_experiments(
     }
 
 
-def _canonical_json(value: Mapping[str, object]) -> str:
-    try:
-        return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    except (TypeError, ValueError) as exc:
-        raise MlError("ML job request must be finite JSON") from exc
-
-
-def _journal(
-    args: list[str], *, data_dir: Path, timeout_seconds: float | None = None
-) -> dict[str, Any]:
-    if timeout_seconds is None:
-        # inherit _run_json's bounded default — journal calls are never unbounded
-        value = _run_json(args, data_dir=data_dir)
-    else:
-        value = _run_json(args, data_dir=data_dir, timeout_seconds=timeout_seconds)
-    return _object(value, "durable job")
-
-
-def _renew_job_heartbeat(job_id: str, *, data_dir: Path) -> bool:
-    row = _journal(
-        [
-            "project",
-            "job-event",
-            job_id,
-            "heartbeat",
-            "--payload-json",
-            '{"surface":"workstation_ml"}',
-            "--json",
-        ],
-        data_dir=data_dir,
-        timeout_seconds=_DURABLE_HEARTBEAT_TIMEOUT_S,
-    )
-    requested = row.get("cancel_requested")
-    if not isinstance(requested, bool):
-        raise MlError("durable heartbeat omitted its cancellation state")
-    return requested
-
-
-def _finish_failed_lease_journal(job_id: str, message: str, *, data_dir: Path) -> dict[str, Any]:
-    """Resolve a lost heartbeat response after the lease has verified process cleanup.
-
-    The failed heartbeat may have hidden an already committed cancellation request. Never
-    extend the child's lease to resolve that uncertainty, or infer cancellation from an
-    unavailable/invalid read. The CLI remains the authority for both the read and transition.
-    """
-    deadline = monotonic() + _DURABLE_HEARTBEAT_TIMEOUT_S + 3 * _DURABLE_TERMINAL_RECOVERY_TIMEOUT_S
-    try:
-        row = _journal(
-            ["project", "job-cancel-requested", job_id, "--json"],
-            data_dir=data_dir,
-            timeout_seconds=_DURABLE_TERMINAL_RECOVERY_TIMEOUT_S,
-        )
-        requested = row.get("cancel_requested")
-        if not isinstance(requested, bool):
-            raise MlError("stopped job omitted its cancellation state")
-    except (RuntimeError, OSError):
-        logging.getLogger(__name__).exception("Job %s terminal state remains unverified", job_id)
-        raise
-    args = ["project", "job-status", job_id, "cancelled" if requested else "failed"]
-    if not requested:
-        args.extend(["--terminal-error", _sanitize_message(message, data_dir=data_dir)])
-    return _finish_lease_journal([*args, "--json"], data_dir=data_dir, deadline=deadline)
-
-
-def _finish_lease_journal(
-    args: list[str], *, data_dir: Path, deadline: float | None = None
-) -> dict[str, Any]:
-    """Recover one uncertain terminal write, only after the lease verified child cleanup.
-
-    A timed-out CLI may have committed. Read before retrying so a terminal transition is
-    never repeated; persistent uncertainty keeps capacity reserved and emits an operator error.
-    Cancellation reconciliation shares this existing aggregate budget after process cleanup.
-    """
-    if deadline is None:
-        deadline = (
-            monotonic() + _DURABLE_HEARTBEAT_TIMEOUT_S + 3 * _DURABLE_TERMINAL_RECOVERY_TIMEOUT_S
-        )
-
-    def bounded_journal(arguments: list[str], timeout: float) -> dict[str, Any]:
-        remaining = deadline - monotonic()
-        if remaining <= 0:
-            raise MlError("stopped job terminal recovery budget exhausted")
-        return _journal(arguments, data_dir=data_dir, timeout_seconds=min(timeout, remaining))
-
-    try:
-        return bounded_journal(args, _DURABLE_HEARTBEAT_TIMEOUT_S)
-    except (RuntimeError, OSError):
-        pass  # Reconcile the uncertain write through the same CLI-owned journal.
-    job_id, expected = args[2:4]
-    try:
-        for attempt in range(2):
-            row = bounded_journal(
-                ["project", "job-show", job_id, "--json"],
-                _DURABLE_TERMINAL_RECOVERY_TIMEOUT_S,
-            )
-            if row.get("status") == expected:
-                return row
-            if row.get("status") not in {"queued", "running"}:
-                raise MlError("durable terminal state conflicts with the stopped child outcome")
-            if attempt == 0:
-                # The final read also covers a retry that committed before timeout.
-                with contextlib.suppress(RuntimeError, OSError):
-                    bounded_journal(args, _DURABLE_TERMINAL_RECOVERY_TIMEOUT_S)
-        raise MlError("durable terminal write could not be verified")
-    except (RuntimeError, OSError):
-        logging.getLogger(__name__).exception("Job %s terminal state remains unverified", job_id)
-        raise
-
-
-def _sanitize_message(value: str, *, data_dir: Path) -> str:
-    sanitized = value
-    for raw, replacement in (
-        (str(data_dir), "<ALPHA_DATA_DIR>"),
-        (str(data_dir.resolve()), "<ALPHA_DATA_DIR>"),
-        (str(_worker_project()), "<QLIB_WORKER>"),
-        (str(_worker_project().resolve()), "<QLIB_WORKER>"),
-    ):
-        sanitized = sanitized.replace(raw, replacement)
-    return sanitized[-2000:]
-
-
-def _parse_process_output(stdout: str) -> dict[str, Any]:
-    for line in reversed(stdout.splitlines()):
-        try:
-            value: object = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(value, dict) and all(isinstance(key, str) for key in value):
-            return cast(dict[str, Any], value)
-    raise MlError("alpha ml returned no machine-readable completion record")
-
-
-def _run_process(
-    args: list[str],
-    *,
-    data_dir: Path,
-    timeout_seconds: int,
-    job_id: str | None = None,
-) -> tuple[int, str, str]:
-    environment = _cli_environment(data_dir, args)
-    if job_id is not None:
-        process = subprocess.Popen(
-            _command(args),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            env=environment,
-            start_new_session=True,
-        )
-        cancel_state = [False]
-
-        def renew() -> None:
-            cancel_state[0] = _renew_job_heartbeat(job_id, data_dir=data_dir)
-
-        lease = DurableJobLease.start_for_process(
-            process,
-            renew=renew,
-            fail_journal=lambda message: _finish_failed_lease_journal(
-                job_id, message, data_dir=data_dir
-            ),
-            cancel_requested=lambda: cancel_state[0],
-            cancel_journal=lambda: _finish_lease_journal(
-                ["project", "job-status", job_id, "cancelled", "--json"],
-                data_dir=data_dir,
-            ),
-            interval_seconds=_DURABLE_HEARTBEAT_INTERVAL_S,
-            label="workstation ML child",
-        )
-        try:
-            try:
-                stdout, stderr = process.communicate(timeout=timeout_seconds)
-            except subprocess.TimeoutExpired:
-                terminate_and_reap(process)
-                process.communicate()
-                raise
-        finally:
-            lease.stop()
-            lease.raise_if_cancelled()
-            lease.raise_if_failed()
-        return process.returncode, stdout, stderr
-    completed = subprocess.run(
-        _command(args),
-        capture_output=True,
-        text=True,
-        env=environment,
-        timeout=timeout_seconds,
-        check=False,
-    )
-    return completed.returncode, completed.stdout, completed.stderr
-
-
 def _execute_job(
     job_id: str,
     action: MlAction,
@@ -1697,9 +1408,6 @@ def new_input_id() -> str:
 
 
 __all__ = [
-    "MlBusyError",
-    "MlError",
-    "MlNotFoundError",
     "capabilities",
     "evaluate_exchange",
     "exchange_detail",

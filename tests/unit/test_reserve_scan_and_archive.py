@@ -56,8 +56,9 @@ PINNED_PRE_RESULT = "dc9436f022aea1c10d0209d806834da05e5f99555405054c17cbfbd47f1
 # boundary) in place of the whole-snapshot `snapshot_hash`; the result pin is unchanged.
 PINNED_PRE_INPUTS = "a53eb5c8f97a1b438998ed38407424530decb9f3f4ded0b3ab4c4b062bcd79ac"
 # Moved (2026-12-01) only by a type-only edit to alpha_strategies/base.py, which every strategy
-# fingerprint hashes.
-PINNED_PRE_ARCHIVE_RUN = "05921e19e7fcab44"
+# fingerprint hashes. Moved again (2026-12-01) only by moving PaperRiskLimits and
+# normalize_order_quantity unchanged from base.py to order_limits.py, which it now also hashes.
+PINNED_PRE_ARCHIVE_RUN = "926ca25f41eb147b"
 
 
 def _equity_home(root: Path, n: int, *, poisoned: bool) -> Path:

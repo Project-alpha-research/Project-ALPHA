@@ -105,19 +105,6 @@ Nautilus harness, its feed encoding, fee model and result schema, and the multi-
 - `accounting_trace` must be an empty list and needs a CASH account; it is filled only after successful
   execution and reconciliation.
 
-## Multi-asset replay
-
-- `run_weight_replay` keeps one cash ledger across symbols; per-symbol engines cannot reconcile a rotating
-  cross-sectional book. [ADR-0016](../../adr/0016-isolated-qlib-worker.md).
-- Inputs: at least 2 symbols with at least 3 bars each on one aligned daily session grid. Each target
-  cross-section covers the full universe, sums to one, has weights in [0, 1], shares one origin and fold,
-  executes on the session after its origin, and has `available_at = origin + 23h`.
-- Quantities are fixed at the decision close; the next open sets only the price. Sells run before buys; a
-  cash shortfall scales all buys pro rata (`PARTIALLY_FILLED`), never borrowing or dropping a symbol.
-- Long-only: a short raises. The replay must end flat with every target reconciled to one following open.
-  `fee_bps` and `slippage_bps` are finite and in [0, 10000). `tests/unit/test_portfolio_replay_engine.py`,
-  `tests/bias_guards/test_ml_replay_future_poison.py`.
-
 ## Source identity
 
 - Package bytes feed the v3 run `execution_fingerprint` and the RD-Agent economics profile
@@ -132,14 +119,25 @@ replay. It imports only `alpha_core` and `alpha_data` (import-linter contract "a
 depends only on core + data"); only `alpha_cli` uses it. It must never let an order fill on the bar
 that triggered it.
 
-- Code: `packages/alpha-backtest/src/alpha_backtest/` (`feed.py`, `engine.py`, `frictions.py`,
-  `instruments.py`, `results.py`, `portfolio_replay.py`).
-- Tests: `tests/unit/test_nautilus_feed.py` (daily and intraday feeds), `tests/unit/test_utc_day_execution_feed.py`,
-  `tests/unit/test_portfolio_replay_engine.py`; integration `tests/integration/test_nautilus_engine.py`,
-  `test_dividend_credit.py`, `test_frictions.py`, `test_order_rejection.py`; cash gap sizing
-  `tests/unit/test_entry_gap_sizing.py`; oracles
-  `tests/oracles/test_metamorphic_engine.py`, `tests/oracles/test_pnl_rederivation.py`,
-  `tests/oracles/test_intraday_fill_oracle.py`; intraday runs `tests/integration/test_intraday_backtest.py`.
+<!-- generated: fs.py map packages/alpha-backtest --block -->
+- Code:
+  `packages/alpha-backtest/src/alpha_backtest/__init__.py`
+  `packages/alpha-backtest/src/alpha_backtest/engine.py`
+  `packages/alpha-backtest/src/alpha_backtest/feed.py`
+  `packages/alpha-backtest/src/alpha_backtest/frictions.py`
+  `packages/alpha-backtest/src/alpha_backtest/instruments.py`
+  `packages/alpha-backtest/src/alpha_backtest/portfolio_replay.py`
+  `packages/alpha-backtest/src/alpha_backtest/results.py`
+- Tests:
+  `tests/integration/test_frictions.py`
+  `tests/unit/test_portfolio_replay_engine.py`
+  `tests/unit/test_results_benchmark_column.py`
+  `tests/unit/test_results_correlate.py`
+  `tests/unit/test_results_list_other_runs.py`
+  `tests/unit/test_results_plain_text.py`
+<!-- end generated -->
 - Check: `uv run python scripts/gate.py check`. Engine source bytes are part of run identity, so an
   edit changes run ids. Ask for an independent review on the pull request; it is advisory.
 - Tests: an integration test through the real engine for every fill, fee or rejection rule.
+
+See also: [backtest-replay.md](backtest-replay.md)

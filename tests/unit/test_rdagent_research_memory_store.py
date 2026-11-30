@@ -27,8 +27,8 @@ MOVED_FUNCTIONS = (
     "_load_knowledge",
 )
 MOVED_CONSTANTS = ("SCHEMA", "KNOWLEDGE")
-# Names research_memory.py's remaining code (prepare, open_factor_loop, _record, _runtime_view)
-# visibly calls, so it must still bind them, now from the store module.
+# Names research_memory.py binds from the store module for its remaining code (prepare,
+# open_factor_loop, _record); research_memory_view.py binds its own.
 USED_BY_MEMORY = ("completed_loops", "_quarantine", "_load_knowledge", "_read")
 
 

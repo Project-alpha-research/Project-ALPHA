@@ -20,7 +20,8 @@ No ALPHA package imports it. It has no market, inference or evidence authority.
 | [worker invariants](../../docs/reference/invariants/workers.md) | Shared rules | always |
 | [RD-Agent invariants](../../docs/reference/invariants/rdagent.md) | Boundary and authority | always |
 | [command line native](../../docs/reference/invariants/cli-native.md) | — | launching, approving or reading a native job; its claims |
-| [RD-Agent invariants](../../docs/reference/invariants/rdagent.md) | — | changing install, gateway, loop, memory, panels or viewer |
+| [RD-Agent invariants](../../docs/reference/invariants/rdagent.md) | — | changing install, loop, memory, panels or viewer |
+| [RD-Agent gateway invariants](../../docs/reference/invariants/rdagent-gateway.md) | — | changing the model gateway |
 | [what this part is for](../../docs/reference/project/components/rd-agent.md) | — | why it exists; before you keep, shelve or remove it |
 | [worker README](README.md) | — | the file list, launching a loop |
 | [change notes](CHANGE-NOTES.md) | — | the history of a rule or a dated fix-up |

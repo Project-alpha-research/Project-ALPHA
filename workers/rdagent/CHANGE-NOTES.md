@@ -610,7 +610,7 @@ session files left for the owner to delete. A recording failure is also reported
 Inspect without changing memory (omit `--json` for a plain-English explanation):
 
 ```sh
-.venv/bin/python workers/rdagent/research_memory.py show \
+.venv/bin/python workers/rdagent/research_memory_view.py show \
   --memory-dir /abs/runs/rdagent-trial-ledger/research-memory \
   --trial-ledger /abs/runs/rdagent-trial-ledger/rdagent-factor-trials.jsonl --json
 ```

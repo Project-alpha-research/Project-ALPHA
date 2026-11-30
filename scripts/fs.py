@@ -2,13 +2,14 @@
 
     uv run python scripts/fs.py orient [--component NAME] [--json]
     uv run python scripts/fs.py search "QUERY" [--kind KIND] [--limit N] [--format text|json]
-    uv run python scripts/fs.py map WORKSPACE [--find WORDS...]
+    uv run python scripts/fs.py map WORKSPACE [--find WORDS...] [--block]
     uv run python scripts/fs.py see CAPABILITY_ID [--run]
 
 ``orient`` lists components, module counts and the routing documents to read first. ``search``
 returns ranked excerpts of tracked documentation (path, heading, line range, kind). ``map`` prints
-one line per module of a workspace (path, lines, docstring line), made from the code. Nothing here
-writes: pages are checked by a weekly sweep, not by a stored stamp.
+one line per module of a workspace (path, lines, docstring line), made from the code; ``--block``
+prints instead the workspace's code and test list as the generated block a page holds. Nothing
+here writes.
 """
 
 from __future__ import annotations
@@ -40,6 +41,9 @@ def build_parser() -> argparse.ArgumentParser:
     code = sub.add_parser("map", help="one line per module of a workspace, made from the code")
     code.add_argument("workspace", help="for example apps/alpha-cli")
     code.add_argument("--find", nargs="+", metavar="WORD", help="keep lines holding all words")
+    code.add_argument(
+        "--block", action="store_true", help="print the code and test list block a page holds"
+    )
     see = sub.add_parser("see", help="a capability card's see_it lines; --run runs alpha commands")
     see.add_argument("capability_id")
     see.add_argument("--run", action="store_true", help="run lines that are one alpha command")
@@ -65,6 +69,8 @@ def main(argv: list[str] | None = None) -> int:
                 if args.json
                 else fs_orient.render_orientation(payload)
             )
+        elif args.command == "map" and args.block:
+            print(fs_map.code_block(root, _relative(root, args.workspace)))
         elif args.command == "map":
             print(fs_map.code_map(root, _relative(root, args.workspace), args.find))
         elif args.command == "see":

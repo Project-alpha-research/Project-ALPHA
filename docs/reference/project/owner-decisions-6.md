@@ -101,3 +101,35 @@ entries are in the first. New entries are appended at the end of this file.
   that review passed.
 - **Governs:** [the build team](components/delivery-and-agent-tooling.md);
   [ADR-0056](../../adr/0056-the-build-team-replaces-the-delivery-pipeline.md).
+
+### 2026-11-26 Refactor the whole product through the team
+
+- **Said:** "we need to fully refactor and optimise the project and make splits of that 13k line file and optimise and refactor the entire
+  project to a clean state that the team can actually work well in. We will do the refactor and optimise using the team only when it's
+  fully built and ready to use." The same day, through the question prompt, four answers: guard tests "Yes, with their code"; protected
+  edits "Yes, these files"; core splits "Yes, all twelve"; pinned files "Keep at current paths".
+- **Decided:** the build team refactors the whole product as orders. A guard or boundary test that exists only for removed code goes in
+  the order that removes that code; guards for kept code are never touched. The protected edits are `CLAUDE.md` (correct wrong
+  statements, point to the agent map), one line of `tests/unit/test_filesystem_contract.py`, `uv.lock` (dependencies that deletions
+  drop), stale entries of `scripts/gate_test_durations.json` and the duplicated skill files; not the CI workflow files and not the logic
+  of `scripts/gate.py`. Twelve protected files may be split by pure moves (no logic, prompt, memory or guard change): `workers/qlib`
+  `real.py` and `tabular_adapters.py`; `workers/rdagent` `research_memory.py`, `model_gateway.py`, `alpha_factor_judge.py`,
+  `factor_loop_launch.py` and `discussion.py`; alpha-research `crypto_crowding.py` and `figures/render.py`; `scripts` `gate.py`,
+  `gate_preflight.py` and `harness_quant.py`. `_gauntlet.py`, `_mcpt.py`, `_synth.py`, `chart_cmds.py` and `rdagent_factor_eval.py`
+  stay at their paths, so the two guarded RD-Agent worker files that start `alpha_cli.rdagent_factor_eval` (`alpha_factor_judge.py`,
+  `factor_loop_launch.py`) need no edit. Later answers that widen it: 2026-11-27 "Yes, for that edit only" (an order may remove or
+  rename, in the import-rule lists of `pyproject.toml`, the names of modules it deletes or moves; nothing else in that file);
+  2026-11-28 "Yes, new files and import lines" (the pure-move yes covers the new files a split makes next to the twelve and import-line
+  edits in other guarded worker files).
+- **Context:** one app holds most of the product code and one file was over 13,000 lines; AI builders make more mistakes there.
+- **Governs:** [refactor page](../../roadmap/refactors/README.md#rules-for-every-refactor-change).
+
+### 2026-11-28 Size limits for new code
+
+- **Said:** the answers "Strict" and "Yes, record and switch on" (question prompt).
+- **Decided:** a function has at most 80 lines, complexity 15 and 8 parameters; a file has at most 800 lines;
+  `tests/unit/test_code_size.py` moves to 800 and 80; today's longer files and functions are recorded once in
+  `.claude/code-size-baseline.json` and only such items may be added; the list only shrinks; code over the old limits (1,500 and 150)
+  still may not grow.
+- **Context:** an AI builder cannot hold a long file or function in its head.
+- **Governs:** [engineering § Code size](../invariants/engineering.md#code-size) and order code-size-strict-limits.

@@ -502,3 +502,73 @@ def test_owner_store_rejects_symlink_database(tmp_path: Path) -> None:
     (control / "workstation.sqlite3").symlink_to(target)
     with pytest.raises(DataError, match="database must not be a symlink"):
         ControlStore(tmp_path).list_projects()
+
+
+def test_v6_schema_missing_method_fails_closed(tmp_path: Path) -> None:
+    import alpha_cli.control_store as module
+
+    _store(tmp_path)
+    database = tmp_path / "control" / "workstation.sqlite3"
+    with sqlite3.connect(database) as connection:
+        module._drop_owner_receipt_support(connection)
+        connection.execute("DROP TABLE owner_action_receipts")
+        module._execute_static_sql_script(connection, module._SCHEMA_V5)
+    with pytest.raises(DataError, match="v6 is invalid"):
+        ControlStore(tmp_path).list_projects()
+
+
+def _empty_v5(tmp_path: Path) -> Path:
+    import alpha_cli.control_store as module
+
+    store = ControlStore(tmp_path)
+    store.list_projects()
+    database = tmp_path / "control" / "workstation.sqlite3"
+    with sqlite3.connect(database) as connection:
+        module._drop_owner_receipt_support(connection)
+        connection.execute("DROP TABLE owner_action_receipts")
+        module._execute_static_sql_script(connection, module._SCHEMA_V5)
+        connection.execute("PRAGMA user_version = 5")
+    return database
+
+
+def test_v5_migration_rolls_back_on_ddl_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import alpha_cli.control_store as module
+
+    database = _empty_v5(tmp_path)
+    original = module._execute_static_sql_script
+
+    def fail_new_table(connection: sqlite3.Connection, script: str) -> None:
+        if "owner_action_receipts_v6_new" in script:
+            raise sqlite3.OperationalError("injected migration failure")
+        original(connection, script)
+
+    monkeypatch.setattr(module, "_execute_static_sql_script", fail_new_table)
+    with pytest.raises(DataError, match="initialize control store"):
+        ControlStore(tmp_path).list_projects()
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (5,)
+        assert connection.execute(
+            "SELECT name FROM sqlite_master WHERE name='owner_action_receipts_no_update'"
+        ).fetchone()
+    monkeypatch.setattr(module, "_execute_static_sql_script", original)
+    assert ControlStore(tmp_path).list_projects() == []
+
+
+def test_v5_concurrent_migration_is_serialized(tmp_path: Path) -> None:
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    database = _empty_v5(tmp_path)
+    barrier = threading.Barrier(2)
+
+    def migrate(_: int) -> list[dict[str, object]]:
+        barrier.wait(timeout=5)
+        return ControlStore(tmp_path).list_projects()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        assert list(executor.map(migrate, range(2))) == [[], []]
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (7,)
+    assert database.with_name(database.name + ".v5.bak").is_file()

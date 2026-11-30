@@ -173,6 +173,17 @@ module = ["alpha_forecast._vendor.*"]
 follow_imports = "skip"
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# No explicit Any in these packages; the list only grows (test_mypy_explicit_any_modules.py).
+module = [
+    "alpha_core", "alpha_core.*",
+    "alpha_patterns", "alpha_patterns.*",
+    "alpha_strategies", "alpha_strategies.*",
+    "alpha_backtest", "alpha_backtest.*",
+    "alpha_forecast", "alpha_forecast.*",
+]
+disallow_any_explicit = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers --import-mode=importlib"

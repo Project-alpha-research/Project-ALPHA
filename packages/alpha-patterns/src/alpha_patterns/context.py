@@ -21,6 +21,7 @@ import numpy as np
 from alpha_core import DataError
 from alpha_patterns.series import (
     OHLCV,
+    BoolArray,
     FloatArray,
     atr,
     rolling_max,
@@ -135,7 +136,7 @@ def find_order_blocks(
     return out
 
 
-def _last_candle_where(flags: np.ndarray, before: int, *, want: bool) -> int:
+def _last_candle_where(flags: BoolArray, before: int, *, want: bool) -> int:
     for j in range(before - 1, max(-1, before - 30), -1):
         if bool(flags[j]) is want:
             return j

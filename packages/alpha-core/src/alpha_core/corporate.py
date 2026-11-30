@@ -16,7 +16,7 @@ class ActionType(StrEnum):
     SYMBOL_MIGRATION = "symbol_migration"
 
 
-class CorporateAction(BaseModel):
+class CorporateAction(BaseModel):  # type: ignore[explicit-any]
     """A point-in-time instrument-lifecycle event.
 
     Two clocks: ``ex_date`` (valid time — when the price mechanically adjusts) and

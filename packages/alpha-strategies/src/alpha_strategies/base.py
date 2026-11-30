@@ -17,7 +17,6 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import ROUND_DOWN, Decimal
-from typing import Any
 
 from nautilus_trader.model.data import Bar as NautilusBar
 from nautilus_trader.model.data import BarType, QuoteTick
@@ -25,7 +24,7 @@ from nautilus_trader.model.enums import AccountType, OrderSide, TimeInForce
 from nautilus_trader.model.events import OrderCanceled, OrderExpired, OrderFilled
 from nautilus_trader.model.identifiers import AccountId, ClientOrderId, InstrumentId
 from nautilus_trader.model.instruments import Instrument
-from nautilus_trader.model.objects import Money, Quantity
+from nautilus_trader.model.objects import Currency, Money, Quantity
 from nautilus_trader.trading.strategy import Strategy
 
 from alpha_core import (
@@ -86,7 +85,7 @@ class PaperRiskLimits:
             raise DataError("paper order cutoff must be timezone-aware")
 
 
-def _sum_money(pnls: Any) -> float:
+def _sum_money(pnls: Mapping[Currency, Money]) -> float:
     """Sum a nautilus per-currency PnL dict to a float (single base currency in v1)."""
     return float(sum(money.as_double() for money in pnls.values()))
 

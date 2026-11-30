@@ -345,7 +345,7 @@ def test_feedback_keeps_authoritative_split_message(
 
     ns.update({key: judge_namespace()[key] for key in ("family_permissions", "closed_families")})
     ns["Experiment2Feedback"] = object
-    source = Path(__file__).resolve().parents[2] / "workers/rdagent/alpha_factor_judge.py"
+    source = Path(__file__).resolve().parents[2] / "workers/rdagent/alpha_factor_feedback.py"
     nodes: list[ast.stmt] = [
         n
         for n in ast.parse(source.read_text()).body

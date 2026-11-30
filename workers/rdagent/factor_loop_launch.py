@@ -125,7 +125,7 @@ def loop_environment(
         "QLIB_FACTOR_SCEN": "alpha_factor_judge.AlphaFactorScenario",
         "QLIB_FACTOR_CODER": "alpha_factor_coder.AlphaFactorCoSTEER",
         "QLIB_FACTOR_RUNNER": "alpha_factor_runner.AlphaFactorRunner",
-        "QLIB_FACTOR_SUMMARIZER": "alpha_factor_judge.AlphaFactorFeedback",
+        "QLIB_FACTOR_SUMMARIZER": "alpha_factor_feedback.AlphaFactorFeedback",
         "QLIB_FACTOR_HYPOTHESIS_GEN": "alpha_factor_judge.AlphaFactorHypothesisGen",
         "QLIB_FACTOR_TRAIN_START": "2017-08-17",
         "QLIB_FACTOR_TRAIN_END": "2020-12-31",

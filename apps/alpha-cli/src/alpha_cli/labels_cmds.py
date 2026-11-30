@@ -31,6 +31,7 @@ from alpha_cli.spine.errors import SpineError, fail
 from alpha_cli.spine.stores import _stores, resolve_asset
 from alpha_core import DataError
 from alpha_core.config import AlphaSettings
+from alpha_core.fingerprint import sha256_file
 from alpha_core.reserve import RESERVED_DAY, RESERVED_START
 
 labels_app = typer.Typer(
@@ -106,16 +107,12 @@ def _call_worker(project: Path, argv: list[str], *, timeout: int = 900) -> dict[
     return value
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def _worker_fingerprint(project: Path) -> str:
     """The lock and every adapter source file: a code change gives a new result id."""
-    digest = hashlib.sha256(_sha256(project / "uv.lock").encode())
+    digest = hashlib.sha256(sha256_file(project / "uv.lock").encode())
     for path in sorted((project / "src").rglob("*.py")):
         digest.update(path.relative_to(project).as_posix().encode())
-        digest.update(_sha256(path).encode())
+        digest.update(sha256_file(path).encode())
     return digest.hexdigest()
 
 
@@ -514,7 +511,7 @@ def importance_report(
             )
         _refuse_parent_that_saw_period(parent, result_id)
         project = _worker(worker_project)
-        params = {"factors_sha256": _sha256(factors), "n_groups": n_groups, "embargo": embargo,
+        params = {"factors_sha256": sha256_file(factors), "n_groups": n_groups, "embargo": embargo,
                   "seed": seed}  # fmt: skip
         lock = _worker_fingerprint(project)
         rid = _identity({"kind": "importance", "parent": result_id, "params": params, "lock": lock})

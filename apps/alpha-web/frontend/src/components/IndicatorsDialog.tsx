@@ -1,3 +1,4 @@
+// Dialog for choosing the indicator overlays drawn on charts.
 import { useEffect, useRef } from 'react'
 import { useSettings } from '../state/settings'
 import { IndicatorPicker } from './IndicatorPicker'

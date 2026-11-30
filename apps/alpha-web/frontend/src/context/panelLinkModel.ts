@@ -1,3 +1,4 @@
+// Reads and writes how a panel is linked to the shared selection: follow, pinned to a group, or local.
 import { asObj } from '../util/format'
 import {
   DEFAULT_LINKED,

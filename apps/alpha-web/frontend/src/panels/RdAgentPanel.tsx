@@ -1,3 +1,4 @@
+// RD-Agent screen: the list of runs and, for the chosen run, its idea funnel, timeline and facts.
 import { ChartSurface } from '../theme/ChartSurface'
 import { Timestamp, formatDuration } from '../util/formatTime'
 import { useEffect, useState, type CSSProperties } from 'react'

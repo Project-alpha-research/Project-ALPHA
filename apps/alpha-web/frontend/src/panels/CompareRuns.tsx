@@ -1,3 +1,4 @@
+// Panel that compares up to eight runs: their metrics in one table and their figures side by side.
 /**
  * Runs side by side.
  *

@@ -1,3 +1,4 @@
+// Colours, fonts, grid and crosshair settings for price charts, taken from the active theme.
 import { ColorType } from 'lightweight-charts'
 import type { ChartPalette } from '../theme/themes'
 

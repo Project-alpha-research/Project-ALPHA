@@ -1,3 +1,4 @@
+// The few methods a panel needs from whatever hosts it: read, update and watch its parameters.
 /**
  * The narrow slice of a panel host that a panel actually needs.
  *

@@ -46,19 +46,6 @@ errors, settings and structural protocols that every other package imports. Proj
   the future; both subclass `AlphaError`. Never raise bare `Exception` and never swallow these (`errors.py`).
   [engineering § Errors](engineering.md#errors).
 
-## Corporate actions and membership
-
-- `CorporateAction.knowledge_time` is `announce_date`, else `ex_date` with `knowledge_is_estimated = True`.
-  Treat the fallback as an estimate, never as a known announcement. `announce_date` after `ex_date` is
-  rejected. [research integrity § Corporate actions: two clocks](research-integrity.md#corporate-actions-two-clocks),
-  [ADR-0004](../../adr/0004-two-clock-corporate-actions.md).
-- `SPLIT` needs a finite `ratio > 0` (new shares over old: a 4-for-1 split is 4.0); `DIVIDEND` needs a
-  finite `amount > 0` in cash per share. Enforced by `tests/unit/test_corporate_actions.py`.
-- `pay_date` travels on the action; dividend cash lands at `pay_date`, see [backtest § Dividends](backtest.md#dividends).
-- `UniverseMembership` is the interval `[effective_from, effective_to)`; `effective_to` is None while the name
-  is a member, and `delisting_return` requires `effective_to`. `members_as_of` is the only sanctioned
-  membership read. `tests/unit/test_universe_store.py`, `tests/bias_guards/test_universe_survivorship.py`.
-
 ## Protocols
 
 - `DataSource.as_of(symbol, when)` takes an aware datetime and must never return a bar not knowable at
@@ -110,15 +97,46 @@ structural protocols, corporate-action types, the shared fee rate, atomic file p
 contract "alpha_core imports nothing internal") and every other package imports it, so a change
 here reaches the whole repository.
 
-- Code: `packages/alpha-core/src/alpha_core/` (`types.py`, `errors.py`, `protocols.py`, `config.py`,
-  `corporate.py`, `costs.py`, `atomic.py`). The package has no tests of its own; they live in the root suite.
+- The package has no tests of its own; they live in the root suite.
 - `fingerprint.py` (`canonical_json`) is the one home of canonical JSON: sorted keys, compact
   separators, NaN fails loud. `sha256_file` is the one home of hashing a whole file, read in
   1 MiB chunks. `tests/unit/test_core_fingerprint.py`;
   [engineering § One home per helper](engineering.md#one-home-per-helper).
-- Tests: `tests/unit/test_core_types.py`, `tests/unit/test_core_atomic.py`, `tests/unit/test_bar_invariants.py`,
-  `tests/unit/test_corporate_actions.py`, `tests/unit/test_universe_store.py`,
-  `tests/bias_guards/test_universe_survivorship.py`.
+
+<!-- generated: fs.py map packages/alpha-core --block -->
+- Code:
+  `packages/alpha-core/src/alpha_core/__init__.py`
+  `packages/alpha-core/src/alpha_core/atomic.py`
+  `packages/alpha-core/src/alpha_core/config.py`
+  `packages/alpha-core/src/alpha_core/corporate.py`
+  `packages/alpha-core/src/alpha_core/costs.py`
+  `packages/alpha-core/src/alpha_core/errors.py`
+  `packages/alpha-core/src/alpha_core/fingerprint.py`
+  `packages/alpha-core/src/alpha_core/protocols.py`
+  `packages/alpha-core/src/alpha_core/reserve.py`
+  `packages/alpha-core/src/alpha_core/types.py`
+  `packages/alpha-core/src/alpha_core/universe.py`
+- Tests:
+  `tests/bias_guards/test_universe_survivorship.py`
+  `tests/integration/test_reserve_forecast_eval.py`
+  `tests/unit/test_atomic_publication.py`
+  `tests/unit/test_corporate_actions.py`
+  `tests/unit/test_reserve_crypto_research.py`
+  `tests/unit/test_reserve_holdback.py`
+  `tests/unit/test_reserve_holdback_commands.py`
+  `tests/unit/test_reserve_labels_weights.py`
+  `tests/unit/test_reserve_ml_input.py`
+  `tests/unit/test_reserve_monte_carlo.py`
+  `tests/unit/test_reserve_one_cutoff.py`
+  `tests/unit/test_reserve_propfirm.py`
+  `tests/unit/test_reserve_research_case.py`
+  `tests/unit/test_reserve_research_compare.py`
+  `tests/unit/test_reserve_scan_and_archive.py`
+  `tests/unit/test_universe_store.py`
+<!-- end generated -->
+
 - Check: `uv run python scripts/gate.py check`. Because almost every test imports core, a change
   here maps to a large selection; run `uv run python scripts/gate.py check --all` for the fast tier.
 - A unit test for every new value rule or error, and a bias guard if a protocol's read semantics change.
+
+See also: [core-corporate-actions.md](core-corporate-actions.md)

@@ -14,7 +14,14 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 
-from alpha_cli import _artifacts, _forecast_cache, _gauntlet, _runner, rules_cmds
+from alpha_cli import (
+    _analytics_artifacts,
+    _artifacts,
+    _forecast_cache,
+    _gauntlet,
+    _runner,
+    rules_cmds,
+)
 from alpha_cli._identity import RunIdentity
 from alpha_cli.spine import reserve
 from alpha_cli.spine.deflation import validation_family
@@ -350,7 +357,7 @@ def write_validation_run(
         manifest["metadata"]["sizing"] = "all_in"
         manifest["metadata"].pop("target_vol", None)
     # raw three-tier null distributions BEFORE the manifest (manifest.json is the run-exists marker)
-    _artifacts.write_nulls(
+    _analytics_artifacts.write_nulls(
         rdir,
         tiers=(
             ("returns_level", out.tier1_null.tolist()),

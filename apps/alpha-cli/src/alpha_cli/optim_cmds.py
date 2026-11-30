@@ -11,7 +11,7 @@ from typing import Annotated, Any
 
 import typer
 
-from alpha_cli import _artifacts, _mcpt, _optim, _runner, _seeds
+from alpha_cli import _analytics_artifacts, _artifacts, _mcpt, _optim, _runner, _seeds
 from alpha_cli._artifacts import sanitize
 from alpha_cli.spine import reserve
 from alpha_core import DataError
@@ -187,7 +187,7 @@ def grid(
         if result.oos_matrix.shape[1] == len(result.successful_trial_indices)
         else ()
     )
-    _artifacts.write_trials(
+    _analytics_artifacts.write_trials(
         rdir,
         matrix=result.oos_matrix,
         trial_indices=matrix_trial_indices,

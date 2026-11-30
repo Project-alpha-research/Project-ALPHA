@@ -21,7 +21,7 @@ from alpha_cli.artifact_contract import artifact_contract
 from alpha_cli.durable_lease import DEFAULT_TERMINATE_GRACE_SECONDS
 from alpha_cli.job_store import JobStore
 from alpha_cli.ml_contract import SUPPORTED_CONTRACT_SCHEMA_VERSIONS
-from alpha_web import _catalog, _ml, _ml_job_process, _ml_json
+from alpha_web import _catalog, _ml, _ml_job_process, _ml_job_runner, _ml_json
 from alpha_web.api import ml as ml_api
 from alpha_web.app import create_app
 
@@ -898,7 +898,7 @@ def test_completed_worker_job_records_progress_before_terminal_status(
 ) -> None:
     calls: list[list[str]] = []
     monkeypatch.setattr(
-        _ml,
+        _ml_job_runner,
         "_run_process",
         lambda *args, **kwargs: (
             0,
@@ -912,9 +912,9 @@ def test_completed_worker_job_records_progress_before_terminal_status(
         calls.append(args)
         return {"status": "ok"}
 
-    monkeypatch.setattr(_ml, "_journal", journal)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal)
 
-    _ml._execute_job(
+    _ml_job_runner._execute_job(
         "00000000-0000-4000-8000-000000000001",
         "import",
         ["ml", "import", "/internal/exchange", "--json"],
@@ -944,7 +944,7 @@ def test_silent_ml_child_heartbeats_and_heartbeat_failure_aborts(
             return {"job_id": job_id, "cancel_requested": False}
         return {"status": "ok"}
 
-    monkeypatch.setattr(_ml, "_journal", journal)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal)
     monkeypatch.setattr(_ml_job_process, "_journal", journal)
     monkeypatch.setattr(_ml_job_process, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.02)
     monkeypatch.setattr(
@@ -957,7 +957,9 @@ def test_silent_ml_child_heartbeats_and_heartbeat_failure_aborts(
         ],
     )
 
-    _ml._execute_job(job_id, "import", ["ml", "import"], data_dir=tmp_path, timeout_seconds=2)
+    _ml_job_runner._execute_job(
+        job_id, "import", ["ml", "import"], data_dir=tmp_path, timeout_seconds=2
+    )
 
     heartbeats = [args for args in calls if args[1:4] == ["job-event", job_id, "heartbeat"]]
     assert len(heartbeats) >= 2
@@ -975,7 +977,7 @@ def test_silent_ml_child_heartbeats_and_heartbeat_failure_aborts(
             return {"status": "running", "cancel_requested": False}
         return {"status": "ok"}
 
-    monkeypatch.setattr(_ml, "_journal", failing_journal)
+    monkeypatch.setattr(_ml_job_runner, "_journal", failing_journal)
     monkeypatch.setattr(_ml_job_process, "_journal", failing_journal)
     monkeypatch.setattr(
         _ml_job_process,
@@ -984,7 +986,9 @@ def test_silent_ml_child_heartbeats_and_heartbeat_failure_aborts(
     )
     started = time.monotonic()
 
-    _ml._execute_job(job_id, "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60)
+    _ml_job_runner._execute_job(
+        job_id, "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60
+    )
 
     assert time.monotonic() - started < 2
     failed = [args for args in calls if args[1:4] == ["job-status", job_id, "failed"]]
@@ -1028,7 +1032,7 @@ def test_silent_ml_child_honours_audited_cancellation_and_releases_capacity(
         lambda args: [sys.executable, "-c", "import time; time.sleep(30)"],
     )
     worker = threading.Thread(
-        target=_ml._execute_job,
+        target=_ml_job_runner._execute_job,
         args=(job_id, "train", ["ml", "train"]),
         kwargs={"data_dir": tmp_path, "timeout_seconds": 60},
     )
@@ -1102,7 +1106,7 @@ def test_lost_heartbeat_response_reconciles_audited_cancellation_after_cleanup(
 
     monkeypatch.setattr(subprocess, "Popen", spawn)
     monkeypatch.setattr(_ml_job_process, "_renew_job_heartbeat", lost_response)
-    monkeypatch.setattr(_ml, "_journal", after_cleanup)
+    monkeypatch.setattr(_ml_job_runner, "_journal", after_cleanup)
     monkeypatch.setattr(_ml_job_process, "_journal", after_cleanup)
     monkeypatch.setattr(_ml_job_process, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.01)
     monkeypatch.setattr(
@@ -1110,7 +1114,9 @@ def test_lost_heartbeat_response_reconciles_audited_cancellation_after_cleanup(
         "_command",
         lambda args: [sys.executable, "-c", "import threading; threading.Event().wait()"],
     )
-    _ml._execute_job(job_id, "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=10)
+    _ml_job_runner._execute_job(
+        job_id, "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=10
+    )
 
     row = store.get_job(job_id)
     expected = "cancelled" if cancel_requested else "failed"
@@ -1207,7 +1213,7 @@ def test_terminal_journal_recovers_uncertain_writes_without_duplicate_transition
             raise RuntimeError("retry committed before timeout")
         return {"job_id": job_id, "status": status}
 
-    monkeypatch.setattr(_ml, "_journal", journal)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal)
     monkeypatch.setattr(_ml_job_process, "_journal", journal)
     monkeypatch.setattr(_ml_job_process, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.01)
     monkeypatch.setattr(
@@ -1215,7 +1221,9 @@ def test_terminal_journal_recovers_uncertain_writes_without_duplicate_transition
         "_command",
         lambda args: [sys.executable, "-c", "import threading; threading.Event().wait()"],
     )
-    _ml._execute_job(job_id, "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=2)
+    _ml_job_runner._execute_job(
+        job_id, "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=2
+    )
     assert reads >= 1
     expected_writes = 1 if write_failure in {"after_commit", "conflict", "read_unavailable"} else 2
     if terminal == "failed" and write_failure == "read_unavailable":
@@ -1279,7 +1287,7 @@ def test_input_generation_uses_cli_owned_snapshot_producer_and_opaque_journal(
         return {"job_id": "00000000-0000-4000-8000-000000000002", "status": "queued"}
 
     started: list[list[str]] = []
-    monkeypatch.setattr(_ml, "_journal", journal)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal)
     monkeypatch.setattr(
         _ml,
         "_start_job",
@@ -1322,7 +1330,7 @@ def test_one_click_experiment_generation_exports_then_prepares(
         calls.append(args)
         return {"job_id": "00000000-0000-4000-8000-000000000003", "status": "queued"}
 
-    monkeypatch.setattr(_ml, "_journal", journal)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal)
     pipelines: list[list[tuple[str, list[str], int]]] = []
 
     def start_pipeline(
@@ -1367,7 +1375,7 @@ def test_default_experiment_generation_keeps_the_frozen_recipe(
         calls.append(args)
         return {"job_id": "00000000-0000-4000-8000-000000000004", "status": "queued"}
 
-    monkeypatch.setattr(_ml, "_journal", journal)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal)
     pipelines: list[list[tuple[str, list[str], int]]] = []
     monkeypatch.setattr(
         _ml, "_start_pipeline", lambda job_id, steps, **kwargs: pipelines.append(steps)
@@ -1413,14 +1421,14 @@ def test_generation_pipeline_journals_each_step_then_succeeds(
         journal_calls.append(args)
         return {"status": "ok"}
 
-    monkeypatch.setattr(_ml, "_run_process", run_process)
-    monkeypatch.setattr(_ml, "_journal", journal)
+    monkeypatch.setattr(_ml_job_runner, "_run_process", run_process)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal)
     steps = [
         ("export-input", ["ml", "export-input", "opaque", "--spec", "spec.json"], 600),
         ("prepare", ["ml", "prepare", "spec", "panel", "exchange"], 600),
     ]
 
-    _ml._execute_pipeline(
+    _ml_job_runner._execute_pipeline(
         "00000000-0000-4000-8000-000000000004",
         steps,
         data_dir=tmp_path,

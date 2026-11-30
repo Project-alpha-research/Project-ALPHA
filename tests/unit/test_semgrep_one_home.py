@@ -1,8 +1,9 @@
-"""One home per helper: the old copies a one-home semgrep rule excludes may only shrink.
+"""One home per helper: the old copies a one-home semgrep rule excludes never grow.
 
 Each rule in ``.semgrep/alpha.yml`` names the files that held a copy when it was added, one path
 per line between ``# one-home exclusions <rule-id> begin`` and ``... end``. The list is read as
-text (no yaml import). A new rule adds one row to ``RULES`` and one section to the fixture.
+text (no yaml import). A split that moves a copy to a new file moves its line in the same change.
+A new rule adds one row to ``RULES`` and one section to the fixture.
 The rule: docs/reference/invariants/engineering.md (One home per helper).
 """
 
@@ -12,6 +13,7 @@ import json
 import re
 import shutil
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -137,9 +139,65 @@ def test_atomic_write_marker_matches_a_rename_only() -> None:
     assert not marker.search("text.replace(a, b)")
 
 
+def copy_lines(text: str, marker: str) -> set[str]:
+    """The stripped lines on which a marker match starts."""
+    lines = text.splitlines()
+    return {
+        lines[text.count("\n", 0, match.start())].strip() for match in re.finditer(marker, text)
+    }
+
+
+def check_never_grows(
+    rule: OneHomeRule,
+    previous: list[str],
+    current: list[str],
+    base_text: Callable[[str], str],
+    text: Callable[[str], str],
+) -> None:
+    """The list never grows; an added path holds only copy lines a removed path held at the base."""
+    added = sorted(set(current) - set(previous))
+    removed = sorted(set(previous) - set(current))
+    fix = f"Use the one home ({rule.home}) instead of a new copy."
+    assert len(added) <= len(removed), (
+        f"{rule.rule_id}: exclusion lines added since {MAIN_REF}: {added}, "
+        f"more than removed: {removed}. {fix}"
+    )
+    moved: set[str] = set()
+    for rel in removed:
+        moved |= copy_lines(base_text(rel), rule.marker)
+    new = sorted(rel for rel in added if not copy_lines(text(rel), rule.marker) <= moved)
+    assert not new, f"{rule.rule_id}: exclusion lines added since {MAIN_REF}: {new}. {fix}"
+
+
+def _check(
+    previous: list[str], current: list[str], old: dict[str, str], new: dict[str, str]
+) -> None:
+    """Run the check for the atomic-write marker on small texts."""
+    rule = OneHomeRule("r", RULES[2].marker, "home.py", "r")
+    check_never_grows(rule, previous, current, old.__getitem__, new.__getitem__)
+
+
+def test_a_moved_copy_carries_its_line() -> None:
+    old = {"a.py": "x = 1\n    os.replace(tmp, path)\n"}
+    new = {"b.py": "def f():\n  os.replace(tmp, path)\n"}
+    _check(["a.py", "k.py"], ["b.py", "k.py"], old, new)
+
+
+def test_an_added_path_with_a_new_copy_line_fails() -> None:
+    old = {"a.py": "os.replace(tmp, path)\n"}
+    new = {"b.py": "os.replace(tmp, path)\nos.rename(staging, out)\n"}
+    with pytest.raises(AssertionError, match=r"\['b\.py'\]\. Use the one home \(home\.py\)"):
+        _check(["a.py"], ["b.py"], old, new)
+
+
+def test_an_added_path_with_none_removed_fails() -> None:
+    with pytest.raises(AssertionError, match=r"more than removed: \[\]\. Use the one home"):
+        _check(["a.py"], ["a.py", "b.py"], {}, {"b.py": "x = 1\n"})
+
+
 @pytest.mark.parametrize("rule", RULES, ids=lambda rule: rule.rule_id)
-def test_exclusions_only_shrink(rule: OneHomeRule) -> None:
-    """No exclusion line is added since the merge base with main; the first list is the record."""
+def test_exclusions_never_grow(rule: OneHomeRule) -> None:
+    """The list never grows since the merge base with main; a split moves a line with its copy."""
     base = _git("merge-base", "HEAD", MAIN_REF)
     assert base.returncode == 0, (
         f"cannot find the merge base with {MAIN_REF} (run `git fetch origin`): "
@@ -155,10 +213,18 @@ def test_exclusions_only_shrink(rule: OneHomeRule) -> None:
     previous = exclusions(shown.stdout.decode(), rule.rule_id)
     if previous is None:
         return  # main has no such rule yet: this change records the first list
-    added = sorted(set(_current(rule.rule_id)) - set(previous))
-    assert not added, (
-        f"{rule.rule_id}: exclusion lines added since {MAIN_REF}: {added}. "
-        f"Use the one home ({rule.home}) instead of a new copy."
+
+    def base_text(rel: str) -> str:
+        old = _git("show", f"{commit}:{rel}")
+        assert old.returncode == 0, old.stderr.decode(errors="replace")
+        return old.stdout.decode()
+
+    check_never_grows(
+        rule,
+        previous,
+        _current(rule.rule_id),
+        base_text,
+        lambda rel: (ROOT / rel).read_text(encoding="utf-8"),
     )
 
 

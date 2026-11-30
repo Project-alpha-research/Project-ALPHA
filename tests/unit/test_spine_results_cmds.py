@@ -158,7 +158,7 @@ def test_failed_sensitivity_attempt_is_counted(
     import numpy as np
 
     from alpha_backtest.results import BacktestResult
-    from alpha_cli import _artifacts, _runner
+    from alpha_cli import _run_sidecars, _runner
     from alpha_cli._gauntlet import GauntletOutput
     from alpha_cli._identity import RunIdentity
     from alpha_cli.spine import diagnose
@@ -195,7 +195,7 @@ def test_failed_sensitivity_attempt_is_counted(
         return full
 
     monkeypatch.setattr(_runner, "run_full_backtest", rerun)
-    monkeypatch.setattr(_artifacts, "write_run_sidecars", lambda *args, **kwargs: None)
+    monkeypatch.setattr(_run_sidecars, "write_run_sidecars", lambda *args, **kwargs: None)
     result = {"run_dir": str(tmp_path / "run"), "variants_evaluated": 0}
     with pytest.raises(DataError, match="failed variant"):
         diagnose.write_diagnostics(

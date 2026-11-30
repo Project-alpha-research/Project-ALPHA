@@ -19,6 +19,7 @@ from alpha_cli import (
     _artifacts,
     _forecast_cache,
     _gauntlet,
+    _run_sidecars,
     _runner,
     rules_cmds,
 )
@@ -302,7 +303,7 @@ def write_validation_sidecars(
     equity = list(zip(out.oos.oos_timestamps, out.oos.oos_equity.tolist(), strict=True))
     if rule_test and equity != out.result.equity_curve:
         raise DataError("Scored equity timestamps and values must match the execution trace")
-    _artifacts.write_run_sidecars(
+    _run_sidecars.write_run_sidecars(
         rdir,
         equity=equity,
         trades=out.result.trades,

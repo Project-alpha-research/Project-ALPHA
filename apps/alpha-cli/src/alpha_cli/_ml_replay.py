@@ -15,7 +15,7 @@ import numpy as np
 import polars as pl
 
 from alpha_backtest.portfolio_replay import PortfolioReplayResult, WeightTarget, run_weight_replay
-from alpha_cli import _artifacts, _runner
+from alpha_cli import _artifacts, _run_sidecars, _runner
 from alpha_cli.ml_contract import (
     RESERVE_FILENAME,
     ValidatedResult,
@@ -152,7 +152,7 @@ def _basket_and_costs(
 def _write_sidecars(rdir: Path, replay: PortfolioReplayResult, periods_per_year: int) -> None:
     """The standard sidecars, with the basket as the passive line and per-period costs."""
     basket, bar_returns = _basket_and_costs(replay)
-    _artifacts.write_run_sidecars(
+    _run_sidecars.write_run_sidecars(
         rdir,
         equity=replay.backtest.equity_curve,
         trades=replay.backtest.trades,

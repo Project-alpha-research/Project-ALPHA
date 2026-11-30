@@ -14,7 +14,14 @@ from typing import Any
 import numpy as np
 import typer
 
-from alpha_cli import _analytics_artifacts, _artifacts, _forecast_cache, _runner, rules_cmds
+from alpha_cli import (
+    _analytics_artifacts,
+    _artifacts,
+    _forecast_cache,
+    _run_sidecars,
+    _runner,
+    rules_cmds,
+)
 from alpha_cli import _backtest_run_inputs as inputs
 from alpha_cli._backtest_run_inputs import (
     _RESEARCH_GATE_OVERRIDE_HELP as _RESEARCH_GATE_OVERRIDE_HELP,
@@ -222,7 +229,7 @@ def holdout(
     if forecast_meta is not None:
         manifest["forecast"] = forecast_meta
     rdir = _artifacts.run_dir(settings.data_dir, run_id)
-    _artifacts.write_run(
+    _run_sidecars.write_run(
         rdir,
         manifest=manifest,
         equity=equity,
@@ -349,7 +356,7 @@ def oos(
         manifest["forecast"] = forecast_meta
     held.stamp(manifest)
     rdir = _artifacts.run_dir(settings.data_dir, run_id)
-    _artifacts.write_run_sidecars(
+    _run_sidecars.write_run_sidecars(
         rdir,
         equity=equity,
         trades=scoped.trades,
@@ -559,7 +566,7 @@ def run(
         timeframe_fields,
         forecast_meta,
     )
-    _artifacts.write_run(
+    _run_sidecars.write_run(
         rdir,
         manifest=manifest,
         equity=result.equity_curve,
@@ -681,8 +688,8 @@ def portfolio(
     rdir = settings.data_dir / "portfolio" / run_id
     rdir.mkdir(parents=True, exist_ok=True)
     # the combined OOS stream as an equity curve (validate-run schema, base 1.0), written BEFORE
-    # the manifest — manifest.json is the run-exists marker (see _artifacts.write_run)
-    _artifacts.write_equity_curve(
+    # the manifest — manifest.json is the run-exists marker (see _run_sidecars.write_run)
+    _run_sidecars.write_equity_curve(
         rdir,
         baseline_ts=result.baseline_ts,
         timestamps=result.portfolio_timestamps,

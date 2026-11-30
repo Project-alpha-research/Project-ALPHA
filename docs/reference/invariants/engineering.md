@@ -131,8 +131,9 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   (`alpha-one-home-file-hash`). `alpha_core.atomic`: temp file and rename
   (`alpha-one-home-atomic-write`: `os.replace`, `os.rename`, `tmp.replace(dest)`).
 - Files with a copy when a rule was added are listed between its `one-home exclusions` markers
-  in `.semgrep/alpha.yml`; the list only shrinks. Delete a copy with its line; a
-  listed file with no copy fails (`tests/unit/test_semgrep_one_home.py`).
+  in `.semgrep/alpha.yml`; the list never grows: a split that moves a copy to a new file moves
+  its line in the same change. Delete a copy with its line; a listed file with no copy fails
+  (`tests/unit/test_semgrep_one_home.py`).
 
 ## Code size
 

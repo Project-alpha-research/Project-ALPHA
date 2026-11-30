@@ -48,9 +48,9 @@ The build team lives in a separate private repository, `alpha-factory`. The prod
 
 ## What is real today
 
-Stays in this product: `scripts/gate.py check` (the one check); `factory.toml` (the law the team is judged by: protected paths, the size limit, three
-changes in flight, the freeze date); the hooks; `.claude/agents/` (reviewer, quant verifier, navigator); CI and the merge queue; `scripts/update.sh`.
-The map tools `scripts/fs*.py` stay too.
+Stays in this product: `scripts/gate.py check` (the one check); `factory.toml` (the law the team is judged by: protected paths, the size limit, the
+number of changes in flight (`max_in_flight`), the freeze date); the hooks; `.claude/agents/` (reviewer, quant verifier, navigator); CI and the merge queue;
+`scripts/update.sh`. The map tools `scripts/fs*.py` stay too.
 Ledgers kept: `docs/roadmap/capabilities.toml` (one entry per feature) and link-checked routing.
 Work orders are Issues in the build team's repository, not task folders.
 Pages are kept true by the names test and the context coupling step of `gate.py check`

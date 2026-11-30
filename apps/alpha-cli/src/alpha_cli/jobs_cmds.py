@@ -8,17 +8,12 @@ import typer
 
 from alpha_cli._cli_json import emit as _emit
 from alpha_cli._cli_json import json_object_option as _object
-from alpha_cli.control_store import ControlStore
 from alpha_cli.job_rows import JobStatus
 from alpha_cli.job_store import JobStore
 from alpha_core import DataError
 from alpha_core.config import AlphaSettings
 
 jobs_app = typer.Typer(help="Durable job commands.")
-
-
-def _store() -> ControlStore:
-    return ControlStore(AlphaSettings().data_dir)
 
 
 def _jobs() -> JobStore:
@@ -30,19 +25,11 @@ def _jobs() -> JobStore:
 def job_create(
     kind: str,
     request_json: str = typer.Option("{}"),
-    project_id: str | None = typer.Option(None),
-    experiment_id: str | None = typer.Option(None),
     json_out: bool = typer.Option(False, "--json", help="emit JSON"),
 ) -> None:
     """Create a durable queued development job."""
     try:
-        request = _object(request_json, "--request-json")
-        if project_id is None and experiment_id is None:
-            row = _jobs().create_job(kind=kind, request=request)
-        else:  # A job bound to a research-case project stays on the old store.
-            row = _store().create_job(
-                kind=kind, request=request, project_id=project_id, experiment_id=experiment_id
-            )
+        row = _jobs().create_job(kind=kind, request=_object(request_json, "--request-json"))
     except DataError as exc:
         raise typer.BadParameter(str(exc)) from exc
     _emit(row, json_out=json_out, fallback=f"queued job {row['job_id']}")

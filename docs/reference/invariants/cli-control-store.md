@@ -118,8 +118,7 @@ workspaces. [ADR-0014](../../adr/0014-cli-owned-development-control-plane.md)
   reserves `research:event-study` and `research:ml`, so generic job creation can never mint those kinds.
 - Only `ControlStore.create_research_job` creates `research:event-study`, and only for the approved active D1 or D2 phase.
 - `job_store.py` owns the generic job lifecycle (`alpha project job-*`); `ControlStore` delegates to it. A fresh home's
-  `jobs` table has no foreign keys to `projects` or `experiment_specs`; a job bound to a project still goes through
-  `ControlStore.create_job`.
+  `jobs` table has no foreign keys to `projects` or `experiment_specs`.
 - `DurableJobLease` heartbeats every 5 seconds by default; intervals above 10 seconds are refused. Failed renewal or
   cancellation sends TERM to the whole process group, waits a grace period, sends KILL, and reaps the direct child.
 - Lease liveness follows the process group, not the leader PID. Cleanup failure keeps the job non-terminal and the slot

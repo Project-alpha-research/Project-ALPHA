@@ -16,12 +16,46 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, Final, Self
+
+from alpha_cli.job_capacity import heavyweight_job_kind_for_command
+from alpha_core.fingerprint import canonical_json
 
 DEFAULT_HEARTBEAT_INTERVAL_SECONDS: Final = 5.0
 MAX_HEARTBEAT_INTERVAL_SECONDS: Final = 10.0
 DEFAULT_TERMINATE_GRACE_SECONDS: Final = 2.0
 _PROCESS_GROUP_POLL_SECONDS: Final = 0.02
+
+
+def reserve_heavyweight_job(
+    args: list[str], *, surface: str, run_json: Callable[..., Any], data_dir: Path
+) -> str | None:
+    """Reserve one durable heavyweight job for ``args`` through the surface's own JSON runner.
+
+    Returns ``None`` for a command that is not heavyweight. ``run_json`` runs
+    ``alpha project job-create`` as a subprocess; a row without a string ``job_id`` fails loud.
+    """
+    kind = heavyweight_job_kind_for_command(args)
+    if kind is None:
+        return None
+    row = run_json(
+        [
+            "project",
+            "job-create",
+            kind,
+            "--request-json",
+            canonical_json({"surface": surface, "argv": args}),
+            "--json",
+        ],
+        data_dir=data_dir,
+    )
+    if not isinstance(row, dict):
+        raise RuntimeError("heavyweight job reservation omitted its durable job id")
+    job_id = row.get("job_id")
+    if not isinstance(job_id, str):
+        raise RuntimeError("heavyweight job reservation omitted its durable job id")
+    return job_id
 
 
 class DurableLeaseError(RuntimeError):
@@ -470,5 +504,6 @@ __all__ = [
     "DurableJobLease",
     "DurableLeaseCancelled",
     "DurableLeaseError",
+    "reserve_heavyweight_job",
     "terminate_and_reap",
 ]

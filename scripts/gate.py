@@ -33,6 +33,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -307,15 +308,19 @@ def check_steps(
     *,
     tests_only: bool = False,
     base: str | None = None,
+    junit_report: Path | None = None,
 ) -> list[tuple[str, list[str]]]:
     """The fast local check; ``test_paths`` None runs the whole fast tier instead of a selection.
 
     ``tests_only`` keeps only the pytest step: the CI ``static`` job already runs the others.
     ``base`` is passed on to the context coupling step, which resolves it as this check does.
+    ``junit_report`` is where the pytest step writes its JUnit XML report, if anywhere.
     """
     harness_files = [rel for rel in HARNESS_SCRIPTS if (root / rel).is_file()]
     workers = str(max(1, min(3, (os.cpu_count() or 2) // 2)))
     pytest = ["uv", "run", "pytest", "-q", "-n", workers]
+    if junit_report is not None:
+        pytest.append(f"--junitxml={junit_report}")
     if test_paths is None:
         pytest += ["-m", FAST_TIER_MARKERS]
     else:
@@ -331,6 +336,34 @@ def check_steps(
         ("pytest", pytest),
         ("context coupling", [*CONTEXT_COUPLING_COMMAND, *(["--base", base] if base else [])]),
     ]
+
+
+def failing_test_ids(report: Path) -> list[str]:
+    """Node ids of the failed and errored tests in a pytest JUnit XML report, in report order.
+
+    A missing or unreadable report gives none: the output tail is still printed after them.
+    """
+    import xml.etree.ElementTree as ET
+
+    try:
+        cases = list(ET.parse(report).getroot().iter("testcase"))
+    except (OSError, ET.ParseError):
+        return []
+    ids: list[str] = []
+    for case in cases:
+        if case.find("failure") is None and case.find("error") is None:
+            continue
+        name, parts = case.get("name") or "", (case.get("classname") or "").split(".")
+        if parts == [""]:  # a collection error: pytest names it by the dotted module only
+            test_id = name.replace(".", "/") + ".py"
+        else:
+            modules = [i for i, part in enumerate(parts) if part.startswith("test_")]
+            cut = modules[-1] + 1 if modules else len(parts)
+            path = "/".join(parts[:cut]) + ".py"
+            test_id = "::".join([path, *parts[cut:], name])
+        if test_id not in ids:
+            ids.append(test_id)
+    return ids
 
 
 def run_check(
@@ -353,12 +386,19 @@ def run_check(
     failed: list[str] = []
     started = time.monotonic()
     test_paths = None if selection is None else selection.pytest_paths()
-    for name, command in check_steps(root, test_paths, tests_only=tests_only, base=base):
-        ok, seconds, output = run(command, cwd=root)
-        print(f"[check] {name}: {'PASS' if ok else 'FAIL'} ({seconds:.1f}s)", flush=True)
-        if not ok:
-            failed.append(name)
-            print(output[-4000:], file=sys.stderr)
+    with tempfile.TemporaryDirectory(prefix="alpha-check-") as scratch:
+        report = Path(scratch) / "pytest-junit.xml"
+        steps = check_steps(root, test_paths, tests_only=tests_only, base=base, junit_report=report)
+        for name, command in steps:
+            ok, seconds, output = run(command, cwd=root)
+            failing = [] if ok or name != "pytest" else failing_test_ids(report)
+            report.unlink(missing_ok=True)
+            print(f"[check] {name}: {'PASS' if ok else 'FAIL'} ({seconds:.1f}s)", flush=True)
+            if not ok:
+                failed.append(name)
+                for test_id in failing:
+                    print(f"FAILED {test_id}", file=sys.stderr)
+                print(output[-4000:], file=sys.stderr)
     elapsed = time.monotonic() - started
     if selection is None:
         scope = "the whole fast test tier"

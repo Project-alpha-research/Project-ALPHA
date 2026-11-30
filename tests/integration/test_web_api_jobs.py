@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from alpha_cli.control_store import ControlStore
+from alpha_cli.job_store import JobStore
 from alpha_web import _invoke
 from alpha_web.app import create_app
 
@@ -341,7 +341,7 @@ def test_direct_kronos_launches_share_durable_atomic_capacity(
     assert first.status_code == 200, first.text
     job_id = first.json()["job_id"]
     request.addfinalizer(_invoke.JOBS[job_id].cancel)
-    durable = ControlStore(tmp_path).get_job(job_id)
+    durable = JobStore(tmp_path).get_job(job_id)
     assert durable["kind"] == "kronos_forecast"
     assert durable["status"] == "running"
     process = _invoke.JOBS[job_id]._proc
@@ -363,7 +363,7 @@ def test_direct_kronos_launches_share_durable_atomic_capacity(
         "terminal_error": (_invoke.JOBS[job_id].terminal_error or "")[-4096:],
         "lines_tail": [line[-2048:] for line in _invoke.JOBS[job_id].tail(-5)],
     }
-    assert ControlStore(tmp_path).get_job(job_id)["status"] == "cancelled"
+    assert JobStore(tmp_path).get_job(job_id)["status"] == "cancelled"
 
     released = client.post(
         "/api/jobs",

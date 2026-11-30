@@ -25,8 +25,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def tmp_path() -> Iterator[Path]:
-    """Repository test defaults may place pytest temp paths inside git."""
-    with tempfile.TemporaryDirectory(prefix="gateway-unit-", dir="/tmp") as directory:
+    """Repository test defaults may place pytest temp paths inside git; use the system temp."""
+    with tempfile.TemporaryDirectory(
+        prefix="gateway-unit-", dir=tempfile.gettempdir()
+    ) as directory:
         yield Path(directory)
 
 

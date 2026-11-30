@@ -54,9 +54,9 @@ def test_data_command_does_not_import_unrelated_groups(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("command", ["job-event", "job-status", "job-show"])
 def test_project_job_commands_do_not_import_research_intake(tmp_path: Path, command: str) -> None:
-    from alpha_cli.control_store import ControlStore
+    from alpha_cli.job_store import JobStore
 
-    store = ControlStore(tmp_path)
+    store = JobStore(tmp_path)
     job = store.create_job(kind="kronos_forecast", request={"fixture": "lazy intake import"})
     job_id = str(job["job_id"])
     if command != "job-status":

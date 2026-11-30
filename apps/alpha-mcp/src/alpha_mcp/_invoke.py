@@ -20,9 +20,9 @@ from typing import Any
 from alpha_cli.durable_lease import (
     DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
     DurableJobLease,
+    reserve_heavyweight_job,
     terminate_and_reap,
 )
-from alpha_cli.job_capacity import heavyweight_job_kind_for_command
 from alpha_cli.run_store import RUN_DIRS
 from alpha_mcp._runs import read_bounded_manifest
 
@@ -55,29 +55,6 @@ def _cli_environment(data_dir: Path) -> dict[str, str]:
     environment = {name: value for name, value in os.environ.items() if name in allowed}
     environment["ALPHA_DATA_DIR"] = str(data_dir)
     return environment
-
-
-def _reserve_heavyweight_job(args: list[str], *, data_dir: Path) -> str | None:
-    kind = heavyweight_job_kind_for_command(args)
-    if kind is None:
-        return None
-    row = run_json(
-        [
-            "project",
-            "job-create",
-            kind,
-            "--request-json",
-            json.dumps({"surface": "mcp", "argv": args}, sort_keys=True, separators=(",", ":")),
-            "--json",
-        ],
-        data_dir=data_dir,
-    )
-    if not isinstance(row, dict):
-        raise RuntimeError("heavyweight job reservation omitted its durable job id")
-    job_id = row.get("job_id")
-    if not isinstance(job_id, str):
-        raise RuntimeError("heavyweight job reservation omitted its durable job id")
-    return job_id
 
 
 def _set_heavyweight_job_status(
@@ -253,7 +230,9 @@ def run_alpha(args: list[str], *, data_dir: Path, run_type: str | None) -> dict[
     non-zero exit (carrying stderr), when no run id can be parsed from a run-producing command, or
     when the expected manifest is missing.
     """
-    heavyweight_job_id = _reserve_heavyweight_job(args, data_dir=data_dir)
+    heavyweight_job_id = reserve_heavyweight_job(
+        args, surface="mcp", run_json=run_json, data_dir=data_dir
+    )
     try:
         _set_heavyweight_job_status(heavyweight_job_id, "running", data_dir=data_dir)
     except RuntimeError:

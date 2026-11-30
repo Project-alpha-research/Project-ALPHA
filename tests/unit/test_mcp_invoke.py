@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from alpha_cli.artifact_contract import artifact_contract
-from alpha_cli.durable_lease import DurableLeaseError
+from alpha_cli.durable_lease import DurableLeaseError, reserve_heavyweight_job
 from alpha_core import DataError
 from alpha_mcp import _invoke, _runs
 
@@ -227,16 +227,23 @@ def test_run_json_reports_projection_timeout_and_cli_failure(
         _invoke.run_json(["project", "job-create", "ml_train"], data_dir=tmp_path)
 
 
+def _reserve_as_mcp(args: list[str], data_dir: Path) -> str | None:
+    """Reserve through the shared helper with the MCP surface's own JSON runner."""
+    return reserve_heavyweight_job(
+        args, surface="mcp", run_json=_invoke.run_json, data_dir=data_dir
+    )
+
+
 def test_heavyweight_reservation_and_status_contracts_fail_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(_invoke, "run_json", lambda *args, **kwargs: [])
     with pytest.raises(RuntimeError, match="omitted its durable job id"):
-        _invoke._reserve_heavyweight_job(["forecast", "run", "SPY"], data_dir=tmp_path)
+        _reserve_as_mcp(["forecast", "run", "SPY"], tmp_path)
 
     monkeypatch.setattr(_invoke, "run_json", lambda *args, **kwargs: {})
     with pytest.raises(RuntimeError, match="omitted its durable job id"):
-        _invoke._reserve_heavyweight_job(["forecast", "run", "SPY"], data_dir=tmp_path)
+        _reserve_as_mcp(["forecast", "run", "SPY"], tmp_path)
 
     calls: list[list[str]] = []
 
@@ -246,8 +253,10 @@ def test_heavyweight_reservation_and_status_contracts_fail_closed(
         return {"job_id": "00000000-0000-4000-8000-000000000001"}
 
     monkeypatch.setattr(_invoke, "run_json", projection)
-    job_id = _invoke._reserve_heavyweight_job(["forecast", "run", "SPY"], data_dir=tmp_path)
+    job_id = _reserve_as_mcp(["forecast", "run", "SPY"], tmp_path)
     assert job_id == "00000000-0000-4000-8000-000000000001"
+    request = json.loads(calls[-1][calls[-1].index("--request-json") + 1])
+    assert request == {"surface": "mcp", "argv": ["forecast", "run", "SPY"]}
     _invoke._set_heavyweight_job_status(
         job_id,
         "failed",
@@ -389,7 +398,7 @@ def test_heavyweight_run_failures_write_terminal_journal_state(
     statuses: list[tuple[str, str | None]] = []
     monkeypatch.setattr(
         _invoke,
-        "_reserve_heavyweight_job",
+        "reserve_heavyweight_job",
         lambda *args, **kwargs: "00000000-0000-4000-8000-000000000001",
     )
 
@@ -469,7 +478,7 @@ def test_heavyweight_journal_transition_failures_abort_the_action(
 ) -> None:
     monkeypatch.setattr(
         _invoke,
-        "_reserve_heavyweight_job",
+        "reserve_heavyweight_job",
         lambda *args, **kwargs: "00000000-0000-4000-8000-000000000001",
     )
     transitions: list[str] = []
@@ -527,7 +536,7 @@ def test_heavyweight_manifest_validation_failure_marks_the_job_failed(
     statuses: list[str] = []
     monkeypatch.setattr(
         _invoke,
-        "_reserve_heavyweight_job",
+        "reserve_heavyweight_job",
         lambda *args, **kwargs: "00000000-0000-4000-8000-000000000001",
     )
     monkeypatch.setattr(

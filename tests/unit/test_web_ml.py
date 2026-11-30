@@ -21,7 +21,7 @@ from alpha_cli.artifact_contract import artifact_contract
 from alpha_cli.durable_lease import DEFAULT_TERMINATE_GRACE_SECONDS
 from alpha_cli.job_store import JobStore
 from alpha_cli.ml_contract import SUPPORTED_CONTRACT_SCHEMA_VERSIONS
-from alpha_web import _catalog, _ml
+from alpha_web import _catalog, _ml, _ml_job_process, _ml_json
 from alpha_web.api import ml as ml_api
 from alpha_web.app import create_app
 
@@ -730,7 +730,7 @@ def test_qlib_suite_projects_managed_exchange_and_canonical_replay(
 
 
 def test_exchange_ids_and_input_bundles_are_traversal_safe(tmp_path: Path) -> None:
-    with pytest.raises(_ml.MlNotFoundError, match="invalid exchange_id"):
+    with pytest.raises(_ml_json.MlNotFoundError, match="invalid exchange_id"):
         _ml.exchange_detail("../secret", data_dir=tmp_path)
 
     input_dir = tmp_path / "control" / "ml" / "inputs" / INPUT_ID
@@ -741,7 +741,7 @@ def test_exchange_ids_and_input_bundles_are_traversal_safe(tmp_path: Path) -> No
 
     symlink = tmp_path / "control" / "ml" / "inputs" / ("c" * 32)
     symlink.symlink_to(input_dir, target_is_directory=True)
-    with pytest.raises(_ml.MlNotFoundError, match="regular directory"):
+    with pytest.raises(_ml_json.MlNotFoundError, match="regular directory"):
         _ml.input_bundle("c" * 32, data_dir=tmp_path)
 
 
@@ -749,11 +749,11 @@ def test_exchange_projection_rejects_duplicate_or_nonfinite_control_json(tmp_pat
     exchange = tmp_path / "control" / "ml" / "exchanges" / EXCHANGE_ID
     exchange.mkdir(parents=True)
     (exchange / "request.json").write_text('{"schema_version":1,"schema_version":2}')
-    with pytest.raises(_ml.MlError, match="duplicate key"):
+    with pytest.raises(_ml_json.MlError, match="duplicate key"):
         _ml.exchange_detail(EXCHANGE_ID, data_dir=tmp_path)
 
     (exchange / "request.json").write_text('{"schema_version":NaN}')
-    with pytest.raises(_ml.MlError, match="non-finite"):
+    with pytest.raises(_ml_json.MlError, match="non-finite"):
         _ml.exchange_detail(EXCHANGE_ID, data_dir=tmp_path)
 
 
@@ -868,7 +868,7 @@ def test_launch_action_journals_safe_ids_not_internal_paths(
             return {"job_id": "00000000-0000-4000-8000-000000000001", "status": "queued"}
         return {"job_id": "00000000-0000-4000-8000-000000000001", "status": args[3]}
 
-    monkeypatch.setattr(_ml, "_run_json", fake_json)
+    monkeypatch.setattr(_ml_job_process, "_run_json", fake_json)
     monkeypatch.setattr(_ml, "_worker_project", lambda: worker)
     monkeypatch.setattr(_ml, "_start_job", lambda *args, **kwargs: None)
 
@@ -945,9 +945,10 @@ def test_silent_ml_child_heartbeats_and_heartbeat_failure_aborts(
         return {"status": "ok"}
 
     monkeypatch.setattr(_ml, "_journal", journal)
-    monkeypatch.setattr(_ml, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.02)
+    monkeypatch.setattr(_ml_job_process, "_journal", journal)
+    monkeypatch.setattr(_ml_job_process, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.02)
     monkeypatch.setattr(
-        _ml,
+        _ml_job_process,
         "_command",
         lambda args: [
             sys.executable,
@@ -975,8 +976,9 @@ def test_silent_ml_child_heartbeats_and_heartbeat_failure_aborts(
         return {"status": "ok"}
 
     monkeypatch.setattr(_ml, "_journal", failing_journal)
+    monkeypatch.setattr(_ml_job_process, "_journal", failing_journal)
     monkeypatch.setattr(
-        _ml,
+        _ml_job_process,
         "_command",
         lambda args: [sys.executable, "-c", "import time; time.sleep(30)"],
     )
@@ -998,7 +1000,7 @@ def test_silent_ml_child_honours_audited_cancellation_and_releases_capacity(
     store = JobStore(tmp_path)
     store.create_job(kind="ml_train", request={"test": "cancel"}, job_id=job_id)
     store.set_job_status(job_id, "running")
-    monkeypatch.setattr(_ml, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.03)
+    monkeypatch.setattr(_ml_job_process, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.03)
     journal_command = _catalog._command
     monkeypatch.setattr(
         _catalog,
@@ -1013,15 +1015,15 @@ def test_silent_ml_child_honours_audited_cancellation_and_releases_capacity(
         ],
     )
     heartbeat_started = threading.Event()
-    renew_heartbeat = _ml._renew_job_heartbeat
+    renew_heartbeat = _ml_job_process._renew_job_heartbeat
 
     def observed_heartbeat(job_id: str, *, data_dir: Path) -> bool:
         heartbeat_started.set()
         return renew_heartbeat(job_id, data_dir=data_dir)
 
-    monkeypatch.setattr(_ml, "_renew_job_heartbeat", observed_heartbeat)
+    monkeypatch.setattr(_ml_job_process, "_renew_job_heartbeat", observed_heartbeat)
     monkeypatch.setattr(
-        _ml,
+        _ml_job_process,
         "_command",
         lambda args: [sys.executable, "-c", "import time; time.sleep(30)"],
     )
@@ -1036,10 +1038,10 @@ def test_silent_ml_child_honours_audited_cancellation_and_releases_capacity(
     # Cleanup permits TERM, KILL, and leader reap, each with the existing grace;
     # uncertain terminal writes allow read, one retry, and a verifying read.
     completion_budget = (
-        3 * _ml._DURABLE_HEARTBEAT_TIMEOUT_S
+        3 * _ml_job_process._DURABLE_HEARTBEAT_TIMEOUT_S
         + 3 * DEFAULT_TERMINATE_GRACE_SECONDS
-        + _ml._DURABLE_HEARTBEAT_INTERVAL_S
-        + 3 * _ml._DURABLE_TERMINAL_RECOVERY_TIMEOUT_S
+        + _ml_job_process._DURABLE_HEARTBEAT_INTERVAL_S
+        + 3 * _ml_job_process._DURABLE_TERMINAL_RECOVERY_TIMEOUT_S
     )
     try:
         assert heartbeat_started.wait(timeout=5), "ML lease never started"
@@ -1087,9 +1089,9 @@ def test_lost_heartbeat_response_reconciles_audited_cancellation_after_cleanup(
         del data_dir
         if cancel_requested:
             store.request_job_cancellation(job_id, actor="owner", reason="stop test worker")
-        raise _ml.MlError("heartbeat response timed out after owner request")
+        raise _ml_json.MlError("heartbeat response timed out after owner request")
 
-    journal = _ml._journal
+    journal = _ml_job_process._journal
 
     def after_cleanup(args: list[str], **kwargs: Any) -> dict[str, Any]:
         # Recovery must never prolong a live child's expired lease.
@@ -1099,11 +1101,12 @@ def test_lost_heartbeat_response_reconciles_audited_cancellation_after_cleanup(
         return journal(args, **kwargs)
 
     monkeypatch.setattr(subprocess, "Popen", spawn)
-    monkeypatch.setattr(_ml, "_renew_job_heartbeat", lost_response)
+    monkeypatch.setattr(_ml_job_process, "_renew_job_heartbeat", lost_response)
     monkeypatch.setattr(_ml, "_journal", after_cleanup)
-    monkeypatch.setattr(_ml, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.01)
+    monkeypatch.setattr(_ml_job_process, "_journal", after_cleanup)
+    monkeypatch.setattr(_ml_job_process, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.01)
     monkeypatch.setattr(
-        _ml,
+        _ml_job_process,
         "_command",
         lambda args: [sys.executable, "-c", "import threading; threading.Event().wait()"],
     )
@@ -1145,9 +1148,11 @@ def test_failed_lease_keeps_capacity_reserved_when_cancellation_state_is_uncerta
             raise RuntimeError("journal unavailable")
         return row
 
-    monkeypatch.setattr(_ml, "_journal", journal)
+    monkeypatch.setattr(_ml_job_process, "_journal", journal)
     with pytest.raises(RuntimeError):
-        _ml._finish_failed_lease_journal("job-1", "heartbeat unavailable", data_dir=tmp_path)
+        _ml_job_process._finish_failed_lease_journal(
+            "job-1", "heartbeat unavailable", data_dir=tmp_path
+        )
     assert calls == [["project", "job-cancel-requested", "job-1", "--json"]]
     assert "terminal state remains unverified" in caplog.text
 
@@ -1203,9 +1208,10 @@ def test_terminal_journal_recovers_uncertain_writes_without_duplicate_transition
         return {"job_id": job_id, "status": status}
 
     monkeypatch.setattr(_ml, "_journal", journal)
-    monkeypatch.setattr(_ml, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.01)
+    monkeypatch.setattr(_ml_job_process, "_journal", journal)
+    monkeypatch.setattr(_ml_job_process, "_DURABLE_HEARTBEAT_INTERVAL_S", 0.01)
     monkeypatch.setattr(
-        _ml,
+        _ml_job_process,
         "_command",
         lambda args: [sys.executable, "-c", "import threading; threading.Event().wait()"],
     )
@@ -1244,10 +1250,12 @@ def test_failed_lease_shares_existing_terminal_recovery_budget(
         clock[0] += timeout
         raise RuntimeError("terminal write unavailable")
 
-    monkeypatch.setattr(_ml, "monotonic", lambda: clock[0])
-    monkeypatch.setattr(_ml, "_journal", journal)
-    with pytest.raises(_ml.MlError):
-        _ml._finish_failed_lease_journal("job-1", "heartbeat unavailable", data_dir=tmp_path)
+    monkeypatch.setattr(_ml_job_process, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(_ml_job_process, "_journal", journal)
+    with pytest.raises(_ml_json.MlError):
+        _ml_job_process._finish_failed_lease_journal(
+            "job-1", "heartbeat unavailable", data_dir=tmp_path
+        )
     assert clock[0] == 150.0
     assert calls[:4] == [
         ("job-cancel-requested", 15.0),
@@ -1379,7 +1387,7 @@ def test_default_experiment_generation_keeps_the_frozen_recipe(
     safe_request = json.loads(calls[0][calls[0].index("--request-json") + 1])
     assert safe_request["model"] is None
     assert safe_request["parameters"] == {}
-    with pytest.raises(_ml.MlError, match="require an explicit model override"):
+    with pytest.raises(_ml_json.MlError, match="require an explicit model override"):
         _ml.launch_experiment_generation(
             data_dir=tmp_path,
             spec={"snapshot_id": "snapshot-1"},

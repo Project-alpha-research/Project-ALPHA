@@ -1,0 +1,66 @@
+"""JSON checks, resource paths and job processes live in their own modules, not in _ml."""
+
+from __future__ import annotations
+
+from types import ModuleType
+
+import pytest
+
+from alpha_web import _ml, _ml_job_process, _ml_json, _ml_paths
+
+MOVED: dict[ModuleType, tuple[str, ...]] = {
+    _ml_json: (
+        "MlError",
+        "MlNotFoundError",
+        "MlBusyError",
+        "_MAX_CONTROL_JSON_BYTES",
+        "_reject_constant",
+        "_reject_duplicate_pairs",
+        "_json_object",
+        "_object",
+        "_objects",
+        "_finite",
+        "_optional_finite",
+        "_canonical_json",
+        "_page",
+    ),
+    _ml_paths: (
+        "_ID",
+        "_worker_project",
+        "_ml_root",
+        "_safe_id",
+        "_resource_dir",
+        "_exchange_dir",
+    ),
+    _ml_job_process: (
+        "_DURABLE_HEARTBEAT_INTERVAL_S",
+        "_DURABLE_HEARTBEAT_TIMEOUT_S",
+        "_DURABLE_TERMINAL_RECOVERY_TIMEOUT_S",
+        "_journal",
+        "_renew_job_heartbeat",
+        "_finish_failed_lease_journal",
+        "_finish_lease_journal",
+        "_sanitize_message",
+        "_parse_process_output",
+        "_run_process",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("module", "name"),
+    [(module, name) for module, names in MOVED.items() for name in names],
+)
+def test_moved_name_is_defined_once_in_its_new_module(module: ModuleType, name: str) -> None:
+    value = vars(module)[name]
+    if callable(value) and hasattr(value, "__module__"):
+        assert value.__module__ == module.__name__
+    assert name not in _ml.__all__
+    # _ml may import a name it uses, but never holds its own copy.
+    if name in vars(_ml):
+        assert vars(_ml)[name] is value
+
+
+def test_ml_all_lists_only_what_ml_defines() -> None:
+    for name in _ml.__all__:
+        assert getattr(_ml, name).__module__ == _ml.__name__

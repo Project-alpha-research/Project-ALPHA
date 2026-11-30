@@ -12,7 +12,7 @@ import pytest
 from fastapi import HTTPException
 
 from alpha_mcp import _control
-from alpha_web import _ml
+from alpha_web import _ml, _ml_job_process, _ml_json
 from alpha_web.api import ml as ml_api
 
 
@@ -101,9 +101,9 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
     )
     assert len(calls) == 18
 
-    assert ml_api._http_error(_ml.MlNotFoundError("missing")).status_code == 404
-    assert ml_api._http_error(_ml.MlBusyError("busy")).status_code == 409
-    assert ml_api._http_error(_ml.MlError("invalid")).status_code == 422
+    assert ml_api._http_error(_ml_json.MlNotFoundError("missing")).status_code == 404
+    assert ml_api._http_error(_ml_json.MlBusyError("busy")).status_code == 409
+    assert ml_api._http_error(_ml_json.MlError("invalid")).status_code == 422
 
     monkeypatch.setattr(_ml, "input_bundle", _boom)
     _expect_http(422, lambda: ml_api.get_input(input_id))
@@ -115,35 +115,35 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
 
 
 def test_ml_projection_parsers_and_safe_resource_pages(tmp_path: Path) -> None:
-    with pytest.raises(_ml.MlNotFoundError, match="invalid exchange_id"):
+    with pytest.raises(_ml_json.MlNotFoundError, match="invalid exchange_id"):
         _ml.exchange_result("../escape", data_dir=tmp_path)
-    with pytest.raises(_ml.MlError, match="invalid immutable"):
-        _ml._json_object(tmp_path / "missing.json", "record")
+    with pytest.raises(_ml_json.MlError, match="invalid immutable"):
+        _ml_json._json_object(tmp_path / "missing.json", "record")
 
     invalid = tmp_path / "invalid.json"
     invalid.write_text("{not-json", encoding="utf-8")
-    with pytest.raises(_ml.MlError, match="invalid immutable"):
-        _ml._json_object(invalid, "record")
+    with pytest.raises(_ml_json.MlError, match="invalid immutable"):
+        _ml_json._json_object(invalid, "record")
     duplicate = tmp_path / "duplicate.json"
     duplicate.write_text('{"value":1,"value":2}', encoding="utf-8")
-    with pytest.raises(_ml.MlError, match="duplicate key"):
-        _ml._json_object(duplicate, "record")
+    with pytest.raises(_ml_json.MlError, match="duplicate key"):
+        _ml_json._json_object(duplicate, "record")
     constant = tmp_path / "constant.json"
     constant.write_text('{"value":NaN}', encoding="utf-8")
-    with pytest.raises(_ml.MlError, match="non-finite"):
-        _ml._json_object(constant, "record")
+    with pytest.raises(_ml_json.MlError, match="non-finite"):
+        _ml_json._json_object(constant, "record")
 
-    with pytest.raises(_ml.MlError, match="invalid object projection"):
-        _ml._object([], "object")
-    with pytest.raises(_ml.MlError, match="invalid objects projection"):
-        _ml._objects({}, "objects")
-    with pytest.raises(_ml.MlError, match="must be finite"):
-        _ml._finite(True, "metric")
-    with pytest.raises(_ml.MlError, match="must be finite"):
-        _ml._finite(float("inf"), "metric")
-    assert _ml._optional_finite(None, "metric") is None
+    with pytest.raises(_ml_json.MlError, match="invalid object projection"):
+        _ml_json._object([], "object")
+    with pytest.raises(_ml_json.MlError, match="invalid objects projection"):
+        _ml_json._objects({}, "objects")
+    with pytest.raises(_ml_json.MlError, match="must be finite"):
+        _ml_json._finite(True, "metric")
+    with pytest.raises(_ml_json.MlError, match="must be finite"):
+        _ml_json._finite(float("inf"), "metric")
+    assert _ml_json._optional_finite(None, "metric") is None
     assert _ml._bounded_series([1.0, 2.0, 3.0], 1) == [3.0]
-    with pytest.raises(_ml.MlError, match="arrays"):
+    with pytest.raises(_ml_json.MlError, match="arrays"):
         _ml._bounded_series({}, 2)
 
     inputs = tmp_path / "control" / "ml" / "inputs"
@@ -168,7 +168,7 @@ def test_ml_projection_parsers_and_safe_resource_pages(tmp_path: Path) -> None:
         '{"panel":{"sha256":"abc","rows":1},"universe":[]}',
         encoding="utf-8",
     )
-    with pytest.raises(_ml.MlNotFoundError, match="result is not available"):
+    with pytest.raises(_ml_json.MlNotFoundError, match="result is not available"):
         _ml.exchange_result("3" * 32, data_dir=tmp_path)
     tear = _ml.exchange_tearsheet(
         "3" * 32,
@@ -372,7 +372,7 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
         return {"job_id": "job-1"}
 
     monkeypatch.setattr(_ml, "_journal", busy_journal)
-    with pytest.raises(_ml.MlBusyError, match="heavyweight"):
+    with pytest.raises(_ml_json.MlBusyError, match="heavyweight"):
         _ml.launch_action(
             "train",
             data_dir=tmp_path,
@@ -381,7 +381,7 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
             experiment_id=None,
         )
 
-    with pytest.raises(_ml.MlError, match="requires input_bundle_id"):
+    with pytest.raises(_ml_json.MlError, match="requires input_bundle_id"):
         _ml.launch_action(
             "prepare",
             data_dir=tmp_path,
@@ -405,12 +405,12 @@ def test_mcp_control_validates_bounds_and_json() -> None:
 def test_ml_process_helpers_parse_sanitize_and_propagate_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert _ml._parse_process_output('noise\n{"status":"ok"}') == {"status": "ok"}
-    with pytest.raises(_ml.MlError, match="machine-readable"):
-        _ml._parse_process_output("noise only")
-    with pytest.raises(_ml.MlError, match="finite JSON"):
-        _ml._canonical_json({"bad": float("nan")})
-    sanitized = _ml._sanitize_message(f"failed at {tmp_path}/secret", data_dir=tmp_path)
+    assert _ml_job_process._parse_process_output('noise\n{"status":"ok"}') == {"status": "ok"}
+    with pytest.raises(_ml_json.MlError, match="machine-readable"):
+        _ml_job_process._parse_process_output("noise only")
+    with pytest.raises(_ml_json.MlError, match="finite JSON"):
+        _ml_json._canonical_json({"bad": float("nan")})
+    sanitized = _ml_job_process._sanitize_message(f"failed at {tmp_path}/secret", data_dir=tmp_path)
     assert str(tmp_path) not in sanitized
 
     captured: dict[str, object] = {}
@@ -421,7 +421,7 @@ def test_ml_process_helpers_parse_sanitize_and_propagate_environment(
         return subprocess.CompletedProcess(args, 0, "out", "err")
 
     monkeypatch.setattr(subprocess, "run", run)
-    result = _ml._run_process(["ml", "import"], data_dir=tmp_path, timeout_seconds=60)
+    result = _ml_job_process._run_process(["ml", "import"], data_dir=tmp_path, timeout_seconds=60)
     assert result == (0, "out", "err")
     environment = cast(dict[str, str], cast(dict[str, object], captured["kwargs"])["env"])
     assert environment["ALPHA_DATA_DIR"] == str(tmp_path)

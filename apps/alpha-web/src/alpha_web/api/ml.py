@@ -8,7 +8,7 @@ import polars as pl
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import Field, JsonValue, field_validator, model_validator
 
-from alpha_web import _ml
+from alpha_web import _ml, _ml_json
 from alpha_web.api._common import data_dir
 from alpha_web.api.ml_diagnostic_models import (
     MlCosts,
@@ -348,9 +348,9 @@ class MlJobAccepted(StrictModel):
 
 
 def _http_error(exc: Exception) -> HTTPException:
-    if isinstance(exc, _ml.MlNotFoundError):
+    if isinstance(exc, _ml_json.MlNotFoundError):
         return HTTPException(status_code=404, detail=str(exc))
-    if isinstance(exc, _ml.MlBusyError):
+    if isinstance(exc, _ml_json.MlBusyError):
         return HTTPException(status_code=409, detail=str(exc))
     return HTTPException(status_code=422, detail=str(exc))
 
@@ -463,7 +463,7 @@ def generate_experiment(body: MlExperimentGenerateRequest) -> dict[str, object]:
             blocked = [
                 str(check.get("message")) for check in checks if check.get("state") == "blocked"
             ]
-            raise _ml.MlError("ML experiment preflight blocked: " + " ".join(blocked))
+            raise _ml_json.MlError("ML experiment preflight blocked: " + " ".join(blocked))
         return _ml.launch_experiment_generation(
             data_dir=data_dir(),
             spec=body.spec,

@@ -17,12 +17,11 @@ the per-step method is the protocol library (`.agents/skills/alpha-research-prot
 
 ## The older staged lane
 
-The governed Research Case lane (`alpha research ...`, the control store, its Workstation screens) still
-works but is being removed (owner decision 2026-11-23,
-[entry](project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first)). New ideas do not start there. It accepts only
-its registered operators; when it reports `RESEARCH_OPERATOR_UNAVAILABLE`, take the idea through the playbook.
+The governed Research Case lane (the control store and its phases) is being removed (owner decision 2026-11-23,
+[entry](project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first)). Its
+alpha research commands are gone, so no case can be captured or run; take every idea through the playbook.
 
-| Phase (`uv run alpha research status <case> --json`) | Main commands | Owner act |
+| Phase | Commands it had (gone) | Owner act |
 |---|---|---|
 | `captured`, `triage` | `research capture`, `proposal-options`, `sources add`, `sources freeze` | answers the questions |
 | `triage`, `exploration_review` | `research data register`, `research data audit`, `draft`, `export`, `verify` | approves the contract |

@@ -86,15 +86,13 @@ def classify_generic_command(argv: list[str]) -> GenericCommandClass:
     """Classify commands exposed by the Workstation's generic launcher.
 
     This is deliberately conservative for governed project contexts: an unknown command is not
-    assumed non-empirical. Research lifecycle mutations stay on their bounded API/CLI surfaces.
+    assumed non-empirical.
     """
     if argv[:1] == ["assistant"]:
         return "owner_only"
     if not argv:
         return "unknown"
     root = argv[0]
-    if root == "research":
-        return "empirical" if len(argv) > 1 and argv[1] == "compare" else "owner_only"
     if root in _OWNER_ONLY_ROOTS:
         return "owner_only"
     if root == "evidence":

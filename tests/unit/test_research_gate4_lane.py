@@ -174,23 +174,109 @@ def test_d1_executor_runs_end_to_end_on_the_daily_fallback_lane(tmp_path: Path) 
 
 
 def _empirical_contract(ref: Mapping[str, object], bars: Any) -> dict[str, Any]:
-    """The real R6a approval payload: an empirical daily exploration contract."""
-    from alpha_cli.research_cmds import _approval_payload, _EmpiricalDataset
-    from alpha_cli.research_intake import draft_exploration_contract
+    """An R6a-shaped empirical daily exploration contract (ADR-0026).
 
-    preview = draft_exploration_contract(
-        "SPY bounces after double bottoms on the daily chart",
-        resolutions={
-            "chart_construction": "tiingo_daily_fallback",
-            "event_availability": "second_trough_confirmable",
-            "primary_outcome": "next_regular_session_return_50bp",
+    The intake draft with one primary claim, the dataset hash, and the protocol sealing the
+    registered dataset's session groups, as the retired `alpha research draft` froze it.
+    """
+    from alpha_cli.research_intake import draft_exploration_contract
+    from alpha_cli.research_runtime import registered_d0_material_choices, registered_d0_operator
+    from alpha_research import ResearchChartFingerprintV1, ResearchD2BoundaryV2
+
+    contract: dict[str, Any] = dict(
+        draft_exploration_contract(
+            "SPY bounces after double bottoms on the daily chart",
+            resolutions={
+                "chart_construction": "tiingo_daily_fallback",
+                "event_availability": "second_trough_confirmable",
+                "primary_outcome": "next_regular_session_return_50bp",
+            },
+        )
+    )
+    claim = contract["primary_claim"]
+    contract["thesis"] = {**contract["thesis"], "primary_claims": [claim]}
+    contract["source_pack_id"] = "sp_" + "b" * 64
+    contract["budget"] = {"wall_seconds": 8_400, "source_requests": 40, "variants": 64}
+    data_sha = bars.dataset.content_sha256
+    contract["hashes"] = {
+        "code": "c" * 64,
+        "dependency_lock": "d" * 64,
+        "environment": "e" * 64,
+        "evaluator": "f" * 64,
+        "data": data_sha,
+    }
+    chart_value, event = contract["chart_fingerprint"], contract["event_definition"]
+    assert chart_value["bar_duration_minutes"] == 1_440
+    assert chart_value.get("pattern_window_trading_minutes") is None
+    chart = ResearchChartFingerprintV1(
+        instrument=str(chart_value["instrument"]),
+        provider=str(chart_value["provider"]),
+        venue=str(chart_value["venue"]),
+        timezone=str(chart_value["timezone"]),
+        session=str(chart_value["session"]),
+        bar_construction="fixed_session_daily_bars",
+        bar_duration_seconds=1_440 * 60,
+        anchor=str(chart_value["anchor"]),
+        adjustment_basis=str(chart_value["adjustment_basis"]),
+        timestamp_semantics=str(chart_value["timestamp_semantics"]),
+    )
+    groups = tuple(bar.start.date().isoformat() for bar in bars.bars)
+    boundary = ResearchD2BoundaryV2.from_eligible_groups(
+        dataset_fingerprint=data_sha,
+        eligible_groups=groups,
+        chart_fingerprint=chart,
+        event_formula=json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False),
+        event_availability_timestamp=str(event["availability"]),
+        primary_endpoint=str(claim.get("estimand", claim.get("endpoint"))),
+        primary_horizon=str(claim.get("horizon_trading_minutes", claim.get("horizon"))),
+        outcome_overlap_embargo_groups=1,
+    )
+    contract["protocol"] = {
+        "chart_fingerprint": chart.to_dict(),
+        "event_definition": event,
+        "primary_claims": [claim],
+        "primary_claim_count": 1,
+        "boundary_authority": {
+            "kind": "empirical_dataset",
+            "real_market_evidence": True,
+            "empirical_confirmation_authorized": True,
         },
+        "evidence_topology": {
+            "boundary": boundary.to_dict(),
+            "D0": {"purpose": "synthetic_validation", "share": 0.0},
+            "D1": {"purpose": "discovery", "share": 0.60},
+            "D2": {
+                "purpose": "research_confirmation",
+                "share": 0.20,
+                "state": "sealed",
+                "boundary_hash": boundary.boundary_sha256,
+            },
+            "D3": {"purpose": "final_strategy_holdout", "share": 0.20, "state": "sealed"},
+        },
+        "statistical_policy": contract.get("statistical_policy"),
+        "required_falsifiers": contract.get("required_falsifiers"),
+        "confounders": contract.get("confounders"),
+        "complete_variant_family": {
+            "primary_formulations": 1,
+            "preregistered_sensitivity_contrasts": 8,
+            "maximum_declared_grid_cells": 64,
+        },
+        "empirical_dataset": {
+            "ref_id": str(ref.get("ref_id", "")),
+            "content_sha256": data_sha,
+            "instrument": str(ref.get("instrument", "")),
+            "provider": str(ref.get("provider", "")),
+            "session_group_count": len(groups),
+            "start_ts": str(ref.get("start_ts", "")),
+            "end_ts": str(ref.get("end_ts", "")),
+        },
+    }
+    choices = contract["resolved_material_choices"]
+    assert (choices["chart_construction"], choices["primary_outcome"]) in (
+        registered_d0_material_choices()
     )
-    return _approval_payload(
-        preview,
-        source_pack_id="sp_" + "b" * 64,
-        empirical_dataset=_EmpiricalDataset(ref=dict(ref), bars=bars),
-    )
+    contract["protocol"]["d0_operator"] = registered_d0_operator(contract)
+    return contract
 
 
 def _sealed_boundary(contract: Mapping[str, object]) -> Any:

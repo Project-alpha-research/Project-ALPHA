@@ -48,12 +48,6 @@
   ],
   "module_names_imported_elsewhere": [
     "ControlStore",
-    "ResearchContractScope",
-    "ResearchDisposition",
-    "ResearchExecutionState",
-    "ResearchOutcome",
-    "ResearchPhase",
-    "ResearchResponsibility",
     "_at",
     "_canonical_json",
     "_canonical_uuid",

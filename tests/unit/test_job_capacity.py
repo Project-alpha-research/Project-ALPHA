@@ -22,7 +22,7 @@ from alpha_cli.job_capacity import HEAVYWEIGHT_JOB_KINDS, heavyweight_job_kind_f
             "kronos_strategy",
         ),
         (["backtest", "run", "SPY", "--strategy", "mean_reversion"], None),
-        (["research", "run", "pilot", "project-id"], "research:event-study"),
+        (["research", "run", "pilot", "project-id"], None),
     ],
 )
 def test_heavyweight_command_classification(args: list[str], expected: str | None) -> None:

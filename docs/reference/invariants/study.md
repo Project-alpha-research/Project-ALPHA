@@ -4,7 +4,6 @@ sources:
   - packages/alpha-study/src/**
   - tests/unit/study/test_*.py
   - tests/bias_guards/test_study_double_bottom_future_poison.py
-  - tests/bias_guards/test_verified_semantic_read_future_poison.py
 ---
 
 # Study invariants
@@ -81,8 +80,8 @@ registry, and the blind semantic-read contract. The package is a projection laye
 
 - `semantic.py` hashes the complete D0 acceptance, events and chart artifacts, requires exact one-event
   identity and clock agreement, derives points only from the bound chart series, and emits only points
-  available by the cutoff plus an aggregate masked count. Guarded by
-  `tests/bias_guards/test_verified_semantic_read_future_poison.py`.
+  available by the cutoff plus an aggregate masked count. Tested by `tests/unit/study/test_semantic.py`; its
+  future-poison guard drove the read through alpha research and went with it (owner yes, 2026-11-26).
 - Its cutoff is an unverified acceptance-measurement reference until the CLI verifier composes it.
 
 ## External capabilities
@@ -107,7 +106,6 @@ It owns no persistence, commands, approvals, evidence or trading authority.
 - Tests: `tests/unit/study/` (its own folder), `tests/unit/test_study_*.py`,
   `tests/unit/test_setup_{spec,expr,evaluate,known_on,context_spec}.py`; bias guards
   `tests/bias_guards/test_study_double_bottom_future_poison.py`,
-  `tests/bias_guards/test_verified_semantic_read_future_poison.py`,
   `tests/bias_guards/test_setup_future_poison.py`.
 - Check: `uv run python scripts/gate.py check`; `uv run lint-imports` keeps the seam one-way.
 - Tests: a round-trip determinism test for every new contract and a future-poison guard for any

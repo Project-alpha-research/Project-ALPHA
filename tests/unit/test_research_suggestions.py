@@ -6,10 +6,8 @@ from pathlib import Path
 import polars as pl
 import pytest
 from pydantic import ValidationError
-from typer.testing import CliRunner
 
 from alpha_cli.artifact_contract import artifact_contract
-from alpha_cli.main import app
 from alpha_cli.research_suggestions import suggest_investigations
 from alpha_cli.research_workflow_contract import InvestigationProposal
 from alpha_core import DataError
@@ -91,18 +89,6 @@ def test_proposals_cannot_claim_execution_or_supply_commands() -> None:
         InvestigationProposal.model_validate({"execution_status": "executed", "argv": ["alpha"]})
 
 
-def test_cli_suggest_is_read_only_json(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    runs = tmp_path / "runs"
-    runs.mkdir()
-    run_fixture(runs)
-    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    result = CliRunner().invoke(
-        app, ["research", "diagnostic", "suggest", "1234567890abcdef", "--as-of", "2020-01-02"]
-    )
-    assert result.exit_code == 0, result.output
-    assert json.loads(result.output)["advisory_only"]
-
-
 @pytest.mark.parametrize(
     "pointer",
     [
@@ -135,33 +121,3 @@ def test_normal_activity_proposes_transfer_without_claiming_edge(tmp_path: Path)
     assert "activity" not in [s["id"] for s in result["suggestions"]]
     assert result["observations"]["drawdown_episodes"] == []
     assert result["observations"]["macro_cause"] == "not_tested"
-
-
-def test_cli_rejects_invalid_id_and_oversized_proposals(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    runner = CliRunner()
-    assert (
-        runner.invoke(
-            app, ["research", "diagnostic", "suggest", "../elsewhere", "--as-of", "2020-01-02"]
-        ).exit_code
-        != 0
-    )
-    large = tmp_path / "large.json"
-    large.write_text(" " * 65_537)
-    result = runner.invoke(
-        app,
-        [
-            "research",
-            "diagnostic",
-            "suggest",
-            "1234567890abcdef",
-            "--as-of",
-            "2020-01-02",
-            "--proposals",
-            str(large),
-        ],
-    )
-    assert result.exit_code != 0
-    assert "64 KiB" in result.output

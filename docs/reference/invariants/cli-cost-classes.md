@@ -41,7 +41,7 @@ Sources:
 - A judge trial stores `costs` (`fee_bps`, `slippage_bps`, `source: class-default`, `asset_class`). A stored trial keeps the costs it was
   made with and is never rewritten; one without `costs` was made before the table (10 bp fee, 6 bp slippage). The judge feedback says how
   many earlier trials used other costs: they stay in the trial count and are not re-scored.
-- Not on the table: `research_cmds.py` (old research-case lane, flat 1 and 2 bp) and the judge's worker prompt text in `workers/rdagent`.
+- Not on the table: the judge's worker prompt text in `workers/rdagent`.
 
 ## Rules
 

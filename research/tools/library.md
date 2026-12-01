@@ -31,7 +31,7 @@ A record is a paper in our own words: idea, why it is said to work, data needed,
   keeps each hit as a paper under `<home>/library/papers/`. `import-pdf` keeps one local PDF: title, authors,
   year, source, file hash, text place. The same file twice gives one paper. A value not given reads "not stated".
 - `idea new --paper <id>` links a paper to a card; `alpha idea file` lists them. A paper is a source for ideas only:
-  not evidence, a test or an approval. The old `alpha research` literature commands still run and name these.
+  not evidence, a test or an approval.
 - Nothing is tested; no ledger row is written. Returns: `alpha context show-osap-portfolios`. To RD-Agent: `alpha ledger reply --idea` only.
 
 **What it cannot tell you** Whether an idea works today; published results often shrink.

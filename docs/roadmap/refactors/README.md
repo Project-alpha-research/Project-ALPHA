@@ -48,7 +48,7 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
 
 1. Phase 1 first ([owner decisions, 2026-11-23](../../reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first)).
    It deletes 11 of the 26 files over 800 lines; a split of them is wasted work.
-2. Phase 1 ends the flat-name bindings (native-binding-gone, done; research-commands-gone); Phase 4 waits for both.
+2. Phase 1 ends the flat-name bindings (native-binding-gone, done; research-commands-gone, done); Phase 4 waits for both.
 3. A Phase 3 split runs beside Phase 1 only if removed code neither binds nor imports its file:
    `_runner.py` waits for control-store-gone.
 4. Phase 4 starts with the folder ADR, after control-store-gone.
@@ -57,7 +57,7 @@ The critical path: `control_store.py` goes when no kept file imports it.
 
 | Order | Removes the import from |
 |---|---|
-| research-commands-gone | `research_cmds.py`, `_research_cmd_parts.py`, `local_pdf_cmds.py`; deletes `research_stage_completion.py` (only `research_cmds.py` imports it) |
+| research-commands-gone (done) | `research_cmds.py`, `_research_cmd_parts.py`, `local_pdf_cmds.py`; deletes `research_stage_completion.py` (only `research_cmds.py` imports it) |
 | research-helpers-gone | `research_study_status.py` |
 | jobs-without-projects, job-tests-use-job-store | `jobs_cmds.py`, `literature_call.py`, the kept job tests |
 | control-store-gone | the store, its schema, `_ml_observation_store.py` |

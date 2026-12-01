@@ -49,9 +49,9 @@ See the capabilities below on `uv run python scripts/status.py`.
 - **Workspaces:** `packages/alpha-research`, `packages/alpha-study`, `research`
 - **Capabilities:** `research-cases`, `quick-screening`
 - Code: `packages/alpha-research/src/`, `packages/alpha-study/src/`; cases, decisions and the control
-  store in `apps/alpha-cli/src/alpha_cli/` (`research_cmds.py`, `control_store.py`).
-- Tests: `tests/smoke/test_research_smoke.py`, and the research tests under `tests/unit/`.
-- How to run a case, phase by phase: [research routing](../../research-method.md#the-older-staged-lane)
+  store in `apps/alpha-cli/src/alpha_cli/` (`control_store.py`). The alpha research commands are gone.
+- Tests: the research tests under `tests/unit/`.
+- How a case ran, phase by phase: [research routing](../../research-method.md#the-older-staged-lane)
   and the [research method](../../research-method.md). New ideas go through the playbook instead
   ([AI assistants](ai-assistants.md)).
 - How to change it: [packages/alpha-research/CONTEXT.md](../../../../packages/alpha-research/CONTEXT.md),

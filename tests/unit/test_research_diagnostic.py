@@ -1,7 +1,6 @@
 """Weekly discovery has a fixed target, chronological labels, and explicit failure modes."""
 
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -93,31 +92,6 @@ def test_nonfinite_derived_return_fails_loud() -> None:
     ]
     with pytest.raises(DataError, match="finite"):
         weekly_diagnostic(changed, sessions=days)
-
-
-def test_cli_publishes_repeatable_evidence_and_not_launchable(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    import json
-
-    from alpha_cli import _runner
-    from alpha_cli import research_diagnostic_cmds as cli
-    from alpha_cli.info_cmds import _launchable
-    from alpha_core.config import AlphaSettings
-
-    bars, _ = sample()
-    monkeypatch.setattr(cli, "AlphaSettings", lambda: AlphaSettings(data_dir=tmp_path))
-    monkeypatch.setattr(_runner, "load_bars", lambda *a, **kw: (bars, "fixture"))
-    monkeypatch.setattr(_runner, "verified_snapshot_hash", lambda *a: "a" * 64)
-    for _ in range(2):
-        cli.weekly_classifier(
-            "TEST", snapshot="fixture", as_of="2026-09-26", calendar="24/5", cost_bps_per_side=2
-        )
-        output = json.loads(capsys.readouterr().out)
-        assert output["status"] == "completed_evidence"
-    assert len(list((tmp_path / "diagnostics").glob("*/manifest.json"))) == 1
-    assert not _launchable("research diagnostic weekly-classifier")
-    assert _launchable("research compare")
 
 
 @pytest.mark.parametrize("cost", [-1, float("inf"), float("nan")])

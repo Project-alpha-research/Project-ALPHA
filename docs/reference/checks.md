@@ -34,7 +34,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | `changes` job: picks the conditional jobs | a path-filtered job silently skipped (unknown history selects all) | PR | 8 s |
 | `static` job: `uv lock --check`, `uv sync --locked` | a dependency change without its lock file | PR | 7 s (job 1.4 min) |
 | `static`: ruff lint and format | style and simple bug patterns (unused names, bad comparisons) | PR | 1 s |
-| `static`: import contracts (`lint-imports`) | import-linter 2.17 (forbidden, acyclic_siblings, private_modules, layers): a DAG or fence breach | PR | 0.4 s |
+| `static`: import contracts (`lint-imports`) | import-linter 2.17 (forbidden, acyclic_siblings, private_modules, layers): DAG breach | PR | 0.4 s |
 | `static`: context coupling (also last in `gate.py check`) | a deleted or renamed file still named by an unchanged context page | PR | not measured here |
 | `static`: mypy, one strict run over packages, apps, tests and harness scripts | type errors | PR | 45 s |
 | `static`: harness lint and doctor | a removed deny rule, unwired hook, lowered coverage floor or `-x` in CI | PR | 0.2 s |
@@ -101,7 +101,8 @@ read owner data, credentials or hidden tests.
   (nothing stored): `roadmap_index.py`, `status.py`, `commands_reference.py`; generators `generate_web_openapi.py`, `check_openapi_operations.py`;
   machine setup: `setup.sh` (wraps `setup_rdagent.sh`) and the machine section of `gate.py doctor`
   ([development loop](../operations/development-loop.md#set-up-a-fresh-machine)).
-- Tests: `tests/unit/test_gate_*.py`, `test_setup_script.py`, `test_git_guard.py`, `test_fs_*.py`, `test_roadmap_index.py`,
+- Tests: `tests/unit/test_gate_*.py` (the doctor's machine section is `test_gate_machine_doctor.py`),
+  `test_setup_script.py`, `test_git_guard.py`, `test_fs_*.py`, `test_roadmap_index.py`,
   `test_commands_reference.py`, `test_claude_harness_*.py`, `test_mutation_*.py`, `test_code_size.py` (the size limit,
   [engineering § Code size](invariants/engineering.md#code-size)) (all in `tests/unit/`).
 - Check: `uv run python scripts/gate.py check` (its mypy step covers the harness scripts listed in

@@ -42,6 +42,7 @@ MERGE_QUEUE_ONLY_FAILURES = (
     "tests/unit/test_ci_quick_tests_only.py",
     "tests/unit/test_ci_no_push_run.py",
     "tests/unit/test_ci_nightly_full_suite.py",
+    "tests/unit/test_jscpd_baseline.py",
 )
 
 EARLIER_ENTRIES = (

@@ -238,7 +238,7 @@ include = ["packages/*/src/**/*.py", "apps/*/src/**/*.py"]
 
 [tool.complexipy]
 # Cognitive complexity per function; today's offenders are in complexipy-snapshot.json, which only
-# shrinks. The rule: docs/reference/invariants/engineering.md (Readability (complexipy)).
+# shrinks. The rule: docs/reference/code-size.md (Readability (complexipy)).
 paths = ["packages", "apps", "workers", "scripts"]
 exclude = ["**/tests/**", "**/_vendor/**", "apps/alpha-web/frontend/**"]
 max-complexity-allowed = 60

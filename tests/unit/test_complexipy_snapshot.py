@@ -4,7 +4,7 @@ The installed complexipy runs with the real ``[tool.complexipy]`` table of ``pyp
 Today's offenders are recorded in ``complexipy-snapshot.json``; the tool passes them while they
 do not get worse and fails a new function above the limit. Compared with the snapshot on
 ``origin/main`` no entry may be added or raised, except a pure move. The rule:
-docs/reference/invariants/engineering.md (Readability (complexipy)).
+docs/reference/code-size.md (Readability (complexipy)).
 """
 
 import json

@@ -82,7 +82,8 @@ registry, and the blind semantic-read contract. The package is a projection laye
   identity and clock agreement, derives points only from the bound chart series, and emits only points
   available by the cutoff plus an aggregate masked count. Tested by `tests/unit/study/test_semantic.py`; its
   future-poison guard drove the read through alpha research and went with it (owner yes, 2026-11-26).
-- Its cutoff is an unverified acceptance-measurement reference until the CLI verifier composes it.
+- Its cutoff is an unverified acceptance-measurement reference; the CLI verifier that was to compose it
+  was removed with the research engines.
 
 ## External capabilities
 

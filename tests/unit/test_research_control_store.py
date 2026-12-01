@@ -4548,6 +4548,60 @@ def _close_decided_case(store: ControlStore, confirmation_id: str) -> None:
     )
 
 
+def test_agent_brief_embeds_promotion_reference_and_survives_as_of(tmp_path: Path) -> None:
+    store = ControlStore(tmp_path)
+    _project(store)
+    _, confirmation_id = _approved_contracts(store)
+    store.create_strategy_version(
+        PROJECT_ID,
+        strategy_name="double_bottom",
+        source_fingerprint="git:3333333",
+        definition={"detector": "causal-double-bottom-v1"},
+        parameter_space={"tolerance": [0.005, 0.01]},
+        research_contract_id=confirmation_id,
+        at=START + timedelta(minutes=17),
+    )
+    # The gate packet is gone, so no command records a promotion dossier: write the row directly.
+    payload = {
+        "packet_schema": "StrategyPromotionPacketV1",
+        "decision": {"contract_id": confirmation_id},
+        "gate_packet_reference": {"packet_id": "gp_recorded", "packet_hash": "h" * 64},
+    }
+    with store._transaction(write=True) as connection:
+        connection.execute(
+            """INSERT INTO research_context_packets (
+                packet_id, project_id, packet_kind, protocol_id, protocol_content_hash,
+                payload_json, created_by, created_at
+            ) VALUES (?, ?, 'strategy_promotion', NULL, NULL, ?, 'codex', ?)""",
+            (
+                "cp_" + "a" * 64,
+                PROJECT_ID,
+                json.dumps(payload),
+                control_store_module._at(START + timedelta(minutes=18)),
+            ),
+        )
+
+    context = store.get_agent_brief_context(PROJECT_ID)
+    promotion = context["research_promotion"]
+    assert isinstance(promotion, dict)
+    assert promotion["contract_id"] == confirmation_id
+    assert promotion["packet_id"] == "cp_" + "a" * 64
+    assert promotion["gate_packet_id"] == "gp_recorded"
+    assert promotion["gate_packet_hash"] == "h" * 64
+
+    # Point-in-time reads never inherit a later strategy selection or its promotion packet.
+    before_selection = store.get_agent_brief_context(
+        PROJECT_ID, as_of=START + timedelta(minutes=16, seconds=30)
+    )
+    assert before_selection["research_promotion"] is None
+    before_packet = store.get_agent_brief_context(
+        PROJECT_ID, as_of=START + timedelta(minutes=17, seconds=30)
+    )
+    assert before_packet["research_promotion"] is None
+    after = store.get_agent_brief_context(PROJECT_ID, as_of=START + timedelta(minutes=18))
+    assert after["research_promotion"] == promotion
+
+
 def test_advance_decision_cannot_close_now_the_gate_packet_is_gone(tmp_path: Path) -> None:
     store = ControlStore(tmp_path)
     _project(store)

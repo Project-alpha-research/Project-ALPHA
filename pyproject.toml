@@ -612,8 +612,10 @@ layers = [
     alpha_cli._crypto_acquisition_errors : alpha_cli._crypto_analysis :
     alpha_cli._crypto_asset_master_sources : alpha_cli._crypto_backfill :
     alpha_cli._crypto_backfill_evidence : alpha_cli._crypto_backfill_inspection :
-    alpha_cli._crypto_backfill_state : alpha_cli._crypto_bar_coverage : alpha_cli._crypto_panel :
-    alpha_cli._crypto_persistence : alpha_cli._crypto_snapshot_members : alpha_cli._data_health :
+    alpha_cli._crypto_backfill_state : alpha_cli._crypto_bar_coverage :
+    alpha_cli._crypto_bulk_access : alpha_cli._crypto_cli_io : alpha_cli._crypto_panel :
+    alpha_cli._crypto_persistence :
+    alpha_cli._crypto_snapshot_files : alpha_cli._crypto_snapshot_members : alpha_cli._data_health :
     alpha_cli._estimate : alpha_cli._execution_trace_schemas : alpha_cli._factor_eval_replay :
     alpha_cli._factor_eval_screen : alpha_cli._factor_eval_series : alpha_cli._forecast :
     alpha_cli._forecast_cache : alpha_cli._forecast_eval : alpha_cli._gauntlet :
@@ -637,7 +639,6 @@ layers = [
 ]
 ignore_imports = [
     "alpha_cli._archive_bars -> alpha_cli.spine.reserve",
-    "alpha_cli._backtest_run_inputs -> alpha_cli.crypto_data_cmds",
     "alpha_cli._context_gate -> alpha_cli.spine.reserve",
     "alpha_cli._context_gate -> alpha_cli.spine.setup_context",
     "alpha_cli._context_plan -> alpha_cli.spine.deflation",

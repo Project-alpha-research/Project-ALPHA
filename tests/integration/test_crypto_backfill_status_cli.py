@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_bulk_access, _crypto_cli_io, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 
@@ -113,7 +113,7 @@ def test_status_unverifiable_evidence_never_repairs_or_fetches(
             changed["manifest_id"],
             reason="inactive_quarantined",
             audit_sha256="a" * 64,
-            retired_at=crypto_data_cmds._now(),
+            retired_at=_crypto_cli_io._now(),
         )
     calls.clear()
     before = _fingerprint(root), _fingerprint(store.bulk_root)
@@ -153,7 +153,7 @@ def test_status_unconfigured_storage_is_honest_and_readonly(
     monkeypatch.setattr(
         crypto_data_cmds,
         "_bulk_store",
-        lambda: (_ for _ in ()).throw(crypto_data_cmds.BulkVolumeUnconfigured("SECRET_CANARY")),
+        lambda: (_ for _ in ()).throw(_crypto_bulk_access.BulkVolumeUnconfigured("SECRET_CANARY")),
     )
     result = _status()
     report = json.loads(result.stdout)

@@ -11,7 +11,7 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
-from alpha_cli.crypto_data_cmds import _bulk_store
+from alpha_cli._crypto_bulk_access import _bulk_store
 from alpha_core import DataError
 from alpha_core.config import AlphaSettings
 from alpha_data.crypto.contracts import canonical_bytes

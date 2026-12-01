@@ -10,7 +10,7 @@ from typing import cast
 
 import pytest
 
-from alpha_cli import crypto_data_cmds as commands
+from alpha_cli import _crypto_snapshot_files as commands
 from alpha_core import DataError
 
 

@@ -153,11 +153,11 @@ def test_archive_cli_manifest_and_margin_rule(
 
     from typer.testing import CliRunner
 
-    from alpha_cli import crypto_data_cmds
+    from alpha_cli import _crypto_bulk_access
     from alpha_cli.main import app
 
     _archive(monkeypatch)
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: archive_store)
+    monkeypatch.setattr(_crypto_bulk_access, "_bulk_store", lambda: archive_store)
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
     args = [
         "backtest",

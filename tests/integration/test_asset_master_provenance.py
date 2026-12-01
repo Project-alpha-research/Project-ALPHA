@@ -13,7 +13,7 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_bulk_access, _crypto_snapshot_files, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 from alpha_data.crypto.ingestion import ingest_provider_payload
@@ -39,6 +39,7 @@ def evidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     store.bulk_root.mkdir()
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
     for name in ["fetch_bybit_public", "_acquire_result"]:
         monkeypatch.setattr(
             crypto_data_cmds, name, lambda *a, **k: pytest.fail("no provider action")
@@ -227,13 +228,16 @@ def test_unsupported_provenance_is_not_inferred_for_legacy_master(
     from alpha_data.crypto.asset_master import AssetMaster
 
     store, ids, master, root = evidence
-    decoded = crypto_data_cmds._read_asset_master(master)
+    decoded = _crypto_snapshot_files._read_asset_master(master)
     candidate = AssetMaster(
         decoded.identities, source_manifest_ids=() if fault == "unbound" else (ids[2], ids[1])
     )
-    crypto_data_cmds._write_asset_master(candidate)
+    _crypto_snapshot_files._write_asset_master(candidate)
     # Historical content decoding remains available and byte/schema compatible.
-    assert crypto_data_cmds._read_asset_master(candidate.version).to_dict() == candidate.to_dict()
+    assert (
+        _crypto_snapshot_files._read_asset_master(candidate.version).to_dict()
+        == candidate.to_dict()
+    )
     before = fingerprint(root)
     assert invoke("asset-master-verify", candidate.version).exit_code != 0
     assert snapshot(ids[2], candidate.version).exit_code != 0
@@ -246,7 +250,7 @@ def test_valid_artifact_under_wrong_filename_cannot_substitute_requested_master(
     from alpha_data.crypto.asset_master import AssetMaster
 
     store, ids, master, root = evidence
-    decoded = crypto_data_cmds._read_asset_master(master)
+    decoded = _crypto_snapshot_files._read_asset_master(master)
     different = AssetMaster(
         tuple(
             replace(i, coingecko_id="other-token") if not i.native_asset else i
@@ -255,7 +259,7 @@ def test_valid_artifact_under_wrong_filename_cannot_substitute_requested_master(
         source_manifest_ids=decoded.source_manifest_ids,
     )
     assert different.version != master
-    path = crypto_data_cmds._asset_master_root() / (master + ".json")
+    path = _crypto_bulk_access._asset_master_root() / (master + ".json")
     path.write_text(json.dumps(different.to_dict()))
     result = invoke("asset-master-verify", master)
     assert result.exit_code != 0 and "requested version" in result.output
@@ -278,7 +282,7 @@ def test_asset_master_publication_is_inside_existing_admission_lock(
 
     store, ids, master, root = evidence
     held = []
-    writer = crypto_data_cmds._write_asset_master
+    writer = _crypto_snapshot_files._write_asset_master
 
     @contextmanager
     def locked() -> Any:
@@ -311,7 +315,7 @@ def test_future_catalog_append_never_rebinds_frozen_master(evidence: Any) -> Non
     store, ids, master, root = evidence
     first = snapshot(ids[2], master)
     assert first.exit_code == 0, first.output
-    old = crypto_data_cmds._read_asset_master(master)
+    old = _crypto_snapshot_files._read_asset_master(master)
     future = NOW + timedelta(days=1)
     dataset = CryptoDatasetIdentityV1.from_dict(store.verify_manifest(ids[0])["dataset"])
     frame = pl.DataFrame(
@@ -345,7 +349,7 @@ def test_future_catalog_append_never_rebinds_frozen_master(evidence: Any) -> Non
         ids[1],
     )
     assert changed.exit_code == 0 and json.loads(changed.stdout)["asset_master_version"] != master
-    assert crypto_data_cmds._read_asset_master(master).to_dict() == old.to_dict()
+    assert _crypto_snapshot_files._read_asset_master(master).to_dict() == old.to_dict()
     assert invoke("asset-master-verify", master).exit_code == 0
     assert snapshot(ids[2], master).stdout == first.stdout
 
@@ -410,8 +414,8 @@ def test_snapshot_member_reopen_failure_is_read_only(evidence: Any, fault: str) 
         (store.manifest_root / (ids[2] + ".json")).unlink()
     elif fault == "snapshot_alias":
         alias = "a" * 64 if sid != "a" * 64 else "b" * 64
-        path = crypto_data_cmds._snapshot_root() / (alias + ".json")
-        path.write_bytes((crypto_data_cmds._snapshot_root() / (sid + ".json")).read_bytes())
+        path = _crypto_bulk_access._snapshot_root() / (alias + ".json")
+        path.write_bytes((_crypto_bulk_access._snapshot_root() / (sid + ".json")).read_bytes())
         sid = alias
     elif fault == "raw_bytes":
         raw = store.verify_manifest(original["input_manifest_ids"][0])

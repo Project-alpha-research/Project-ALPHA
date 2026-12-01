@@ -46,7 +46,7 @@ def assemble_context(context: AssistantContext, root: Path) -> list[dict[str, An
         provenance: dict[str, Any] | None
         if context.manifest_id:
             from alpha_cli._chart_data import load_chart_dataset
-            from alpha_cli.crypto_data_cmds import _bulk_store
+            from alpha_cli._crypto_bulk_access import _bulk_store
 
             bars, provenance = load_chart_dataset(
                 _bulk_store(), context.manifest_id, symbol=context.symbol, as_of=context.as_of

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import math
 import os
@@ -40,11 +39,22 @@ from alpha_cli._crypto_asset_master_sources import (
     builtin_asset_master,
     verify_asset_master_sources,
 )
-from alpha_cli._crypto_persistence import write_immutable_json
+from alpha_cli._crypto_bulk_access import BulkVolumeUnconfigured, _asset_master_root, _snapshot_root
+from alpha_cli._crypto_bulk_access import _bulk_store as _bulk_store
+from alpha_cli._crypto_cli_io import _emit, _family, _now
+from alpha_cli._crypto_snapshot_files import (
+    _SHA256,
+    _integrity_verified_snapshot,
+    _qualified_normalized_frame,
+    _read_asset_master,
+    _snapshot_asset_master,
+    _verified_asset_master,
+    _verified_snapshot,
+    _write_asset_master,
+    _write_snapshot,
+)
 from alpha_cli._crypto_snapshot_members import (
-    check_dataset_ranges,
     resolve_creation_members,
-    resolve_member,
 )
 from alpha_cli.research_crypto_data import load_crypto_crowding_observations
 from alpha_cli.research_crypto_strategy import load_hedged_basis_observations
@@ -122,7 +132,6 @@ from alpha_data.crypto.research import (
     CryptoResearchEligibilityV1,
     CryptoResearchPurpose,
     assess_crypto_dataset_requirements,
-    assess_crypto_snapshot,
 )
 from alpha_data.crypto.storage import CryptoBulkStore
 from alpha_data.crypto.verification import DEFAULT_METADATA_READ_BYTES
@@ -198,7 +207,6 @@ _OBSERVATIONS_PER_DAY: Final = {
     "tick": 100_000,
 }
 _NATIVE_NETWORKS: Final = {"BTC": "bitcoin", "ETH": "ethereum", "XRP": "xrp", "SOL": "solana"}
-_SHA256: Final = re.compile(r"^[0-9a-f]{64}$")
 
 
 @dataclass(frozen=True)
@@ -319,86 +327,6 @@ def _top_pools_frame(payload: bytes, *, network: str, fetched_at: datetime) -> p
     )
 
 
-def _emit(value: object, *, json_out: bool) -> None:
-    typer.echo(
-        json.dumps(value, sort_keys=True, allow_nan=False)
-        if json_out
-        else json.dumps(value, sort_keys=True, indent=2, allow_nan=False)
-    )
-
-
-def _family(value: str) -> CryptoFamily:
-    if value not in FAMILY_AUTHORITIES:
-        raise typer.BadParameter(
-            f"unknown crypto dataset family {value!r}; use `alpha crypto-data catalog`"
-        )
-    return value
-
-
-def _now() -> datetime:
-    return datetime.now(UTC)
-
-
-class BulkVolumeUnconfigured(DataError):
-    """No external volume is configured at all.
-
-    Distinct from every other bulk-volume failure (unmounted, wrong UUID, not
-    writable), which mean something is *wrong* and must fail loud. Nothing is
-    configured means there is simply nothing to describe, so the read-only
-    projections answer honestly and empty — the way ``storage`` already does.
-    """
-
-
-def _bulk_store() -> CryptoBulkStore:
-    from alpha_cli.crypto_bulk_store import configured_crypto_bulk_store
-
-    settings = AlphaSettings()
-    if (
-        not settings.bulk_volume_uuid
-        and settings.bulk_storage_backend == "macos_volume_uuid"
-        and not (settings.data_dir / "crypto" / "storage-config.json").exists()
-    ):
-        raise BulkVolumeUnconfigured("crypto bulk volume UUID is not configured")
-    return configured_crypto_bulk_store(settings)
-
-
-def _snapshot_root() -> Path:
-    return AlphaSettings().data_dir / "crypto" / "snapshots"
-
-
-def _asset_master_root() -> Path:
-    return AlphaSettings().data_dir / "crypto" / "asset-masters"
-
-
-def _write_asset_master(master: AssetMaster) -> None:
-    root = _asset_master_root()
-    root.mkdir(parents=True, exist_ok=True)
-    write_immutable_json(
-        root / f"{master.version}.json",
-        master.to_dict(),
-        collision="crypto asset-master identity collision",
-    )
-
-
-def _read_asset_master(version: str) -> AssetMaster:
-    if _SHA256.fullmatch(version) is None:
-        raise DataError("crypto asset-master version is invalid")
-    try:
-        raw = json.loads((_asset_master_root() / f"{version}.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise DataError("crypto asset-master is unavailable or corrupt") from exc
-    master = AssetMaster.from_dict(raw)
-    if master.version != version:
-        raise DataError("crypto asset-master file identity does not match its requested version")
-    return master
-
-
-def _verified_asset_master(store: CryptoBulkStore, version: str) -> AssetMaster:
-    master = _read_asset_master(version)
-    verify_asset_master_sources(store, master)
-    return master
-
-
 def _stable_resource_revision_lineage(
     store: CryptoBulkStore,
     *,
@@ -412,73 +340,6 @@ def _stable_resource_revision_lineage(
     """
     return store.stable_resource_revision_lineage(
         dataset=dataset, request=request, response_sha256=response_sha256
-    )
-
-
-def _write_snapshot(snapshot: CryptoSnapshotV1) -> None:
-    root = _snapshot_root()
-    root.mkdir(parents=True, exist_ok=True)
-    write_immutable_json(
-        root / f"{snapshot.snapshot_id}.json",
-        snapshot.to_dict(),
-        collision="crypto snapshot identity collision",
-    )
-
-
-def _read_snapshot(snapshot_id: str) -> CryptoSnapshotV1:
-    if _SHA256.fullmatch(snapshot_id) is None:
-        raise DataError("crypto snapshot id is invalid")
-    root = _snapshot_root()
-    path = root / f"{snapshot_id}.json"
-    if path.is_symlink() or any(parent.is_symlink() for parent in path.parents):
-        raise DataError("crypto snapshot path is unsafe")
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise DataError("crypto snapshot is unavailable or corrupt") from exc
-    snapshot = CryptoSnapshotV1.from_dict(raw)
-    if snapshot.snapshot_id != snapshot_id:
-        raise DataError("crypto snapshot file identity does not match its requested id")
-    return snapshot
-
-
-def _verify_snapshot_members(
-    snapshot_id: str,
-    *,
-    required_families: tuple[CryptoFamily, ...],
-    purpose: CryptoResearchPurpose,
-) -> tuple[CryptoSnapshotV1, dict[str, CryptoQualityReportV1], CryptoResearchEligibilityV1]:
-    """Reverify one snapshot's bytes and identity."""
-    snapshot = _read_snapshot(snapshot_id)
-    store = _bulk_store()
-    if snapshot.asset_master_version not in REVIEWED_NATIVE_LABELS:
-        master = _verified_asset_master(store, snapshot.asset_master_version)
-        if master.version != snapshot.asset_master_version:
-            raise DataError("crypto snapshot asset-master identity is mismatched")
-    retained = store.inventory()
-    raw_by_id = {str(manifest["manifest_id"]): manifest for manifest in retained}
-    reports: dict[str, CryptoQualityReportV1] = {}
-    for member in snapshot.members:
-        manifest = resolve_member(member, retained, raw_by_id)
-        reports[member.artifact_sha256] = CryptoQualityReportV1.from_dict(manifest.get("quality"))
-    check_dataset_ranges((member, reports[member.artifact_sha256]) for member in snapshot.members)
-    projection = assess_crypto_snapshot(
-        snapshot,
-        quality_reports=reports,
-        required_families=required_families,
-        purpose=purpose,
-    )
-    return snapshot, reports, projection
-
-
-def _verified_snapshot(
-    snapshot_id: str,
-    *,
-    required_families: tuple[CryptoFamily, ...],
-    purpose: CryptoResearchPurpose,
-) -> tuple[CryptoSnapshotV1, dict[str, CryptoQualityReportV1], CryptoResearchEligibilityV1]:
-    return _verify_snapshot_members(
-        snapshot_id, required_families=required_families, purpose=purpose
     )
 
 
@@ -542,14 +403,6 @@ def _crypto_crowding_requirements(
             )
         )
     return tuple(requirements)
-
-
-def _snapshot_asset_master(snapshot: CryptoSnapshotV1) -> AssetMaster:
-    return (
-        AssetMaster.with_reviewed_native_assets(snapshot.asset_master_version)
-        if snapshot.asset_master_version in REVIEWED_NATIVE_LABELS
-        else _verified_asset_master(_bulk_store(), snapshot.asset_master_version)
-    )
 
 
 def _verified_crypto_crowding_snapshot(
@@ -712,14 +565,6 @@ def crypto_hedged_basis_observations(
     return load_hedged_basis_observations(
         snapshot, reports, bulk_root=_bulk_store().bulk_root, before_reserved=before_reserved
     )
-
-
-def _integrity_verified_snapshot(snapshot_id: str) -> tuple[CryptoSnapshotV1, bool]:
-    """Verify historical bytes and identity; report whether the snapshot is research-eligible."""
-    snapshot, _, projection = _verify_snapshot_members(
-        snapshot_id, required_families=(), purpose="research"
-    )
-    return snapshot, projection.eligible
 
 
 def crypto_snapshot_registration(snapshot_id: str, *, symbol: str) -> dict[str, object]:
@@ -3003,37 +2848,6 @@ def feature_show(
     except DataError as exc:
         raise typer.BadParameter(str(exc)) from exc
     _emit(result, json_out=json_out)
-
-
-def _qualified_normalized_frame(
-    store: CryptoBulkStore,
-    manifest_id: str,
-    *,
-    family: CryptoFamily,
-    instrument: str | None = None,
-) -> tuple[pl.DataFrame, CryptoQualityReportV1]:
-    store.require_active(manifest_id)
-    manifest, payload = store.read_verified_normalized(manifest_id, max_bytes=32 * 1024 * 1024)
-    if manifest.get("artifact_kind") != "normalized":
-        raise DataError("crypto asset-master sources must be normalized artifacts")
-    dataset = CryptoDatasetIdentityV1.from_dict(manifest.get("dataset"))
-    quality_report = CryptoQualityReportV1.from_dict(manifest.get("quality"))
-    if (
-        dataset.family != family
-        or dataset.provider != FAMILY_AUTHORITIES[family]
-        or (instrument is not None and dataset.instrument != instrument)
-    ):
-        raise DataError(f"crypto asset-master source is not authoritative {family}")
-    if quality_report.state != "qualified":
-        raise DataError("crypto asset-master sources must be mechanically qualified")
-    artifact_key = manifest.get("artifact_key")
-    if not isinstance(artifact_key, str):
-        raise DataError("crypto asset-master source artifact key is invalid")
-    try:
-        frame = pl.read_parquet(io.BytesIO(payload))
-    except (OSError, pl.exceptions.PolarsError) as exc:
-        raise DataError("crypto asset-master source artifact is unreadable") from exc
-    return frame, quality_report
 
 
 _DEFAULT_BINANCE_HOURLY_SCOPES: Final = (

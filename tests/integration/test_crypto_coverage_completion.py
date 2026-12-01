@@ -9,7 +9,7 @@ from urllib.request import Request
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_snapshot_files, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_core import DataError
 from alpha_data.crypto.contracts import (
@@ -318,7 +318,7 @@ def test_asset_master_rejects_requested_detail_as_a_catalog_source(tmp_path: Pat
             return manifest, b"not parquet: rejected before the payload is parsed"
 
     with pytest.raises(DataError, match="authoritative asset_metadata"):
-        crypto_data_cmds._qualified_normalized_frame(
+        _crypto_snapshot_files._qualified_normalized_frame(
             cast(CryptoBulkStore, DetailStore()),
             "b" * 64,
             family="asset_metadata",
@@ -376,8 +376,8 @@ def test_crypto_cli_translates_immutable_control_artifact_failures(
     def blocked(*_args: object, **_kwargs: object) -> object:
         raise DataError("fixture control artifact is invalid")
 
-    monkeypatch.setattr(crypto_data_cmds, "_read_asset_master", blocked)
-    monkeypatch.setattr(crypto_data_cmds, "_read_snapshot", blocked)
+    monkeypatch.setattr(_crypto_snapshot_files, "_read_asset_master", blocked)
+    monkeypatch.setattr(_crypto_snapshot_files, "_read_snapshot", blocked)
 
     class UnusedStore:
         # Asset-master commands now open the bulk store to verify sources; the control
@@ -386,6 +386,7 @@ def test_crypto_cli_translates_immutable_control_artifact_failures(
             raise AssertionError(f"bulk store used before control artifact read: {name}")
 
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", UnusedStore)
+    monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", UnusedStore)
     commands = (
         ["crypto-data", "asset-master-verify", "a" * 64, "--json"],
         ["crypto-data", "snapshot-verify", "a" * 64, "--json"],

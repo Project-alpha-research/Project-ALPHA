@@ -14,7 +14,7 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _archive_bars, _hypothesis_scan, _runner, crypto_data_cmds
+from alpha_cli import _archive_bars, _crypto_bulk_access, _hypothesis_scan, _runner
 from alpha_cli.main import app
 from alpha_core import Bar
 from alpha_core.corporate import ActionType, CorporateAction
@@ -390,7 +390,7 @@ def _replay(
         return bars
 
     monkeypatch.setattr(_archive_bars, "load_archive_bars", wrapped)
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(_crypto_bulk_access, "_bulk_store", lambda: store)
     monkeypatch.setenv("ALPHA_DATA_DIR", str(home))
     args = ["backtest", "run", "BTCUSDT", "--manifest-id", manifest_id, "--timeframe", "1D"]
     args += ["--strategy", "ma_crossover", "--account-type", "MARGIN", *extra]

@@ -37,7 +37,7 @@ def run_price_command(
 def chart_datasets_command(json_out: bool = typer.Option(False, "--json")) -> None:
     """Discover qualified external archive chart datasets without hashing all artifacts."""
     from alpha_cli._chart_data import chart_datasets
-    from alpha_cli.crypto_data_cmds import BulkVolumeUnconfigured, _bulk_store
+    from alpha_cli._crypto_bulk_access import BulkVolumeUnconfigured, _bulk_store
 
     try:
         store = _bulk_store()

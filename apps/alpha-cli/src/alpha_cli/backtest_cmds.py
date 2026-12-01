@@ -382,7 +382,7 @@ def _run_hold(
     """The run's cut-off. An archive read (``--manifest-id``) is cut by the same rule."""
     if manifest_id is not None:
         from alpha_cli._archive_bars import hold_archive
-        from alpha_cli.crypto_data_cmds import _bulk_store
+        from alpha_cli._crypto_bulk_access import _bulk_store
 
         return hold_archive(_bulk_store(), manifest_id, symbol, as_of)
     return reserve.hold(

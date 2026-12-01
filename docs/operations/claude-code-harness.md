@@ -74,7 +74,7 @@ Subagent native `disallowedTools` settings are separate and retained.
 These tool-boundary rules are **not an operating-system filesystem sandbox**. Arbitrary process
 execution must remain constrained by the runtime's native sandbox and agent instructions; removing
 the shell-text parser does not create stronger process isolation. The bounded MCP server and
-application owner-auth enforcement remain authoritative regardless of adapter presence.
+the CLI's owner-only command refusals remain authoritative regardless of adapter presence.
 
 ## Quantitative and domain controls
 

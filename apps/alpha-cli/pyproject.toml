@@ -17,7 +17,6 @@ dependencies = [
     "numpy>=1.26",
     "polars>=1.0",
     "nautilus-trader[ib,docker]==1.228.0",
-    "webauthn==3.0.0",
     "matplotlib>=3.9",
     "pyarrow>=23.0.1",
     "exchange-calendars==4.13.2",

@@ -49,7 +49,7 @@ See the capabilities below on `uv run python scripts/status.py`.
 - **Workspaces:** `packages/alpha-research`, `packages/alpha-study`, `research`
 - **Capabilities:** `research-cases`, `quick-screening`
 - Code: `packages/alpha-research/src/`, `packages/alpha-study/src/`; cases, decisions and the control
-  store in `apps/alpha-cli/src/alpha_cli/` (`research_cmds.py`, `control_store.py`, `owner_auth.py`).
+  store in `apps/alpha-cli/src/alpha_cli/` (`research_cmds.py`, `control_store.py`).
 - Tests: `tests/smoke/test_research_smoke.py`, and the research tests under `tests/unit/`.
 - How to run a case, phase by phase: [research routing](../../research-method.md#the-older-staged-lane)
   and the [research method](../../research-method.md). New ideas go through the playbook instead

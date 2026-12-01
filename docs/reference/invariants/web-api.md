@@ -9,7 +9,6 @@ sources:
   - tests/unit/test_web_*.py
   - tests/integration/test_web_api_*.py
   - tests/integration/test_openapi_safe_routes.py
-  - tests/unit/test_owner_local_confirmation.py
   - tests/unit/test_run_context_authority.py
 ---
 
@@ -49,8 +48,8 @@ as JSON and SSE (server-sent events, a one-way live stream) and serves the built
 - Job ETA is honest: the median duration of finished jobs with the same command path in this web process. With no such
   sample progress is `indeterminate` (no ETA); an estimate never shows more than 95 % before the job ends.
 - The generic launcher `POST /api/jobs` classifies argv with `alpha_cli.catalog.classify_generic_command`:
-  - `owner_only` commands are refused (for example `owner-auth`, `project`, `suite`, `provider`, `assistant`, most
-    `research` and `paper` verbs). Enforced by `tests/unit/test_web_local_origin.py`.
+  - `owner_only` commands are refused (for example `project`, `suite`, `provider`, `assistant`, most `research` and
+    `paper` verbs). Enforced by `tests/integration/test_web_api_jobs.py`.
   - An argv root that is not a classified `alpha` command (`unknown`) is refused with 422 before any subprocess or
     job record exists, with or without a run context.
   - `empirical` commands need an explicit run context, resolved by `run_authority.resolve_run_context`. A missing or

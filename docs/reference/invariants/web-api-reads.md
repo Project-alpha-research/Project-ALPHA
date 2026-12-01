@@ -15,7 +15,6 @@ What the Workstation backend reads, writes and relays. The other backend rules a
 
 - Never open the CLI's SQLite control store (`control/workstation.sqlite3`) from web code. Read control-plane state
   through `alpha ... --json`. `_activity.py` only stats the file and its `-wal`/`-shm` sidecars to detect change.
-  The one in-process writer is the owner-auth seam, which records challenges and receipts in the control store.
 - Read runs only through bounded seams (`alpha_cli.run_store`, `artifact_contract.verify_manifest_artifacts`,
   `run_projection`). Operational state needs its own governed public seam — do not scan `RUN_DIRS` for it.
 - The web code writes no file itself. Saved layouts and named workspaces were removed (the screen that saved them is gone).

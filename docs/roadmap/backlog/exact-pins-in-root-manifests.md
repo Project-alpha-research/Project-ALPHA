@@ -8,7 +8,7 @@
 Rule 4 of the glue rules asks for exact versions with checksums, and an upgrade as its own pull
 request. The main install meets the first half only through `uv.lock`: most `pyproject.toml`
 files under `packages/` and `apps/` give ranges (`pandas>=2.0`, `polars>=1.0`, `ccxt>=4.0`); only
-NautilusTrader, exchange_calendars and webauthn are exact. So refreshing the lock for one
+NautilusTrader and exchange_calendars are exact. So refreshing the lock for one
 library can move many others in the same change, and nothing forces a side-by-side check.
 
 ## What "done" looks like

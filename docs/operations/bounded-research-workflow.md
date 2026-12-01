@@ -37,13 +37,13 @@ The `ResearchWorkflowPlan` and `SpecialistReview` contracts and the `BaselineExe
 
 ## Executable bounded baseline
 
-Write a JSON plan (use your verified snapshot and symbol):
+The removed controller read a JSON plan such as:
 
 ```json
 {"symbol":"SPY","snapshot":"my-frozen-snapshot","as_of":"2025-12-31","seconds":900}
 ```
 
-Run `alpha research diagnostic run-plan plan.json`. The closed configuration supports the momentum lookback/skip/volatility/rebalance settings, costs, leverage up to one, starting cash, validation train/test/embargo and seed. It fixes CASH/long-only, 252 periods/year and one worker. Existing validation default null/resampling settings are retained. There are no arbitrary commands, extra flags, owner overrides or tuning loops. Strategies other than `ts_momentum` and `rules` require a separate operator; do not relabel this baseline as a regime study or a completed general research question.
+The closed configuration supported the momentum lookback/skip/volatility/rebalance settings, costs, leverage up to one, starting cash, validation train/test/embargo and seed. It fixes CASH/long-only, 252 periods/year and one worker. Existing validation default null/resampling settings are retained. There are no arbitrary commands, extra flags, owner overrides or tuning loops. Strategies other than `ts_momentum` and `rules` require a separate operator; do not relabel this baseline as a regime study or a completed general research question.
 
 JSON booleans are rejected for numeric plan fields and `schema_version` before the frozen plan is
 hashed; otherwise `true` could silently become `1` or `1.0`. Existing Pydantic numeric coercions
@@ -79,8 +79,8 @@ plan = {"symbol": "SPY", "snapshot": "my-frozen-snapshot", "as_of": "2025-12-31"
 Path("plan.json").write_text(json.dumps(plan))
 ```
 
-Then use the same `alpha research diagnostic run-plan plan.json` command. The parser validates
-and canonicalizes the embedded string before identity is calculated. Changing a saved name later
+The parser validated
+and canonicalized the embedded string before identity was calculated. Changing a saved name later
 has no effect. The controller publishes exact UTF-8 canonical bytes in its immutable `rules.json`;
 both children receive `--rules-file PATH --rules-sha256 SHA256`. These inputs are exclusive with
 `--rules NAME`, must be supplied together, and require `--strategy rules`. Each child reads once,

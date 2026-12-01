@@ -560,6 +560,110 @@ def test_evidence_hub_partitions_closed_case_findings_for_and_against(
         }
 
 
+def test_evidence_hub_data_section_lists_registered_datasets_without_touching_effect_dimensions(
+    tmp_path: Path,
+) -> None:
+    from typing import cast as _cast
+
+    from alpha_cli.control_store import ControlStore as _Store
+    from alpha_cli.research_gate_packet import research_evidence_hub_projection
+
+    store = _Store(tmp_path)
+    captured = store.capture_research_case(
+        name="AAPL drifts after gap days",
+        hypothesis="AAPL drifts after gap days",
+        falsification_criterion="Reject when required negative controls or power fail.",
+        draft_payload=_double_bottom_4h_draft(resolved=False),
+        created_by="owner",
+        next_action="Owner answers the 3 material definition questions in one batch.",
+        responsibility="owner",
+    )
+    project_id = str(_cast(dict[str, object], captured["project"])["project_id"])
+    # Bind the active contract's fingerprint to a registrable instrument for this test.
+    summary = store.research_case_summary(project_id)
+    contract = _cast(dict[str, object], summary["active_contract"])
+    payload = dict(_cast(dict[str, object], contract["payload"]))
+    payload["chart_fingerprint"] = {
+        **_cast(dict[str, object], payload.get("chart_fingerprint", {}) or {}),
+        "instrument": "AAPL",
+    }
+    ref = store.register_research_dataset(
+        dataset_kind="store_slice",
+        instrument="AAPL",
+        provider="fake",
+        start_ts="2020-01-01",
+        end_ts="2020-06-01",
+        bar_duration_minutes=None,
+        origin={"provenance_sha256": "a" * 64},
+        registered_by="owner",
+    )
+    store.record_research_dataset_audit(
+        str(ref["ref_id"]),
+        project_id=project_id,
+        run_id="feedfacefeedface",
+        summary={
+            "audit_schema": "ResearchDataAuditV1",
+            "blocking_count": 0,
+            "limiting_count": 0,
+            "notes": [],
+        },
+    )
+
+    class _InstrumentStore:
+        def __getattr__(self, name: str) -> object:
+            return getattr(store, name)
+
+        def research_gate_packet_inputs(
+            self, project_id: str, *, ledger_limit: int = 10_000
+        ) -> dict[str, object]:
+            return store.research_gate_packet_inputs(project_id, ledger_limit=ledger_limit)
+
+        def list_research_datasets(
+            self, *, instrument: str | None = None, limit: int = 100, offset: int = 0
+        ) -> list[dict[str, object]]:
+            return store.list_research_datasets(instrument=instrument, limit=limit, offset=offset)
+
+        def list_source_claims(
+            self,
+            project_id: str,
+            *,
+            include_history: bool = False,
+            limit: int = 200,
+            offset: int = 0,
+        ) -> list[dict[str, object]]:
+            return store.list_source_claims(
+                project_id, include_history=include_history, limit=limit, offset=offset
+            )
+
+        def list_research_sources(
+            self, project_id: str, *, limit: int = 200, offset: int = 0
+        ) -> list[dict[str, object]]:
+            return store.list_research_sources(project_id, limit=limit, offset=offset)
+
+        def list_research_source_packs(
+            self, project_id: str, *, limit: int = 100, offset: int = 0
+        ) -> list[dict[str, object]]:
+            return store.list_research_source_packs(project_id, limit=limit, offset=offset)
+
+        def research_case_summary(self, pid: str) -> dict[str, object]:
+            row = store.research_case_summary(pid)
+            active = _cast(dict[str, object], row["active_contract"])
+            return {**row, "active_contract": {**active, "payload": payload}}
+
+    hub = research_evidence_hub_projection(_InstrumentStore(), project_id)
+    sections = _cast(dict[str, object], hub["sections"])
+    data_section = _cast(dict[str, object], sections["data"])
+    datasets = _cast(list[dict[str, object]], data_section["registered_datasets"])
+    assert [row["ref_id"] for row in datasets] == [ref["ref_id"]]
+    assert data_section["status"] == "STRONG"
+    # A clean data audit may never flip effect or falsification dimensions.
+    overview = _cast(dict[str, object], sections["overview"])
+    states = _dimension_states(_cast(dict[str, object], overview["scorecard"]))
+    assert states["data_quality"] == "strong"
+    assert states["effect_existence"] == "not_tested"
+    assert states["falsification"] == "not_tested"
+
+
 def test_scorecard_data_quality_reflects_registered_datasets_and_audits() -> None:
     from alpha_cli.research_gate_packet import derive_research_scorecard
     from tests.unit.test_research_control_store import _payload

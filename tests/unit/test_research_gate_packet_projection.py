@@ -153,6 +153,186 @@ def _card_by_field(card: dict[str, object]) -> dict[str, dict[str, object]]:
     return by_id
 
 
+def _double_bottom_4h_draft(*, resolved: bool) -> dict[str, object]:
+    """The material fields of the retired intake draft for one SPY 4h double-bottom idea.
+
+    ``resolved`` answers the three material questions with the synthetic SPY 60-minute bundle;
+    otherwise the three questions stay open and the chart, event timing and claim stay
+    UNRESOLVED, as the retired `alpha research draft` left them.
+    """
+    from alpha_cli.research_analysis_plan import default_analysis_plan_v2
+
+    draft: dict[str, object] = {
+        "schema": "ResearchContractV1",
+        "scope": "exploration",
+        "raw_idea": "SPY bounces after double bottoms on the 4h chart",
+        "thesis": {
+            "mechanism": "Provisional: revisited local support may concentrate demand or "
+            "reduce near-term selling pressure, producing conditional short-horizon mean "
+            "reversion.",
+            "prediction": "The point-in-time-valid event has a more positive forward return "
+            "than pre-event matched controls after declared costs.",
+            "interpretation": "point-in-time-valid predictive association; not a causal effect",
+        },
+        "required_falsifiers": [
+            "pseudo-pattern control",
+            "shuffled-event control",
+            "randomized-price null",
+            "single-trough control",
+            "weekday-only planted-confounder control",
+        ],
+        "confounders": [
+            "calendar and day of week",
+            "trend, volatility, drawdown, gap, and volume state",
+            "VIX and volatility term structure",
+            "breadth, rates, macro events, and market regime",
+            "session and chart construction",
+            "related-index behavior",
+        ],
+        "statistical_policy": {
+            "primary_claim_count": 1,
+            "familywise_alpha": 0.05,
+            "prospective_power": 0.9,
+        },
+        "stop_rules": [
+            "insufficient effective events for prospective power",
+            "required falsifier or negative control rejects the thesis",
+            "no registered continuation trigger fires",
+            "approved budget exhausted",
+            "approved contract must change",
+            "job fails after two safe retries",
+        ],
+    }
+    common_chart: dict[str, object] = {
+        "provider": "GATE4_QUALIFIED_RESEARCH_PROVIDER_REQUIRED",
+        "timezone": "America/New_York",
+        "timestamp_semantics": "bar_close_available",
+        "adjustment_basis": "point_in_time",
+    }
+    event: dict[str, object] = {
+        "name": "double_bottom",
+        "records_both_trough_times": True,
+        "fires_only_when_confirmable": True,
+        "right_pivot_moves_event_forward": True,
+        "neckline_is_separate_variant": True,
+        "overlapping_outcomes": "purge",
+    }
+    if not resolved:
+        return {
+            **draft,
+            "approval_ready": False,
+            "blocking_questions": [
+                {
+                    "id": "chart_construction",
+                    "prompt": "Which exact instrument and equal-duration chart defines the claim?",
+                },
+                {
+                    "id": "event_availability",
+                    "prompt": "When is the event knowable without future information?",
+                },
+                {
+                    "id": "primary_outcome",
+                    "prompt": "What single horizon and minimum useful move defines a bounce?",
+                },
+            ],
+            "resolved_material_choices": {},
+            "chart_fingerprint": {**common_chart, "status": "UNRESOLVED"},
+            "event_definition": {**event, "availability": "UNRESOLVED"},
+            "primary_claim": {"status": "UNRESOLVED"},
+            "analysis_plan": {"status": "UNRESOLVED"},
+        }
+    return {
+        **draft,
+        "approval_ready": True,
+        "blocking_questions": [],
+        "resolved_material_choices": {
+            "chart_construction": "spy_rth_60m_four_hour_window",
+            "event_availability": "second_trough_confirmable",
+            "primary_outcome": "four_trading_hour_return_25bp",
+        },
+        "chart_fingerprint": {
+            **common_chart,
+            "provider": "alpha_synthetic_fixture",
+            "instrument": "SYNTHETIC_SPY",
+            "venue": "SYNTHETIC",
+            "timezone": "UTC",
+            "session": "synthetic_equal_duration",
+            "bar_duration_minutes": 60,
+            "pattern_window_trading_minutes": 240,
+            "anchor": "SYNTHETIC_EPOCH",
+            "adjustment_basis": "synthetic_not_applicable",
+            "timestamp_semantics": "bar_end_available",
+        },
+        "event_definition": {**event, "availability": "second_trough_confirmable"},
+        "primary_claim": {
+            "estimand": "event_minus_matched_control_arithmetic_return",
+            "endpoint": "forward_arithmetic_return",
+            "horizon_trading_minutes": 240,
+            "direction": "positive",
+            "minimum_effect_return": 0.0025,
+        },
+        "analysis_plan": default_analysis_plan_v2(horizon_bars=4),
+    }
+
+
+def test_hypothesis_card_renders_resolved_draft_complete() -> None:
+    from alpha_cli.research_gate_packet import research_hypothesis_card
+
+    card = research_hypothesis_card(_double_bottom_4h_draft(resolved=True))
+    assert card["card_schema"] == "HypothesisCardV1"
+    assert card["total_fields"] == 14
+    by_id = _card_by_field(card)
+    assert list(by_id) == [
+        "research_question",
+        "phenomenon",
+        "population",
+        "condition_event",
+        "dependent_variable",
+        "horizon",
+        "expected_direction",
+        "economic_mechanism",
+        "null_hypothesis",
+        "alternative_hypothesis",
+        "baseline",
+        "confounders",
+        "falsification_criteria",
+        "success_criteria",
+    ]
+    assert all(entry["status"] == "complete" for entry in by_id.values()), by_id
+    assert card["complete_fields"] == 14
+    assert (
+        by_id["population"]["value"]
+        == "SYNTHETIC_SPY · SYNTHETIC · synthetic_equal_duration · 60m bars"
+    )
+    assert by_id["condition_event"]["value"] == "double_bottom (second_trough_confirmable)"
+    assert by_id["dependent_variable"]["value"] == "event_minus_matched_control_arithmetic_return"
+    assert by_id["horizon"]["value"] == "240 trading minutes"
+    assert by_id["expected_direction"]["value"] == "positive"
+    assert by_id["baseline"]["value"] == "Matched pre-event controls (registered)"
+    null_value = str(by_id["null_hypothesis"]["value"])
+    assert "0.05" in null_value and "forward_arithmetic_return" in null_value
+    success_value = str(by_id["success_criteria"]["value"])
+    assert "0.05" in success_value and "0.9" in success_value and "0.0025" in success_value
+
+
+def test_hypothesis_card_reports_unresolved_material_fields_honestly() -> None:
+    from alpha_cli.research_gate_packet import research_hypothesis_card
+
+    card = research_hypothesis_card(_double_bottom_4h_draft(resolved=False))
+    by_id = _card_by_field(card)
+    assert by_id["population"]["status"] == "missing"
+    assert by_id["condition_event"]["status"] == "partial"  # availability is UNRESOLVED
+    assert by_id["dependent_variable"]["status"] == "missing"
+    assert by_id["horizon"]["status"] == "missing"
+    assert by_id["expected_direction"]["status"] == "missing"
+    assert by_id["baseline"]["status"] == "missing"
+    assert by_id["success_criteria"]["status"] == "partial"  # policy frozen, effect unresolved
+    assert by_id["confounders"]["status"] == "complete"
+    assert by_id["falsification_criteria"]["status"] == "complete"
+    complete = card["complete_fields"]
+    assert isinstance(complete, int) and complete < 14
+
+
 def test_hypothesis_card_tolerates_the_canonical_d0_contract_fixture() -> None:
     from alpha_cli.research_gate_packet import research_hypothesis_card
     from tests.unit.test_research_control_store import _payload
@@ -192,6 +372,55 @@ def _dimension_states(scorecard: dict[str, object]) -> dict[str, str]:
         assert isinstance(entry["basis"], str) and entry["basis"]
         states[str(entry["dimension_id"])] = str(entry["state"])
     return states
+
+
+def test_scorecard_is_honest_for_a_fresh_unresolved_case() -> None:
+    from alpha_cli.research_gate_packet import (
+        derive_research_scorecard,
+        research_scorecard_inputs,
+    )
+
+    payload = _double_bottom_4h_draft(resolved=False)
+    summary: dict[str, object] = {
+        "project_id": "project-1",
+        "phase": "triage",
+        "execution_state": "idle",
+        "next_action": "Owner answers the material question batch.",
+        "research_decision": None,
+        "d2_state": "sealed",
+        "attempt_count": 0,
+    }
+    inputs = research_scorecard_inputs(summary, payload, packet=None)
+    assert inputs["inputs_schema"] == "ResearchScorecardInputsV1"
+    scorecard = derive_research_scorecard(inputs)
+    assert scorecard["scorecard_schema"] == "ResearchReadinessScorecardV1"
+    states = _dimension_states(scorecard)
+    assert list(states) == _SCORECARD_DIMENSIONS
+    assert states["hypothesis_definition"] == "partial"
+    assert states["data_quality"] == "not_tested"
+    assert states["sample_adequacy"] == "not_tested"
+    assert states["effect_existence"] == "not_tested"
+    assert states["effect_size"] == "not_tested"
+    assert states["temporal_stability"] == "not_tested"
+    assert states["cross_asset_stability"] == "not_tested"
+    assert states["regime_robustness"] == "not_tested"
+    assert states["falsification"] == "not_tested"
+    assert states["mechanism"] == "not_tested"
+    assert states["literature"] == "insufficient"
+    assert states["data_mining_risk"] == "low"
+    unresolved = scorecard["unresolved_questions"]
+    assert isinstance(unresolved, dict)
+    items = unresolved["items"]
+    assert isinstance(items, list)
+    assert unresolved["count"] == len(items)
+    assert unresolved["count"] == 3 + 6  # 3 material questions + 6 unresolved confounders
+    recommendation = scorecard["recommendation"]
+    assert isinstance(recommendation, dict)
+    assert recommendation["value"] == "MORE RESEARCH REQUIRED"
+    reasons = recommendation["reasons"]
+    assert isinstance(reasons, list) and reasons
+    # No numeric aggregate anywhere: enumerated states and transparent reasons only.
+    assert "score" not in scorecard and "confidence" not in scorecard
 
 
 @pytest.mark.parametrize(
@@ -398,6 +627,39 @@ def _checklist_rows(checklist: dict[str, object]) -> dict[str, dict[str, object]
         assert isinstance(entry["answer"], str) and entry["answer"]
         rows[str(entry["question_id"])] = entry
     return rows
+
+
+def test_checklist_binds_all_fourteen_questions_for_a_fresh_case() -> None:
+    from alpha_cli.research_gate_packet import (
+        derive_research_checklist,
+        research_scorecard_inputs,
+    )
+
+    payload = _double_bottom_4h_draft(resolved=False)
+    summary: dict[str, object] = {
+        "project_id": "project-1",
+        "phase": "triage",
+        "execution_state": "idle",
+        "next_action": "Owner answers the material question batch.",
+        "research_decision": None,
+        "d2_state": "sealed",
+        "attempt_count": 0,
+    }
+    checklist = derive_research_checklist(research_scorecard_inputs(summary, payload, packet=None))
+    assert checklist["checklist_schema"] == "ResearchEdgeChecklistV1"
+    rows = _checklist_rows(checklist)
+    assert list(rows) == _CHECKLIST_QUESTION_IDS
+    # Spec 10.1: every question is answered by a typed finding or explicitly NOT_TESTED.
+    for question_id in _CHECKLIST_QUESTION_IDS:
+        if question_id == "residual_uncertainty":
+            continue
+        assert rows[question_id]["status"] == "NOT_TESTED", question_id
+    # The uncertainty ledger always exists, so the last question is always answered.
+    uncertainty = rows["residual_uncertainty"]
+    assert uncertainty["status"] == "TESTED"
+    assert "unresolved" in str(uncertainty["answer"])
+    # No numeric aggregate anywhere.
+    assert set(checklist) == {"checklist_schema", "questions"}
 
 
 def test_checklist_relays_recorded_finding_statuses_and_confirmation() -> None:

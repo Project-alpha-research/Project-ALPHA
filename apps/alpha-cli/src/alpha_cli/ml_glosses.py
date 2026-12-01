@@ -51,10 +51,6 @@ def versus_basket(manifest: Mapping[str, Any]) -> str | None:
     return "The model returned the same as holding the basket."
 
 
-def _pct(value: float | None) -> str | None:
-    return None if value is None else f"{value * 100:.1f}%"
-
-
 def _percent(value: float) -> str:
     return f"{value * 100:.1f}%"
 

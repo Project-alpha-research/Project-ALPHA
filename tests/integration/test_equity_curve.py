@@ -30,10 +30,6 @@ def test_equity_curve_marks_open_position_to_market() -> None:
     assert result.final_equity == pytest.approx(1_004_000.0)  # MtM, not realized cash (~990k)
 
 
-class _LastOpenBuyer:  # assembled below; nautilus Strategy defined lazily to keep imports tidy
-    pass
-
-
 def test_final_equity_includes_last_session_fill_fee() -> None:
     # A fill on the FINAL open quote pays a fee AFTER the recorder samples that session, so
     # without a terminal re-sample the fee would never appear anywhere in the curve and

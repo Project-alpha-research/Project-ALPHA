@@ -108,26 +108,3 @@ class HarnessBaseline(_Strict):
     coverage_fail_under: int
     strict_markers: bool
     quant_suppressions: int
-
-
-class InvariantFinding(_Strict):
-    family: Literal["look_ahead", "determinism", "architecture"]
-    severity: Literal["high", "medium", "low"]
-    file: str
-    line: int
-    summary: str
-
-
-class InvariantFindings(_Strict):
-    findings: list[InvariantFinding]
-
-
-class Counterexample(_Strict):
-    target: str
-    input_description: str
-    expected_failure: str
-    proposed_test: str
-
-
-class Counterexamples(_Strict):
-    counterexamples: list[Counterexample]

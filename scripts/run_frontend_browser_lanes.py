@@ -126,6 +126,9 @@ def run_child(command: list[str], cwd: Path, env: dict[str, str], log: Path, roo
             check=False,
         )
     if completed.returncode:
+        # The retained log stays on the runner; its tail is the only failure evidence CI keeps.
+        tail = log.read_text(errors="replace").splitlines()[-60:]
+        print("\n".join(tail), file=sys.stderr)
         raise RuntimeError(f"Child failed ({completed.returncode}); retained log: {log}")
 
 

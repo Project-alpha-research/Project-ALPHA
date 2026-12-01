@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_fetch_result, crypto_data_cmds
 from alpha_core import DataError
 
 
@@ -37,7 +37,7 @@ def test_defillama_acquisition_plan_pins_provider_and_input_availability(
         fetched_at=fetched_at,
     )
 
-    assert isinstance(fetched, crypto_data_cmds._FetchedAcquisition)
+    assert isinstance(fetched, _crypto_fetch_result._FetchedAcquisition)
     assert fetched.plan.dataset.provider == "defillama"
     assert fetched.plan.dataset.family == "protocol_tvl"
     assert fetched.plan.dataset.instrument == "aave"

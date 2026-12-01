@@ -324,7 +324,7 @@ def _plan_inputs(
             "fit_provenance.py",
         )
         + (("upstream_alpha158.py",) if upstream else ())
-        + (("diagnostics.py", "fold_inputs.py") if split else ())
+        + (("diagnostics.py", "fold_inputs.py", "qlib_runtime.py") if split else ())
     )
     for name in names:
         (source / name).write_text(f"# synthetic source {name}\n")
@@ -684,6 +684,19 @@ def test_split_inventory_binds_every_module_split_out_of_real_py(
     assert set(ml_refit._SPLIT_WORKER_SOURCES) <= set(report["worker_source_files"])
     assert len(report["worker_source_files"]) == 10 + len(ml_refit._SPLIT_WORKER_SOURCES)
     (worker / "src" / "alpha_qlib_worker" / "diagnostics.py").write_text("# edited\n")
+    with pytest.raises(MLContractError, match="differs from the frozen protocol"):
+        plan_refit(original, changed, protocol_path=protocol, expected_protocol_sha256=digest)
+
+
+def test_split_tier_binds_qlib_runtime_module_when_present(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original, changed, protocol, digest, worker = _plan_inputs(
+        tmp_path, monkeypatch, feature_version=3, upstream=True, split=True
+    )
+    report = plan_refit(original, changed, protocol_path=protocol, expected_protocol_sha256=digest)
+    assert "qlib_runtime.py" in report["worker_source_files"]
+    (worker / "src" / "alpha_qlib_worker" / "qlib_runtime.py").write_text("# edited\n")
     with pytest.raises(MLContractError, match="differs from the frozen protocol"):
         plan_refit(original, changed, protocol_path=protocol, expected_protocol_sha256=digest)
 

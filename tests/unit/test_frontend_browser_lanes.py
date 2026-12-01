@@ -457,6 +457,35 @@ def test_child_uses_existing_owner_and_propagates_status(
     assert recorded == {"argv": command, "cwd": str(root)}
 
 
+@pytest.mark.parametrize("status", [0, 2])
+def test_failed_child_prints_the_tail_of_its_retained_log(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    status: int,
+) -> None:
+    def invoke(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        stream = kwargs["stdout"]
+        assert hasattr(stream, "write")
+        for number in range(1, 101):
+            stream.write(f"line {number}\n")
+        return subprocess.CompletedProcess(argv, status)
+
+    monkeypatch.setattr(subprocess, "run", invoke)
+    log = tmp_path / "run.log"
+    if status:
+        with pytest.raises(RuntimeError, match=r"Child failed \(2\)"):
+            lanes.run_child(["child"], tmp_path, {}, log, tmp_path)
+    else:
+        lanes.run_child(["child"], tmp_path, {}, log, tmp_path)
+    stderr = capsys.readouterr().err
+    if status:
+        assert "line 100" in stderr and "line 41" in stderr
+        assert "line 40\n" not in stderr and "line 1\n" not in stderr
+    else:
+        assert stderr == ""
+
+
 def test_dispatcher_rejects_selection_arguments_before_running(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -30,12 +30,15 @@ _WORKER_SOURCES = (
 _FEATURE_CORRECTION_SOURCES = ("feature_recipes.py", "native_feature_corrections.py")
 # Feature recipe v3 (upstream Alpha158) adds one module on top of the nine-file inventory.
 _UPSTREAM_FEATURE_SOURCES = ("upstream_alpha158.py",)
+# Modules split out of real.py; later split orders add their modules here.
+_SPLIT_WORKER_SOURCES = ("diagnostics.py",)
 
 
 def _worker_source_names(worker: Path) -> tuple[str, ...]:
     # Frozen inventories are never reinterpreted: 7 files (pre-correction worker), 9 files
-    # (feature v2 worker) or 10 files (feature v3 worker). Each tier strictly extends the
-    # previous one; a partially present tier is an incomplete implementation and fails.
+    # (feature v2 worker), 10 files (feature v3 worker) or 10 plus the split modules of
+    # real.py. Each tier strictly extends the previous one; a partially present tier is an
+    # incomplete implementation and fails.
     def present(names: tuple[str, ...]) -> list[bool]:
         return [os.path.lexists(worker / "src" / "alpha_qlib_worker" / name) for name in names]
 
@@ -45,10 +48,14 @@ def _worker_source_names(worker: Path) -> tuple[str, ...]:
     upstream = present(_UPSTREAM_FEATURE_SOURCES)
     if all(upstream) and not all(correction):
         raise MLContractError("worker has an incomplete upstream feature source inventory")
+    split = present(_SPLIT_WORKER_SOURCES)
+    if any(split) and not (all(split) and all(upstream)):
+        raise MLContractError("worker has an incomplete split worker source inventory")
     return (
         _WORKER_SOURCES
         + (_FEATURE_CORRECTION_SOURCES if all(correction) else ())
         + (_UPSTREAM_FEATURE_SOURCES if all(upstream) else ())
+        + (_SPLIT_WORKER_SOURCES if all(split) else ())
     )
 
 

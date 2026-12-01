@@ -315,3 +315,21 @@ def test_past_the_boundary_with_nothing_stored_there_keeps_the_plan_identity(
     digest = _baseline(receipt)
     assert "reserve" not in receipt
     assert digest["research_cutoff"] == "2024-04-30"
+
+
+def test_the_dataset_loader_reads_only_bars_before_the_cut(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from alpha_cli.research_d1 import load_registered_research_bars
+    from alpha_cli.spine import reserve
+
+    poisoned, _ = _pair(tmp_path, _session_days(date(2024, 6, 28)))
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(poisoned))
+    ref = {**_ref(poisoned, end_ts="2024-04-30"), "bar_duration_minutes": 1440}
+    with monkeypatch.context() as before:  # the read as it was before the cut
+        before.setattr(reserve, "CUTOFF", datetime(2099, 1, 1, tzinfo=UTC))
+        frozen = load_registered_research_bars(poisoned, ref=ref)
+    now = load_registered_research_bars(poisoned, ref=ref)
+    assert max(bar.start for bar in frozen.bars).date() >= RESERVED_DAY
+    assert max(bar.start for bar in now.bars).date() < RESERVED_DAY
+    assert now.dataset.content_sha256 != frozen.dataset.content_sha256

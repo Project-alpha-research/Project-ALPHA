@@ -123,6 +123,26 @@ def test_job_cli_projections(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert plain_jobs.exit_code == 0
 
 
+def test_job_status_cannot_close_a_research_job(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Generic create_job refuses this kind, so the job comes from its governed path."""
+    from tests.unit.test_research_control_store import PROJECT_ID, _approved_deep_case, _project
+
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
+    store = ControlStore(tmp_path)
+    _project(store)
+    contract_id, _ = _approved_deep_case(store)
+    job = store.create_research_job(
+        PROJECT_ID, contract_id=contract_id, request={"stage": "deep", "contract_id": contract_id}
+    )
+    job_id = str(job["job_id"])
+    refused = runner.invoke(app, ["project", "job-status", job_id, "failed"])
+    assert refused.exit_code != 0
+    assert "generic job-status cannot release research capacity" in refused.output
+    assert ControlStore(tmp_path).get_job(job_id)["status"] == job["status"]
+
+
 def test_empty_plain_job_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
     jobs = runner.invoke(app, ["project", "job-list"])

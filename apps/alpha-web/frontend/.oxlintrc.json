@@ -1,8 +1,138 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": ["react", "typescript", "oxc", "import"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "max-lines": ["error", { "max": 800 }],
+    "max-lines-per-function": ["error", { "max": 80 }],
+    "complexity": ["error", { "max": 15 }],
+    "max-params": ["error", { "max": 8 }],
+    "max-depth": ["error", { "max": 4 }],
+    "import/no-cycle": "error",
+    "typescript/no-explicit-any": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/api/generated.ts"
+      ],
+      "rules": {
+        "max-lines": "off"
+      }
+    },
+    {
+      "files": [
+        "e2e/scientific-performance.spec.ts",
+        "e2e/support/featureSuites.ts",
+        "e2e/support/lifecycleSuite.ts",
+        "e2e/support/workstationHarness.ts",
+        "e2e/support/workstationSuites.ts",
+        "src/App.tsx",
+        "src/api/controlPlane.test.ts",
+        "src/components/AssetSelect.tsx",
+        "src/components/CommandPalette.tsx",
+        "src/components/DataTable.tsx",
+        "src/components/FigureCard.tsx",
+        "src/components/FigureOverlay.tsx",
+        "src/components/KronosKlineCanvas.tsx",
+        "src/components/MiniLine.tsx",
+        "src/components/PriceChartCanvas.tsx",
+        "src/components/ReadingBlock.test.tsx",
+        "src/components/bokehPlot.ts",
+        "src/components/technical/TechnicalChart.tsx",
+        "src/components/technical/technicalModel.test.ts",
+        "src/components/technical/technicalRenderer.ts",
+        "src/context/linked.test.ts",
+        "src/explain/gates.ts",
+        "src/panels/ChartDataAlternative.tsx",
+        "src/panels/CompareRuns.tsx",
+        "src/panels/CryptoAcquisitionView.tsx",
+        "src/panels/CryptoDataCenter.tsx",
+        "src/panels/CryptoQualityView.tsx",
+        "src/panels/DataManager.tsx",
+        "src/panels/FollowToday.test.tsx",
+        "src/panels/JobMonitor.tsx",
+        "src/panels/KronosStudio.tsx",
+        "src/panels/MarketOverview.test.tsx",
+        "src/panels/MarketWatch.tsx",
+        "src/panels/Navigator.tsx",
+        "src/panels/PriceChart.tsx",
+        "src/panels/RdAgentPanel.test.tsx",
+        "src/panels/RetainedBarCoverage.tsx",
+        "src/panels/SetupLabPanel.test.tsx",
+        "src/panels/TraceEvidencePanel.tsx",
+        "src/panels/followTodayModel.test.ts",
+        "src/panels/idea/ideaModel.test.ts",
+        "src/panels/marketWatchModel.test.ts",
+        "src/panels/researchDataModel.test.ts",
+        "src/panels/ruleTestModel.test.ts",
+        "src/panels/rundetail/RuleTestReport.tsx",
+        "src/panels/rundetail/index.tsx",
+        "src/panels/rundetail/walkForwardModel.test.ts",
+        "src/panels/v3Models.test.ts",
+        "src/shell/ContextBar.tsx",
+        "src/shell/MenuBar.tsx",
+        "src/shell/menuModel.test.ts"
+      ],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "e2e/support/workstationHarness.ts",
+        "src/App.tsx",
+        "src/components/AssetSelect.tsx",
+        "src/components/tearsheet/tearSheetModel.ts",
+        "src/components/technical/technicalModel.ts",
+        "src/components/technical/technicalRenderer.ts",
+        "src/explain/gates.ts",
+        "src/panels/ConditionChecklist.tsx",
+        "src/panels/CryptoAcquisitionView.tsx",
+        "src/panels/CryptoDataCenter.tsx",
+        "src/panels/CryptoQualityView.tsx",
+        "src/panels/DataManager.tsx",
+        "src/panels/FollowToday.tsx",
+        "src/panels/KronosStudio.tsx",
+        "src/panels/MarketOverview.tsx",
+        "src/panels/MarketWatch.tsx",
+        "src/panels/PriceChart.tsx",
+        "src/panels/RdAgentJourney.tsx",
+        "src/panels/RdAgentPanel.tsx",
+        "src/panels/RecordedPanel.tsx",
+        "src/panels/RetainedBarCoverage.tsx",
+        "src/panels/RiskMetricBasis.tsx",
+        "src/panels/chartOverlaysModel.ts",
+        "src/panels/edgeReviewModel.ts",
+        "src/panels/idea/ideaModel.ts",
+        "src/panels/jobProgress.ts",
+        "src/panels/readingModel.ts",
+        "src/panels/reportModel.ts",
+        "src/panels/researchDataModel.ts",
+        "src/panels/ruleTestModel.ts",
+        "src/panels/rundetail/RuleTestReport.tsx",
+        "src/panels/rundetail/backtestResultModel.ts",
+        "src/panels/rundetail/index.tsx",
+        "src/panels/rundetail/nullChartModel.ts",
+        "src/panels/rundetail/walkForwardModel.ts",
+        "src/panels/v3Models.ts",
+        "src/shell/ChartWorkspace.tsx",
+        "src/shell/ContextBar.tsx",
+        "src/shell/chartWorkspaceModel.ts",
+        "src/shell/documentTabs.ts"
+      ],
+      "rules": {
+        "complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "e2e/check-charts.spec.ts"
+      ],
+      "rules": {
+        "typescript/no-explicit-any": "off"
+      }
+    }
+  ]
 }

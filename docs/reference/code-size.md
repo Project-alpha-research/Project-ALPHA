@@ -4,6 +4,7 @@ sources:
   - pyproject.toml
   - .claude/code-size-baseline.json
   - tests/unit/test_code_size.py
+  - apps/alpha-web/frontend/.oxlintrc.json
 ---
 
 # Code size and readability
@@ -39,3 +40,16 @@ page in its byte budget.
 - The snapshot only shrinks: compared with `origin/main` no entry is added or raised; only a pure
   move (same function name, same complexity, the old entry removed) may take a new key. Enforced by
   `tests/unit/test_complexipy_snapshot.py`.
+
+## Frontend size and complexity (oxlint)
+
+- The frontend lint (`npm run lint`: oxlint with `apps/alpha-web/frontend/.oxlintrc.json`, over the
+  whole frontend folder, tests and browser specs included) fails a file over 800 lines, a function
+  over 80 lines, cyclomatic complexity over 15, more than 8 parameters, blocks nested deeper than 4,
+  an import cycle and an explicit `any`. Each is an error: the gate runs the lint with
+  `--deny-warnings`, so a warning fails as well.
+- The hits on 2026-12-01 (complexity in 40 files, function length in 51, file length in 1, `any`
+  in 1) are recorded per file: one `overrides` entry per rule lists its files, sorted, and switches
+  that rule off for those files only, so a listed file is not checked for that rule at all. The
+  lists only shrink: a listed file with no hit fails, so a fixed file must leave its list.
+  Enforced by `lintLimits.test.ts` in the frontend's `src`.

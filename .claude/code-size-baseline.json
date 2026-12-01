@@ -1,7 +1,7 @@
 {
   "files": {
     "apps/alpha-cli/src/alpha_cli/control_store.py": 13512,
-    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 3445,
+    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 3259,
     "apps/alpha-cli/src/alpha_cli/research_gate_packet.py": 1568
   },
   "functions": {

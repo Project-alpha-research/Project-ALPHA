@@ -47,7 +47,7 @@ def _load_run_bars(
     scope: str
     if manifest_id is not None:
         from alpha_cli._archive_bars import load_archive_bars
-        from alpha_cli.crypto_data_cmds import _bulk_store
+        from alpha_cli._crypto_bulk_access import _bulk_store
         from alpha_data.sessions import check_session
 
         scope = session or "continuous"

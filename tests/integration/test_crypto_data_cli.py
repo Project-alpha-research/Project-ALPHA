@@ -8,7 +8,7 @@ from typing import Any, cast
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_snapshot_files, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_core import DataError
 from alpha_data.crypto.contracts import FAMILY_AUTHORITIES
@@ -186,6 +186,9 @@ def test_cross_provider_asset_master_freezes_verifies_and_binds_snapshot(
     monkeypatch.setattr(crypto_data_cmds, "_pause_geckoterminal_page", lambda: None)
     monkeypatch.setattr(crypto_data_cmds, "_asset_master_root", lambda: tmp_path / "masters")
     monkeypatch.setattr(crypto_data_cmds, "_snapshot_root", lambda: tmp_path / "snapshots")
+    monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
+    monkeypatch.setattr(_crypto_snapshot_files, "_asset_master_root", lambda: tmp_path / "masters")
+    monkeypatch.setattr(_crypto_snapshot_files, "_snapshot_root", lambda: tmp_path / "snapshots")
     monkeypatch.setenv("ALPHA_COINGECKO_API_KEY", "fixture-key")
     monkeypatch.setattr(
         crypto_data_cmds,
@@ -322,7 +325,7 @@ def test_cross_provider_asset_master_freezes_verifies_and_binds_snapshot(
     assert snapshot.exit_code == 0, snapshot.output
     snapshot_payload = json.loads(snapshot.stdout)
     assert snapshot_payload["asset_master_version"] == master["asset_master_version"]
-    integrity_snapshot, integrity_eligible = crypto_data_cmds._integrity_verified_snapshot(
+    integrity_snapshot, integrity_eligible = _crypto_snapshot_files._integrity_verified_snapshot(
         snapshot_payload["snapshot_id"]
     )
     assert integrity_snapshot.snapshot_id == snapshot_payload["snapshot_id"]
@@ -454,6 +457,7 @@ def test_crypto_data_acquire_freezes_one_bounded_bybit_family_offline(
         }
     ).encode()
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(crypto_data_cmds, "fetch_bybit_public", lambda *_args, **_kwargs: payload)
     monkeypatch.setattr(

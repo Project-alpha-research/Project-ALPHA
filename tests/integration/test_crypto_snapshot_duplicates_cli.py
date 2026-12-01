@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_snapshot_files, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import (
     CryptoDatasetIdentityV1,
@@ -40,6 +40,7 @@ def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CryptoBulkStore:
     )
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: result)
+    monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: result)
     return result
 
 
@@ -258,7 +259,7 @@ def _store_snapshot_directly(store: CryptoBulkStore, ids: list[str]) -> str:
         asset_master_version="reviewed-native-v1",
         qualification_versions=("crypto-quality-v1",),
     )
-    crypto_data_cmds._write_snapshot(snapshot)
+    _crypto_snapshot_files._write_snapshot(snapshot)
     return snapshot.snapshot_id
 
 

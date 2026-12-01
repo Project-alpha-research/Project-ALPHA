@@ -11,7 +11,7 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_cli_io, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 from alpha_data.crypto.ingestion import ingest_provider_payload
@@ -269,7 +269,7 @@ def test_retained_bounds_and_retirement_refuse_without_prefix_or_mutation(
                 identity,
                 reason="inactive_quarantined",
                 audit_sha256="a" * 64,
-                retired_at=crypto_data_cmds._now(),
+                retired_at=_crypto_cli_io._now(),
             )
     before = _fingerprint(root), _fingerprint(store.bulk_root)
     _guard(monkeypatch, store)

@@ -18,7 +18,7 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_bulk_access, _crypto_snapshot_files, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_core import DataError
 from alpha_data import snapshot
@@ -56,6 +56,9 @@ def bulk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CryptoBulkStore:
     store = _store(tmp_path)
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(crypto_data_cmds, "_snapshot_root", lambda: tmp_path / "snapshots")
+    monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
+    monkeypatch.setattr(_crypto_bulk_access, "_bulk_store", lambda: store)
+    monkeypatch.setattr(_crypto_snapshot_files, "_snapshot_root", lambda: tmp_path / "snapshots")
     monkeypatch.setattr(crypto_data_cmds, "_now", lambda: START + timedelta(days=4))
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     return store
@@ -126,7 +129,7 @@ def test_budgeted_acquisition_snapshot_member_query_preserves_revisions_and_line
     frozen = success(["crypto-data", "snapshot-create", "--manifest-id", manifest_id, "--json"])
     verify = ["crypto-data", "snapshot-verify", frozen["snapshot_id"], "--json"]
     assert success(verify)["eligible"] is True
-    (member,) = crypto_data_cmds._read_snapshot(frozen["snapshot_id"]).members
+    (member,) = _crypto_snapshot_files._read_snapshot(frozen["snapshot_id"]).members
     assert member.artifact_key == normalized["artifact_key"]
     assert member.artifact_sha256 == normalized["artifact_sha256"]
     assert member.dataset.to_dict() == normalized["dataset"]

@@ -294,12 +294,13 @@ def snapshot_held_back_rows(
 ) -> int:
     """Rows the cut drops from one verified snapshot (crowding bundle, or the hedged-basis one)."""
     from alpha_cli import crypto_data_cmds
+    from alpha_cli._crypto_bulk_access import _bulk_store
 
     if hedged:
         snapshot = crypto_data_cmds._verified_hedged_basis_snapshot(snapshot_id)[0]
     else:
         snapshot = crypto_data_cmds._verified_crypto_crowding_snapshot(snapshot_id)[0]
-    root = crypto_data_cmds._bulk_store().bulk_root
+    root = _bulk_store().bulk_root
     return held_back_rows(snapshot, bulk_root=root, until=until)
 
 

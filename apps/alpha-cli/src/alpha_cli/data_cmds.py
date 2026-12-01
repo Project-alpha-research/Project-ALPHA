@@ -614,7 +614,7 @@ def candles(
                 raise DataError("chart snapshot differs from the frozen report identity")
         if manifest_id:
             from alpha_cli._chart_data import load_chart_dataset
-            from alpha_cli.crypto_data_cmds import _bulk_store
+            from alpha_cli._crypto_bulk_access import _bulk_store
 
             if snapshot:
                 raise DataError("choose a canonical snapshot or a bulk manifest, not both")

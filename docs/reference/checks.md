@@ -58,6 +58,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | `quant` job: `slow_oracle` marker | a statistic that no longer recovers known truth | PR (quant) | not measured here |
 | mutation gate (local `backend` run; weekly sweep) | weak tests (kill rate < 0.90), or a module not measured | Weekly | ~21 min per module |
 | `frontend` job: lint, build with types, unit tests with coverage | TypeScript, lint, component failures | PR, when their files changed | 22 s (job 9.6 min) |
+| `frontend`: lint limits ([oxlint](code-size.md)) | a new file over 800 lines, function over 80 or complexity over 15 | PR | in `frontend` |
 | `frontend`: API client freshness | `src/api/generated.ts` out of date with `openapi.json` | PR | in `frontend` |
 | `frontend`: browser journeys at the reference viewport (plus reference-only ones) | broken Workstation screens and flows, real backend | PR | 8.6 min |
 | `qlib-worker` job | the isolated Qlib worker's lint, types or tests | PR, when their files changed | 5.7 min |
@@ -76,16 +77,8 @@ is PR, but only when the job's files, workflow or gate changed.
 
 ## How to change it
 
-- `gh workflow run mutation-weekly.yml --ref <branch> -f module=<path>` runs one module's fragments
-  and skips `aggregate` (a partial sweep is not a sweep).
-- On CI the doctor's machine-readiness section is listed, never enforced.
-- Re-measure times from `gh run view <id> --json jobs` and update the column in the same change.
-- Shard balance comes from `scripts/gate_test_durations.json`; refresh it from the `test-durations`
-  artifact of a recent run (`gate.py durations`). Stale times unbalance shards but never drop tests.
-- A shard stops after ten failed tests (`--maxfail=10`), so a broken run turns red early. The
-  unsharded `backend-tests` run (local, nightly) runs to the end and lists every failure.
-- Moving a check between tiers must not weaken bias guards, oracles, acceptance or determinism
-  tests ([research integrity § Protected and hidden tests](invariants/research-integrity.md#protected-and-hidden-tests)).
+Running one mutation module, re-measuring times, shard balance and moving a check between tiers:
+[checks-how-to-change.md](checks-how-to-change.md).
 
 ## Scripts code map
 

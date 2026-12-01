@@ -138,8 +138,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## Code size
 
-- File and function line limits (1,500 and 150) and the readability limit (complexipy cognitive
-  complexity 60, today's offenders in a shrink-only snapshot): [code-size.md](../code-size.md).
+- Python file, function and complexipy limits (1,500, 150, 60) and the frontend's oxlint size and
+  complexity limits, each with today's offenders recorded: [code-size.md](../code-size.md).
 
 ## Dead code (vulture)
 

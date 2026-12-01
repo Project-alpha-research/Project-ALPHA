@@ -117,7 +117,11 @@ describe('frontend unused files and dependencies (knip)', () => {
         ignoreFiles: [...(config.ignoreFiles ?? []), missing].sort(),
       })
       const run = knip(FRONTEND, [...SCRIPT_ARGS, '--config', stale])
-      expect(run.output).toContain(missing)
+      // The reporter truncates the hint's identifier column to the terminal width, so the
+      // probe's name may print as `….ts`; the control run above is the same config minus
+      // the probe, so this hint can only come from the made-up entry.
+      expect(run.output).toContain('Configuration hints (1)')
+      expect(run.output).toMatch(/ignoreFiles \(no matches\)/)
       expect(run.status).not.toBe(0)
     },
     TIMEOUT_MS,

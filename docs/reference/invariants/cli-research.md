@@ -53,7 +53,7 @@ this file holds the command-line specifics.
   commands that recomputed them, refused to start on drift and marked D2 contaminated went with alpha research.
 - `code` was the structural digest (scheme 2, [ADR-0045](../../adr/0045-approvals-bind-code-structure.md),
   `_structural_digest.py`) of every file under `packages/alpha-research/src/alpha_research` plus
-  the research intake module, `research_runtime.py` and `research_crypto_runtime.py` (all since deleted) and
+  the research intake module, the research runtime and the crypto research runtime (all since deleted) and
   `research_crypto_data.py`;
   approvals before ADR-0045 froze exact bytes (scheme 1). `dependency_lock` was the repository `uv.lock` bytes.
 - General rule: [engineering § Hash-bound source bytes](engineering.md#hash-bound-source-bytes).
@@ -108,14 +108,14 @@ this file holds the command-line specifics.
 
 ## Projections and dossiers
 
-- The scorecard, checklist, evidence hub and decision-view projections went with `research_gate_packet.py`.
+- The scorecard, checklist, evidence hub and decision-view projections went with the CLI research gate packet module.
   `research_readiness.py` keeps the tiered readiness derivation; it reports enumerated states, never a numeric total.
   [ADR-0027](../../adr/0027-tiered-research-readiness-semantics.md)
 - The dossier-embedded `research_case_summary` shape never gains keys (its bytes are hash-pinned in the dossier).
 - Dossiers under `data_dir/research/projects/<project_id>/` were deterministic, tamper-checked projections (the
   research dossier module that wrote and checked them is gone). Never parse them back into control state; SQLite is the
   only mutable authority.
-- The verified blind semantic read (`study_semantic.py`) is gone; the semantic ledger fails loud where it needed a
+- The verified blind semantic read is gone; the semantic ledger fails loud where it needed a
   verified semantic source.
 - Research protocols are git-owned under `.agents/skills/alpha-research-protocols/`. `research_protocols.py` checks
   every file against its indexed hash and fails loud on drift; context packets cite `protocol_content_hash`.

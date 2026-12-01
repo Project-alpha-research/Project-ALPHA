@@ -45,6 +45,31 @@ function writeConfig(dir: string, body: KnipConfig): string {
   return path
 }
 
+// A tiny project with the real config minus its ignore lists: an entry that imports one
+// module, and a second module nobody imports.
+function writeFixtureProject(): { project: string; orphan: string } {
+  const project = mkdtempSync(join(scratch, 'project-'))
+  const bare: KnipConfig = { ...config }
+  delete bare.ignoreFiles
+  delete bare.ignoreDependencies
+  writeConfig(project, bare)
+  writeFileSync(
+    join(project, 'package.json'),
+    JSON.stringify({ name: 'knip-fixture', private: true, type: 'module' }),
+  )
+  writeFileSync(
+    join(project, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { module: 'esnext', moduleResolution: 'bundler', strict: true } }),
+  )
+  // The first entry pattern of the real config names the fixture's entry file.
+  expect(config.entry.length).toBeGreaterThan(0)
+  writeFileSync(join(project, config.entry[0]), "import { kept } from './kept'\n\nexport const value = kept\n")
+  writeFileSync(join(project, 'kept.ts'), 'export const kept = 1\n')
+  const orphan = join(project, 'orphan.ts')
+  writeFileSync(orphan, 'export const orphan = 2\n')
+  return { project, orphan }
+}
+
 describe('frontend unused files and dependencies (knip)', () => {
   it('runs the script with files and dependencies, config hints as errors', () => {
     expect(scriptBin).toBe('knip')
@@ -71,25 +96,7 @@ describe('frontend unused files and dependencies (knip)', () => {
   it(
     'fails on a new unused file and passes once it is deleted',
     () => {
-      const project = mkdtempSync(join(scratch, 'project-'))
-      const bare: KnipConfig = { ...config }
-      delete bare.ignoreFiles
-      delete bare.ignoreDependencies
-      writeConfig(project, bare)
-      writeFileSync(
-        join(project, 'package.json'),
-        JSON.stringify({ name: 'knip-fixture', private: true, type: 'module' }),
-      )
-      writeFileSync(
-        join(project, 'tsconfig.json'),
-        JSON.stringify({ compilerOptions: { module: 'esnext', moduleResolution: 'bundler', strict: true } }),
-      )
-      // The first entry pattern of the real config names the fixture's entry file.
-      expect(config.entry.length).toBeGreaterThan(0)
-      writeFileSync(join(project, config.entry[0]), "import { kept } from './kept'\n\nexport const value = kept\n")
-      writeFileSync(join(project, 'kept.ts'), 'export const kept = 1\n')
-      const orphan = join(project, 'orphan.ts')
-      writeFileSync(orphan, 'export const orphan = 2\n')
+      const { project, orphan } = writeFixtureProject()
 
       const red = knip(project, ['--include', 'files'])
       expect(red.output).toContain('orphan.ts')

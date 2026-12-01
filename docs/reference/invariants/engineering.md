@@ -138,17 +138,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## Code size
 
-- No product source file (`packages`, `apps`, `workers`, `tools`, `scripts`; tests are not
-  measured) over 1,500 lines, and no function over 150 lines (`def` line to last line), so an
-  agent can hold any file or function in its head.
-- The files and functions over a cap on 2026-11-14 are the entries in `.claude/code-size-baseline.json`.
-  Each entry caps its code at its size on that date. Each entry is a ceiling: code may shrink below it
-  with no edit. A sweep change lowers or removes entries later (owner decision, 2026-11-22). Code that
-  grows past its entry fails. An entry added or raised since `origin/main` fails; split the
-  code instead; only a pure move may take an entry to a new key of its kind: the old key goes in
-  the same change, the code is identical (equal `ast.dump`; a file may change only its imports)
-  and the size does not grow. Same-name definitions
-  (a property setter) are measured separately as `name#2`. Enforced by `tests/unit/test_code_size.py`.
+- File and function line limits (1,500 and 150) and the readability limit (complexipy cognitive
+  complexity 60, today's offenders in a shrink-only snapshot): [code-size.md](../code-size.md).
 
 ## Working style
 

@@ -1,0 +1,41 @@
+---
+owner: engineering standards
+sources:
+  - pyproject.toml
+  - .claude/code-size-baseline.json
+  - tests/unit/test_code_size.py
+---
+
+# Code size and readability
+
+Split by heading from [engineering § Code size](invariants/engineering.md#code-size) to keep that
+page in its byte budget.
+
+## Code size
+
+- No product source file (`packages`, `apps`, `workers`, `tools`, `scripts`; tests are not
+  measured) over 1,500 lines, and no function over 150 lines (`def` line to last line), so an
+  agent can hold any file or function in its head.
+- The files and functions over a cap on 2026-11-14 are the entries in `.claude/code-size-baseline.json`.
+  Each entry caps its code at its size on that date. Each entry is a ceiling: code may shrink below it
+  with no edit. A sweep change lowers or removes entries later (owner decision, 2026-11-22). Code that
+  grows past its entry fails. An entry added or raised since `origin/main` fails; split the
+  code instead; only a pure move may take an entry to a new key of its kind: the old key goes in
+  the same change, the code is identical (equal `ast.dump`; a file may change only its imports)
+  and the size does not grow. Same-name definitions
+  (a property setter) are measured separately as `name#2`. Enforced by `tests/unit/test_code_size.py`.
+
+## Readability (complexipy)
+
+- No product function (`packages`, `apps`, `workers`, `scripts`; tests and vendored code are not
+  measured) over cognitive complexity 60, measured by complexipy with `[tool.complexipy]` in
+  `pyproject.toml`. 60 is a first rung, not the end: lowering it is a separate owner-approved step,
+  split by scan path because the snapshot grows (owner decision, 2026-11-28). Cognitive complexity
+  is not ruff's cyclomatic C901.
+- The 30 functions over 60 on 2026-12-01 are in `complexipy-snapshot.json`. The tool passes them
+  while they get no worse and fails a new function over 60, a recorded one that got more complex,
+  and one over 60 that moved or was renamed. Re-record (`complexipy --snapshot-create`) only with
+  an owner yes; the config never sets `snapshot-create`.
+- The snapshot only shrinks: compared with `origin/main` no entry is added or raised; only a pure
+  move (same function name, same complexity, the old entry removed) may take a new key. Enforced by
+  `tests/unit/test_complexipy_snapshot.py`.

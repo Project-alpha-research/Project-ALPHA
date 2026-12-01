@@ -1,0 +1,266 @@
+[
+  {
+    "path": "packages/alpha-backtest/src/alpha_backtest/portfolio_replay.py",
+    "file_name": "portfolio_replay.py",
+    "functions": [
+      {
+        "name": "run_weight_replay",
+        "complexity": 99
+      }
+    ]
+  },
+  {
+    "path": "packages/alpha-data/src/alpha_data/adapters/alpaca_adapter.py",
+    "file_name": "alpaca_adapter.py",
+    "functions": [
+      {
+        "name": "_bars",
+        "complexity": 65
+      },
+      {
+        "name": "_actions",
+        "complexity": 106
+      }
+    ]
+  },
+  {
+    "path": "packages/alpha-data/src/alpha_data/crypto/providers/_wire.py",
+    "file_name": "_wire.py",
+    "functions": [
+      {
+        "name": "fetch_bounded",
+        "complexity": 110
+      }
+    ]
+  },
+  {
+    "path": "packages/alpha-data/src/alpha_data/crypto/quality.py",
+    "file_name": "quality.py",
+    "functions": [
+      {
+        "name": "audit_daily_bar_grid",
+        "complexity": 62
+      },
+      {
+        "name": "_family_checks",
+        "complexity": 168
+      }
+    ]
+  },
+  {
+    "path": "packages/alpha-research/src/alpha_research/gate_packet.py",
+    "file_name": "gate_packet.py",
+    "functions": [
+      {
+        "name": "build_research_gate_packet",
+        "complexity": 74
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/_crypto_backfill_inspection.py",
+    "file_name": "_crypto_backfill_inspection.py",
+    "functions": [
+      {
+        "name": "inspect_backfill",
+        "complexity": 68
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/_factor_eval_screen.py",
+    "file_name": "_factor_eval_screen.py",
+    "functions": [
+      {
+        "name": "_screen_factors",
+        "complexity": 69
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/_ml_observation_store.py",
+    "file_name": "_ml_observation_store.py",
+    "functions": [
+      {
+        "name": "validate_prefix",
+        "complexity": 82
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/artifact_contract.py",
+    "file_name": "artifact_contract.py",
+    "functions": [
+      {
+        "name": "verify_manifest_artifacts",
+        "complexity": 64
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/control_store.py",
+    "file_name": "control_store.py",
+    "functions": [
+      {
+        "name": "ControlStore::_pre_holdout_stage_evidence",
+        "complexity": 61
+      },
+      {
+        "name": "ControlStore::get_agent_brief_context",
+        "complexity": 74
+      },
+      {
+        "name": "ControlStore::_validate_research_contract_for_approval",
+        "complexity": 92
+      },
+      {
+        "name": "ControlStore::_link_stage_run",
+        "complexity": 93
+      },
+      {
+        "name": "ControlStore::record_research_attempt",
+        "complexity": 108
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/ml_native_plan.py",
+    "file_name": "ml_native_plan.py",
+    "functions": [
+      {
+        "name": "_completed_bindings",
+        "complexity": 114
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/report_cmds.py",
+    "file_name": "report_cmds.py",
+    "functions": [
+      {
+        "name": "report",
+        "complexity": 73
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/research_d1.py",
+    "file_name": "research_d1.py",
+    "functions": [
+      {
+        "name": "derive_d1_findings",
+        "complexity": 102
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/research_execution_digest.py",
+    "file_name": "research_execution_digest.py",
+    "functions": [
+      {
+        "name": "execution_digest",
+        "complexity": 74
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-cli/src/alpha_cli/research_gate_packet.py",
+    "file_name": "research_gate_packet.py",
+    "functions": [
+      {
+        "name": "derive_research_scorecard",
+        "complexity": 61
+      }
+    ]
+  },
+  {
+    "path": "apps/alpha-web/src/alpha_web/_rdagent_run_story.py",
+    "file_name": "_rdagent_run_story.py",
+    "functions": [
+      {
+        "name": "_story",
+        "complexity": 62
+      }
+    ]
+  },
+  {
+    "path": "workers/qlib/src/alpha_qlib_worker/contract.py",
+    "file_name": "contract.py",
+    "functions": [
+      {
+        "name": "validate_request",
+        "complexity": 61
+      }
+    ]
+  },
+  {
+    "path": "workers/qlib/src/alpha_qlib_worker/fit_provenance.py",
+    "file_name": "fit_provenance.py",
+    "functions": [
+      {
+        "name": "validate_reference_graph",
+        "complexity": 99
+      }
+    ]
+  },
+  {
+    "path": "workers/qlib/src/alpha_qlib_worker/tabular_adapters.py",
+    "file_name": "tabular_adapters.py",
+    "functions": [
+      {
+        "name": "fit_tabular",
+        "complexity": 91
+      }
+    ]
+  },
+  {
+    "path": "workers/rdagent/model_gateway.py",
+    "file_name": "model_gateway.py",
+    "functions": [
+      {
+        "name": "Gateway::chat_plan",
+        "complexity": 107
+      }
+    ]
+  },
+  {
+    "path": "workers/rdagent/rule_probe.py",
+    "file_name": "rule_probe.py",
+    "functions": [
+      {
+        "name": "evaluate",
+        "complexity": 71
+      }
+    ]
+  },
+  {
+    "path": "scripts/gate.py",
+    "file_name": "gate.py",
+    "functions": [
+      {
+        "name": "main",
+        "complexity": 72
+      }
+    ]
+  },
+  {
+    "path": "scripts/gate_preflight.py",
+    "file_name": "gate_preflight.py",
+    "functions": [
+      {
+        "name": "mutation_selection",
+        "complexity": 69
+      }
+    ]
+  },
+  {
+    "path": "scripts/mutation_sweep.py",
+    "file_name": "mutation_sweep.py",
+    "functions": [
+      {
+        "name": "aggregate",
+        "complexity": 113
+      }
+    ]
+  }
+]

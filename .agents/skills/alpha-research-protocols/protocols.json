@@ -7,7 +7,7 @@
       "output_contract": "tentative claim, mechanism, alternatives, material questions",
       "packet_kind": "research_case",
       "purpose": "idea \u2192 research questions, no trading rules",
-      "sha256": "92b6df58f5c4453f69bcdb78a02196f018ffa5dbb9b9b3c7dfbabfed10eff27c",
+      "sha256": "66572df4f137c1edd8f11e4c7c6abb6102cc22b6415eead290016fa2aa6772e8",
       "title": "New-Idea Intake"
     },
     {
@@ -16,7 +16,7 @@
       "output_contract": "draft-ready material answers + card fields",
       "packet_kind": "research_case",
       "purpose": "idea \u2192 falsifiable quantitative hypothesis",
-      "sha256": "080bed6809d81abd49dcbb6c0c38b52658cc02ec4e74058937fcfc81fcd766df",
+      "sha256": "fdfbecdee89a357a35b0d22623eb93736dbe6978f44c6459ca82af2a1f0303d6",
       "title": "Hypothesis Formalisation"
     },
     {
@@ -43,7 +43,7 @@
       "output_contract": "source records + draft claims",
       "packet_kind": "research_case",
       "purpose": "find and organise published evidence",
-      "sha256": "5006d79f75081b9425c4b28c19355841a593843c34de06a12a2f65e953694434",
+      "sha256": "5572b8652ecb236eefd86577f19c3c70151cabaa7aea1d7f4265c7e22af77be1",
       "title": "Literature Review"
     },
     {
@@ -61,7 +61,7 @@
       "output_contract": "analysis-plan candidates (descriptive)",
       "packet_kind": "research_case",
       "purpose": "descriptive design without strategy fitting",
-      "sha256": "c2f9061ea2d7691492c705dc8186bc73ab01eebbbdb3c2319c391e69623781ab",
+      "sha256": "1d6a74f9e5ca4f1909924311c77b64c0cea974fafd390c493dafddccabfe3bdf",
       "title": "Exploratory Analysis Design"
     },
     {

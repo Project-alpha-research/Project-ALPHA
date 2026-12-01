@@ -60,8 +60,9 @@ Return source gaps, reuse candidates and test/design proposals in the existing s
 retain the claim, execution and owner-review boundaries below. Do not create a parallel registry.
 
 ## Output contract
-Source records via `alpha research sources add`; claim drafts via `draft_source_claim` or the
-source-claim CLI, with verified page anchors where claims rely on acquired text. Keep evidence and
+Source records and claim drafts through the control store (`create_research_source`,
+`draft_source_claim`; the `alpha research sources` commands are gone), with verified page anchors
+where claims rely on acquired text. Keep evidence and
 inference distinct in the synthesis `synthesis` note. Screening and elevation stay with the owner.
 
 ## Boundaries

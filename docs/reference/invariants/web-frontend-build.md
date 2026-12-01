@@ -9,7 +9,8 @@ sources:
 
 # Web frontend build invariants
 
-How the Workstation's static bundle is built and served. The rest of the browser app is in [web frontend](web-frontend.md).
+How the Workstation's static bundle is built and served, and how its unused files are caught. The rest of the browser app
+is in [web frontend](web-frontend.md).
 
 ## Built static bundle
 
@@ -25,3 +26,13 @@ How the Workstation's static bundle is built and served. The rest of the browser
 - The API starts without a frontend build. The server mounts `/static` when the asset directory exists at startup.
   If `static/app/index.html` is missing, the SPA entry points answer 503 with a build hint
   (`tests/unit/test_web_port_config.py`); `tests/integration/test_web_spa_assets.py` checks the bundle is built and served.
+
+## Unused frontend files (knip)
+
+- `npm run knip` in `apps/alpha-web/frontend` (knip pinned to an exact version) runs `--include files,dependencies
+  --treat-config-hints-as-errors`: a new unused file or dependency fails, with no count cap. Entries that knip's plugins do
+  not find are named in `knip.json` `entry` (the two extra Playwright lane configs).
+- Each old hit is named in `knip.json` (`ignoreFiles`, `ignoreDependencies`, sorted, no globs). An entry that no
+  longer matches is a configuration hint and fails the run, so the lists only shrink. Today: the two
+  `@fontsource-variable` fonts, loaded by `url()` in `src/fonts.css`, which knip cannot see.
+- Test: `knipCap.test.ts` in the frontend's `src`, in the `frontend` job's unit tests (`npm run test:coverage`).

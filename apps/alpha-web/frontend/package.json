@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run build && npm run test:e2e:built",
     "preview": "vite preview",
-    "test:e2e:built": "uv run --offline --no-python-downloads --no-sync python ../../../scripts/run_frontend_browser_lanes.py"
+    "test:e2e:built": "uv run --offline --no-python-downloads --no-sync python ../../../scripts/run_frontend_browser_lanes.py",
+    "knip": "knip --include files,dependencies --treat-config-hints-as-errors"
   },
   "dependencies": {
     "@bokeh/bokehjs": "3.10.0",
@@ -33,6 +34,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
     "@vitest/coverage-v8": "4.1.11",
+    "knip": "6.45.1",
     "openapi-typescript": "7.13.0",
     "oxlint": "^1.71.0",
     "typescript": "~6.0.2",

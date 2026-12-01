@@ -14,7 +14,7 @@ from collections import namedtuple
 from pathlib import Path
 from typing import Any
 
-import gate
+import gate_doctor
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,7 +52,7 @@ def tree(tmp_path: Path) -> Path:
     """A checkout with every item present."""
     root = tmp_path / "checkout"
     touch(root / ".venv/bin/python")
-    touch(root / gate._WEB_BUNDLE, "<html></html>")
+    touch(root / gate_doctor._WEB_BUNDLE, "<html></html>")
     touch(
         root / "apps/alpha-web/frontend/node_modules/playwright-core/browsers.json",
         json.dumps(
@@ -103,7 +103,7 @@ class Fakes:
         raise AssertionError(f"unexpected probe {argv}")
 
     def items(self, root: Path) -> dict[str, dict[str, Any]]:
-        found = gate.machine_readiness(
+        found = gate_doctor.machine_readiness(
             root,
             self.env,
             run=self.run,
@@ -124,7 +124,7 @@ def test_everything_present(tree: Path, fakes: Fakes) -> None:
     assert list(items) == REQUIRED + OPTIONAL
     assert all(item["status"] == "present" and item["fix"] == "" for item in items.values())
     assert [item["required"] for item in items.values()] == [True] * 5 + [False] * 8
-    assert gate.machine_summary(list(items.values()), {})["ready"] is True
+    assert gate_doctor.machine_summary(list(items.values()), {})["ready"] is True
 
 
 @pytest.mark.parametrize(
@@ -133,7 +133,7 @@ def test_everything_present(tree: Path, fakes: Fakes) -> None:
         ("Root Python environment", ".venv/bin/python", "uv sync --locked"),
         (
             "Built web app",
-            str(gate._WEB_BUNDLE),
+            str(gate_doctor._WEB_BUNDLE),
             "cd apps/alpha-web/frontend && npm ci && npm run build",
         ),
         (
@@ -159,7 +159,7 @@ def test_a_missing_required_item_names_its_fix_and_fails_the_doctor(
     (tree / remove).unlink()
     item = fakes.items(tree)[name]
     assert (item["status"], item["fix"], item["required"]) == ("missing", fix, True)
-    summary = gate.machine_summary(list(fakes.items(tree).values()), {})
+    summary = gate_doctor.machine_summary(list(fakes.items(tree).values()), {})
     assert summary["ready"] is False and summary["missing_required"] == [name]
 
 
@@ -176,7 +176,7 @@ def test_missing_optional_items_do_not_make_the_machine_not_ready(tree: Path, fa
     fakes.free = 1 * GB
     items = fakes.items(tree)
     assert [n for n, i in items.items() if i["status"] == "missing"] == OPTIONAL
-    summary = gate.machine_summary(list(items.values()), {})
+    summary = gate_doctor.machine_summary(list(items.values()), {})
     assert summary["ready"] is True and summary["missing_required"] == []
     fixes = {n: items[n]["fix"] for n in OPTIONAL}
     assert fixes["RD-Agent source (pinned)"] == "bash scripts/setup.sh --with-rdagent"
@@ -222,9 +222,9 @@ def test_the_browser_must_be_the_pinned_revision_in_the_standard_cache(
 
 
 def test_the_pinned_image_comes_from_the_rdagent_setup_script() -> None:
-    pin = gate._daily_image_pin(ROOT)
+    pin = gate_doctor._daily_image_pin(ROOT)
     assert pin is not None
-    text = (ROOT / gate.RDAGENT_SETUP_SCRIPT).read_text()
+    text = (ROOT / gate_doctor.RDAGENT_SETUP_SCRIPT).read_text()
     assert pin[0] in text and pin[1] in text
 
 
@@ -232,8 +232,8 @@ class TestDoctorVerdict:
     def readiness(self, *, required_missing: bool) -> Any:
         def build(root: Path) -> list[dict[str, Any]]:
             return [
-                gate._item("Needed", True, not required_missing, "d", "run-me"),
-                gate._item("Nice to have", False, False, "d", "run-me-too"),
+                gate_doctor._item("Needed", True, not required_missing, "d", "run-me"),
+                gate_doctor._item("Nice to have", False, False, "d", "run-me-too"),
             ]
 
         return build
@@ -246,13 +246,13 @@ class TestDoctorVerdict:
         monkeypatch.delenv("CI", raising=False)
 
     def test_only_optional_missing_still_passes(self, repo: Path) -> None:
-        code, report = gate.doctor(repo, readiness=self.readiness(required_missing=False))
+        code, report = gate_doctor.doctor(repo, readiness=self.readiness(required_missing=False))
         assert code == 0 and report["ok"] is True
         assert report["machine"]["ready"] is True
         assert report["machine"]["missing_optional"] == ["Nice to have"]
 
     def test_a_required_item_missing_fails(self, repo: Path) -> None:
-        code, report = gate.doctor(repo, readiness=self.readiness(required_missing=True))
+        code, report = gate_doctor.doctor(repo, readiness=self.readiness(required_missing=True))
         assert code == 1 and report["ok"] is False
         assert all(check["ok"] for check in report["checks"]), "harness checks are unchanged"
         assert report["machine"]["missing_required"] == ["Needed"]
@@ -261,19 +261,19 @@ class TestDoctorVerdict:
         self, repo: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("CI", "true")
-        code, report = gate.doctor(repo, readiness=self.readiness(required_missing=True))
+        code, report = gate_doctor.doctor(repo, readiness=self.readiness(required_missing=True))
         assert code == 0 and report["machine"]["enforced"] is False
 
     def test_text_names_the_fix_and_the_one_command(self, repo: Path) -> None:
-        _, report = gate.doctor(repo, readiness=self.readiness(required_missing=True))
-        text = "\n".join(gate.format_machine_section(report["machine"]))
+        _, report = gate_doctor.doctor(repo, readiness=self.readiness(required_missing=True))
+        text = "\n".join(gate_doctor.format_machine_section(report["machine"]))
         assert "Can this machine do synthetic-data development?" in text
         assert "[MISSING] Needed (required)" in text and "fix: run-me" in text
         assert "One command fixes them all: bash scripts/setup.sh." in text
         assert "Optional items missing: Nice to have." in text
 
     def test_report_is_json_and_keeps_the_harness_schema(self, repo: Path) -> None:
-        _, report = gate.doctor(repo, readiness=self.readiness(required_missing=False))
+        _, report = gate_doctor.doctor(repo, readiness=self.readiness(required_missing=False))
         again = json.loads(json.dumps(report))
         assert set(again) == {"created_at", "checks", "ok", "machine"}
         assert set(again["machine"]["items"][0]) == {

@@ -524,7 +524,7 @@ ignore_imports = [
     "alpha_cli.rdagent_journey -> alpha_cli.toolbox.reserve",
     "alpha_cli.rdagent_journey_words -> alpha_cli.rdagent_discussion",
     "alpha_cli.rdagent_journey_words -> alpha_cli.spine.trial_record",
-    "alpha_cli.research_crypto_data -> alpha_cli.crypto_data_cmds",
+    "alpha_cli.research_crypto_data -> alpha_cli._crypto_research_snapshots",
     "alpha_cli.results_summary -> alpha_cli.spine.label_meaning",
     "alpha_cli.rules_cmds -> alpha_cli.spine.reserve",
     "alpha_cli.run_price_cmds -> alpha_cli.spine.reserve",
@@ -603,7 +603,8 @@ layers = [
     alpha_cli._crypto_backfill_state : alpha_cli._crypto_bar_coverage :
     alpha_cli._crypto_bulk_access : alpha_cli._crypto_cli_io : alpha_cli._crypto_panel :
     alpha_cli._crypto_persistence :
-    alpha_cli._crypto_snapshot_files : alpha_cli._crypto_snapshot_members : alpha_cli._data_health :
+    alpha_cli._crypto_research_snapshots : alpha_cli._crypto_snapshot_files :
+    alpha_cli._crypto_snapshot_members : alpha_cli._data_health :
     alpha_cli._estimate : alpha_cli._execution_trace_schemas : alpha_cli._factor_eval_replay :
     alpha_cli._factor_eval_screen : alpha_cli._factor_eval_series : alpha_cli._forecast :
     alpha_cli._forecast_cache : alpha_cli._forecast_eval : alpha_cli._gauntlet :

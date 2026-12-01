@@ -6,7 +6,7 @@ import json
 from collections import namedtuple
 from pathlib import Path
 
-import gate
+import gate_doctor
 import pytest
 
 from alpha_cli.crypto_bulk_store import (
@@ -166,7 +166,7 @@ def test_doctor_reports_storage_advisory_from_injected_reading(
     tmp_path: Path, reserve: dict[str, object] | None, free: int, expected: str | None
 ) -> None:
     root = _doctor_root(tmp_path, reserve)
-    ok, detail = gate.storage_advisory(
+    ok, detail = gate_doctor.storage_advisory(
         root, environ={}, usage=lambda _: Usage(TOTAL, TOTAL - free, free)
     )
     assert ok  # advisory: never fails the harness doctor

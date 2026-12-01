@@ -145,7 +145,7 @@ another package is named.
 | `unusual/` | `lookalike_cmds` | One folder per `alpha unusual` result, same layout. |
 | `rules/` | `rules_cmds` | Rule definitions and rule-run records. |
 | `strategy-workspaces/` | `project_workspace` | Disposable hash-only per-project workspace projections. |
-| `crypto/` | `crypto_data_cmds`, `_crypto_panel` | Crypto manifests, asset masters, coverage profiles/batches, backfill ledgers and `storage-config.json`. |
+| `crypto/` | `crypto_data_cmds`, `_crypto_panel`, `_crypto_research_snapshots` | Crypto manifests, asset masters, coverage profiles/batches, backfill ledgers and `storage-config.json`. |
 | `quantpad/` | none (code removed 2026-11-14) | Old QuantPad archive manifests; nothing reads or writes them any more. |
 
 Nothing a test or a case produces is committed to git. Everything is under the data directory

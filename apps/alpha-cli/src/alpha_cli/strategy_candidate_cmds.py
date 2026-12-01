@@ -8,7 +8,7 @@ from datetime import date
 import typer
 
 from alpha_cli import _runner
-from alpha_cli.crypto_data_cmds import crypto_hedged_basis_observations
+from alpha_cli._crypto_research_snapshots import crypto_hedged_basis_observations
 from alpha_cli.research_crypto_data import snapshot_held_back_rows
 from alpha_cli.spine import reserve
 from alpha_cli.strategy_candidate import hedged_basis_paper_preflight

@@ -1,6 +1,6 @@
 {
   "files": {
-    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 3259
+    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 2975
   },
   "functions": {
     "apps/alpha-cli/src/alpha_cli/_artifacts.py::write_execution_trace": 325,
@@ -35,7 +35,7 @@
     "packages/alpha-data/src/alpha_data/crypto/quality.py::audit_daily_bar_grid": 193,
     "packages/alpha-research/src/alpha_research/gate_packet.py::_gate_evidence": 176,
     "packages/alpha-research/src/alpha_research/gate_packet.py::build_research_gate_packet": 319,
-    "scripts/gate.py::machine_readiness": 165,
+    "scripts/gate_doctor.py::machine_readiness": 165,
     "scripts/gate_preflight.py::freshness_index_alignment": 158,
     "scripts/harness_quant.py::mutate": 180,
     "scripts/mutation_sweep.py::aggregate": 158,

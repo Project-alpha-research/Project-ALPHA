@@ -15,6 +15,7 @@ from typing import Any
 
 import check_semgrep_contracts
 import gate
+import gate_doctor
 import harness_awareness
 import harness_quant
 import pytest
@@ -55,10 +56,10 @@ class TestDoctor:
     @pytest.fixture(autouse=True)
     def _no_machine_items(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """These tests cover the harness wiring; the machine section has its own tests."""
-        monkeypatch.setattr(gate, "machine_readiness", lambda root: [])
+        monkeypatch.setattr(gate_doctor, "machine_readiness", lambda root: [])
 
     def test_doctor_fails_on_missing_settings(self, repo: Path) -> None:
-        code, report = gate.doctor(repo)
+        code, report = gate_doctor.doctor(repo)
         assert code != 0
         assert any(not check["ok"] for check in report["checks"])
 
@@ -66,7 +67,7 @@ class TestDoctor:
         claude = repo / ".claude"
         claude.mkdir(exist_ok=True)
         _wire_minimal_harness(repo)
-        code, report = gate.doctor(repo)
+        code, report = gate_doctor.doctor(repo)
         failing = [check for check in report["checks"] if not check["ok"]]
         assert code == 0, failing
 
@@ -79,7 +80,7 @@ class TestDoctor:
             if not h["command"].endswith("pre-mcp-guard")
         ]
         (repo / ".claude" / "settings.json").write_text(json.dumps(settings))
-        code, report = gate.doctor(repo)
+        code, report = gate_doctor.doctor(repo)
         assert code != 0
         assert any(
             c["name"] == "hook wired: pre-mcp-guard" and not c["ok"] for c in report["checks"]
@@ -90,7 +91,7 @@ class TestDoctor:
         settings = json.loads((repo / ".claude" / "settings.json").read_text())
         settings["permissions"]["deny"] = []
         (repo / ".claude" / "settings.json").write_text(json.dumps(settings))
-        code, report = gate.doctor(repo)
+        code, report = gate_doctor.doctor(repo)
         assert code != 0
         weak = [c for c in report["checks"] if c["name"] == "harness not weakened"]
         assert weak and not weak[0]["ok"] and "deny rule removed" in weak[0]["detail"]
@@ -233,11 +234,11 @@ class TestQuantRigorTooling:
 
     def test_frontmatter_reads_yaml_block_lists(self) -> None:
         text = '---\npaths:\n  - "packages/x/**"\n  - "apps/y/**"\nname: z\n---\nbody\n'
-        assert gate._frontmatter(text) == {
+        assert gate_doctor._frontmatter(text) == {
             "paths": '["packages/x/**", "apps/y/**"]',
             "name": "z",
         }
-        assert gate._frontmatter("---\npaths: [a, b]\n---\n") == {"paths": "[a, b]"}
+        assert gate_doctor._frontmatter("---\npaths: [a, b]\n---\n") == {"paths": "[a, b]"}
 
     def test_staging_only_failures_become_deselect_and_ignore_args(self) -> None:
         output = (

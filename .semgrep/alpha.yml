@@ -223,7 +223,6 @@ rules:
         - "/apps/alpha-cli/src/alpha_cli/_hypothesis_scan.py"
         - "/apps/alpha-cli/src/alpha_cli/_native_rule_environment.py"
         - "/apps/alpha-cli/src/alpha_cli/control_store.py"
-        - "/apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py"
         - "/apps/alpha-cli/src/alpha_cli/data_cmds.py"
         - "/apps/alpha-cli/src/alpha_cli/ledger_cmds.py"
         - "/apps/alpha-cli/src/alpha_cli/ml_contract.py"

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_research_snapshots
 from alpha_core import DataError
 from alpha_data.crypto.contracts import (
     CryptoDatasetIdentityV1,
@@ -92,7 +92,7 @@ def _install_verified_snapshot(
         purpose="research",
     )
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_research_snapshots,
         "_verified_snapshot",
         lambda *_args, **_kwargs: (snapshot, reports, projection),
     )
@@ -100,7 +100,7 @@ def _install_verified_snapshot(
 
 def test_registered_crowding_plan_projects_exact_dataset_semantics() -> None:
     plan = registered_crypto_crowding_plan()
-    requirements = crypto_data_cmds._crypto_crowding_requirements(plan)
+    requirements = _crypto_research_snapshots._crypto_crowding_requirements(plan)
 
     assert tuple(requirement.family for requirement in requirements) == (
         *plan.required_families,
@@ -123,7 +123,7 @@ def test_crowding_compatibility_binds_snapshot_plan_and_asset_master(
     snapshot, reports = _snapshot()
     _install_verified_snapshot(monkeypatch, snapshot, reports)
 
-    result = crypto_data_cmds.crypto_crowding_snapshot_compatibility(snapshot.snapshot_id)
+    result = _crypto_research_snapshots.crypto_crowding_snapshot_compatibility(snapshot.snapshot_id)
 
     assert result["eligible"] is True
     assert result["snapshot_id"] == snapshot.snapshot_id
@@ -140,7 +140,7 @@ def test_crowding_compatibility_rejects_mixed_quote_before_evidence(
     _install_verified_snapshot(monkeypatch, snapshot, reports)
 
     with pytest.raises(DataError, match="dataset_mismatch:.*:quote_asset"):
-        crypto_data_cmds.crypto_crowding_snapshot_compatibility(snapshot.snapshot_id)
+        _crypto_research_snapshots.crypto_crowding_snapshot_compatibility(snapshot.snapshot_id)
 
 
 def test_crowding_compatibility_rejects_corrections_without_row_availability(
@@ -150,4 +150,4 @@ def test_crowding_compatibility_rejects_corrections_without_row_availability(
     _install_verified_snapshot(monkeypatch, snapshot, reports)
 
     with pytest.raises(DataError, match="row-level availability"):
-        crypto_data_cmds.crypto_crowding_snapshot_compatibility(snapshot.snapshot_id)
+        _crypto_research_snapshots.crypto_crowding_snapshot_compatibility(snapshot.snapshot_id)

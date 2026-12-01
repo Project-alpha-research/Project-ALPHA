@@ -327,7 +327,7 @@ forbidden_modules = ["alpha_data", "alpha_strategies", "alpha_backtest", "alpha_
 name = "alpha_study composes only research-plane primitives"
 type = "forbidden"
 source_modules = ["alpha_study"]
-forbidden_modules = ["alpha_strategies", "alpha_backtest", "alpha_validation", "alpha_forecast", "alpha_cli", "alpha_mcp", "alpha_web"]
+forbidden_modules = ["alpha_data", "alpha_patterns", "alpha_strategies", "alpha_backtest", "alpha_validation", "alpha_forecast", "alpha_cli", "alpha_mcp", "alpha_web"]
 
 [[tool.importlinter.contracts]]
 # The kept features (final check, `alpha test`, `alpha setup`, the trial ledger, durable jobs) stand

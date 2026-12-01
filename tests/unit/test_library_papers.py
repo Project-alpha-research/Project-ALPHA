@@ -181,14 +181,6 @@ def test_unknown_paper_writes_no_card(tmp_path: Path) -> None:
     assert not (tmp_path / "ideas").exists()
 
 
-def test_old_commands_name_the_new_ones(tmp_path: Path) -> None:
-    env = {"ALPHA_DATA_DIR": str(tmp_path)}
-    pdf = ["research", "import-pdf", "p1", "--file", str(_pdf(tmp_path)), "--title", "T"]
-    assert "alpha library import-pdf" in RUNNER.invoke(app, pdf, env=env).output
-    find = ["research", "sources", "discover", "p1", "--query", "q", "--unpaywall-email", "e@x.org"]
-    assert "alpha library search" in RUNNER.invoke(app, find, env=env).output
-
-
 def test_a_repeat_hit_shows_this_searchs_relevance_not_the_first(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

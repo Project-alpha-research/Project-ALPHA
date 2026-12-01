@@ -6,13 +6,11 @@ import os
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
-from alpha_cli import research_cmds, research_crypto_d2, research_crypto_runtime
-from alpha_cli.control_store import ControlStore
+from alpha_cli import research_crypto_d2, research_crypto_runtime
 from alpha_cli.research_crypto_binding import (
     load_crypto_empirical_d1,
     load_crypto_empirical_dataset,
@@ -170,14 +168,7 @@ def test_crypto_d0_runtime_publishes_idempotent_recomputable_non_evidence(
     tmp_path: Path,
 ) -> None:
     contract = _contract()
-    assert research_cmds._is_crypto_crowding_contract(contract) is True
-    assert research_cmds._validate_registered_d0_contract(contract) == (
-        registered_crypto_d0_operator()
-    )
-    assert research_cmds._registered_d0_execution_fingerprint(contract) == (
-        crypto_d0_execution_fingerprint(contract)
-    )
-    manifest = research_cmds._run_registered_d0_pilot(
+    manifest = run_crypto_crowding_pilot(
         tmp_path,
         project_id=PROJECT_ID,
         contract_id=CONTRACT_ID,
@@ -273,10 +264,6 @@ def test_crypto_d1_runtime_publishes_and_reverifies_only_discovery_zone(tmp_path
     assert evidence["evidence_zone"] == "D1"
     assert evidence["primary_result"]["status"] == "INCONCLUSIVE"  # type: ignore[index]
     assert crypto_d1_execution_fingerprint(contract) == manifest["execution_fingerprint"]
-    assert (
-        research_cmds._registered_d1_execution_fingerprint(contract)
-        == manifest["execution_fingerprint"]
-    )
 
     analyses = json.loads((run_dir / "d1_analyses.json").read_text(encoding="utf-8"))
     assert analyses["admission"]["start_index"] == boundary.d1.start_index
@@ -314,7 +301,7 @@ def test_crypto_d1_runtime_rejects_tampered_measurements(tmp_path: Path) -> None
 
 
 def test_crypto_d1_runtime_marks_planted_discovery_ready_for_owner_review(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     contract, boundary = _empirical_contract(3_000)
     observations = list(_observations(3_000))
@@ -341,52 +328,6 @@ def test_crypto_d1_runtime_marks_planted_discovery_ready_for_owner_review(
     assert evidence["primary_result"]["status"] == "TESTED"
     assert evidence["negative_controls"]["status"] == "PASSED"
     assert evidence["confirmation_readiness"]["state"] == "ready"
-
-    class ConfirmationStore:
-        created_payload: dict[str, object] | None = None
-
-        def create_research_contract(self, project_id: str, **kwargs: object) -> dict[str, object]:
-            assert project_id == PROJECT_ID
-            payload = kwargs["payload"]
-            assert isinstance(payload, dict)
-            self.created_payload = payload
-            return {"contract_id": f"rc_{'c' * 64}"}
-
-        def transition_research_phase(self, project_id: str, **kwargs: object) -> None:
-            assert project_id == PROJECT_ID
-            assert kwargs["to_phase"] == "confirmation_review"
-
-        def research_case_summary(self, project_id: str) -> dict[str, object]:
-            assert project_id == PROJECT_ID
-            return {"phase": "confirmation_review"}
-
-    fake_store = ConfirmationStore()
-    monkeypatch.setattr(
-        research_cmds,
-        "_crypto_empirical_d1",
-        lambda store, payload: (tuple(observations), boundary),
-    )
-    monkeypatch.setattr(
-        research_cmds,
-        "AlphaSettings",
-        lambda: SimpleNamespace(data_dir=tmp_path),
-    )
-    confirmation, case = research_cmds._draft_crypto_confirmation(
-        cast(ControlStore, fake_store),
-        project_id=PROJECT_ID,
-        exploration_id=CONTRACT_ID,
-        payload=contract,
-        manifest=manifest,
-        created_by="codex",
-    )
-    assert confirmation["contract_id"] == f"rc_{'c' * 64}"
-    assert case["phase"] == "confirmation_review"
-    assert fake_store.created_payload is not None
-    frozen = fake_store.created_payload["confirmation"]
-    assert isinstance(frozen, dict)
-    assert frozen["minimum_confirmation_events"] == 10
-    assert frozen["d1_event_count"] >= 50
-    assert frozen["boundary_sha256"] == boundary.boundary_sha256
 
 
 def test_crypto_empirical_binding_reverifies_snapshot_and_boundary(

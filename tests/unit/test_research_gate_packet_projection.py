@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from datetime import timedelta
 from pathlib import Path
 from typing import cast
 
 import pytest
-from typer.testing import CliRunner
 
-from alpha_cli import research_cmds
 from alpha_cli.control_store import ControlStore
-from alpha_cli.main import app
 from alpha_cli.research_gate_packet import research_report_projection
 from tests.unit.test_research_control_store import PROJECT_ID, START, _approved_contracts, _project
 from tests.unit.test_research_gate_packet import _inputs
@@ -112,29 +108,6 @@ def test_closed_case_uses_only_public_packet_inputs_and_returns_terminal_packet(
     assert store.packet_reads == 1
     layers = cast(dict[str, object], row["layers"])
     assert "technical_appendix" in layers
-
-
-def test_alpha_research_report_emits_terminal_packet_json(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    summary: dict[str, object] = {
-        "project_id": "project-1",
-        "phase": "closed",
-        "execution_state": "idle",
-        "next_action": "Enter strategy development through the governed link.",
-    }
-    store = _FakeStore(summary, _inputs())
-    monkeypatch.setattr(research_cmds, "_store", lambda: store)
-
-    result = CliRunner().invoke(
-        app,
-        ["research", "report", "project-1", "--json"],
-    )
-    assert result.exit_code == 0, result.output
-    row = json.loads(result.output)
-    assert row["report_schema"] == "ResearchGatePacketV1"
-    assert row["terminal"] is True
-    assert row["packet_id"] == f"rgp_{row['packet_hash']}"
 
 
 def test_projection_walks_the_public_control_store_packet_seam(
@@ -260,33 +233,6 @@ def test_hypothesis_card_tolerates_the_canonical_d0_contract_fixture() -> None:
     assert by_id["research_question"]["status"] == "missing"
     assert by_id["phenomenon"]["status"] == "missing"
     assert by_id["confounders"]["status"] == "missing"
-
-
-def test_status_json_gains_the_additive_hypothesis_card(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from alpha_cli.research_intake import draft_exploration_contract
-
-    payload = draft_exploration_contract("SPY bounces after double bottoms on the 4h chart")
-    summary: dict[str, object] = {
-        "project_id": "project-1",
-        "active_contract_id": "rc_" + "0" * 64,
-        "phase": "triage",
-        "execution_state": "idle",
-        "next_action": "Owner answers the material question batch.",
-        "responsibility": "owner",
-        "source_pack_id": None,
-        "active_contract": {"contract_id": "rc_" + "0" * 64, "payload": payload},
-    }
-    store = _FakeStore(summary, _inputs())
-    monkeypatch.setattr(research_cmds, "_store", lambda: store)
-    result = CliRunner().invoke(app, ["research", "status", "project-1", "--json"])
-    assert result.exit_code == 0, result.output
-    row = json.loads(result.output)
-    assert row["phase"] == "triage"
-    card = row["hypothesis_card"]
-    assert card["card_schema"] == "HypothesisCardV1"
-    assert len(card["fields"]) == 14
 
 
 _SCORECARD_DIMENSIONS = [
@@ -416,94 +362,6 @@ def test_scorecard_recommendation_follows_the_recorded_outcome(
         assert states["effect_existence"] == "unsupported"
 
 
-def test_status_json_gains_the_additive_scorecard(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    result = CliRunner().invoke(
-        app,
-        ["research", "capture", "SPY drifts into month-end rebalancing", "--json"],
-    )
-    assert result.exit_code == 0, result.output
-    project_id = str(json.loads(result.output)["project"]["project_id"])
-    status_result = CliRunner().invoke(app, ["research", "status", project_id, "--json"])
-    assert status_result.exit_code == 0, status_result.output
-    row = json.loads(status_result.output)
-    scorecard = row["scorecard"]
-    assert scorecard["scorecard_schema"] == "ResearchReadinessScorecardV1"
-    assert len(scorecard["dimensions"]) == 12
-    assert row["hypothesis_card"]["card_schema"] == "HypothesisCardV1"
-
-
-_HUB_SECTIONS = [
-    "overview",
-    "data",
-    "literature",
-    "mechanism",
-    "exploration",
-    "experiments",
-    "evidence_for",
-    "evidence_against",
-    "falsification",
-    "robustness",
-    "decision",
-]
-
-
-@pytest.mark.parametrize(
-    ("idea", "falsifier_count"),
-    [("SPY drifts into month-end rebalancing", 0), ("SPY double bottom", 5)],
-)
-def test_evidence_hub_renders_honest_empty_states_for_a_fresh_case(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, idea: str, falsifier_count: int
-) -> None:
-    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    captured = CliRunner().invoke(
-        app,
-        ["research", "capture", idea, "--json"],
-    )
-    assert captured.exit_code == 0, captured.output
-    project_id = str(json.loads(captured.output)["project"]["project_id"])
-    result = CliRunner().invoke(app, ["research", "evidence-hub", project_id, "--json"])
-    assert result.exit_code == 0, result.output
-    hub = json.loads(result.output)
-    assert hub["hub_schema"] == "ResearchEvidenceHubV1"
-    assert hub["project_id"] == project_id
-    sections = hub["sections"]
-    # CLI JSON is emitted with sorted keys; section ordering is the panel's concern.
-    assert set(sections) == set(_HUB_SECTIONS)
-    overview = sections["overview"]
-    assert overview["original_idea"] == idea
-    assert overview["phase"] == "triage"
-    assert overview["hypothesis_card"]["card_schema"] == "HypothesisCardV1"
-    assert overview["scorecard"]["scorecard_schema"] == "ResearchReadinessScorecardV1"
-    assert sections["data"] == {
-        "registered_datasets": [],
-        "status": "NOT_TESTED",
-        "note": "No registered research datasets.",
-    }
-    assert sections["literature"]["claims"] == []
-    assert sections["exploration"] == {
-        "charts": [],
-        "watermark": "EXPLORATORY",
-        "status": "NOT_TESTED",
-    }
-    assert sections["experiments"]["attempts"] == []
-    # Evidence for and against are structurally identical and equally empty pre-D1.
-    assert sections["evidence_for"] == {"findings": []}
-    assert sections["evidence_against"] == {"findings": []}
-    falsification = sections["falsification"]
-    # Generic observations must not inherit a registered pattern's falsifiers.
-    assert len(falsification["falsifiers"]) == falsifier_count
-    assert all(entry["result"] == "NOT_TESTED" for entry in falsification["falsifiers"])
-    assert len(falsification["stop_rules"]) == 6
-    assert sections["robustness"] == {"findings": [], "status": "NOT_TESTED"}
-    decision = sections["decision"]
-    assert decision["outcome"] is None and decision["disposition"] is None
-    assert decision["d2_state"] == "sealed"
-    assert decision["packet_id"] is None and decision["packet_hash"] is None
-
-
 def test_evidence_hub_projects_completed_d1_runs_into_server_figures() -> None:
     from alpha_cli.research_gate_packet import research_evidence_hub_projection
     from tests.unit.test_research_control_store import _payload
@@ -629,20 +487,26 @@ def test_scorecard_data_quality_reflects_registered_datasets_and_audits() -> Non
 
 
 def test_evidence_hub_data_section_lists_registered_datasets_without_touching_effect_dimensions(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     from typing import cast as _cast
 
     from alpha_cli.control_store import ControlStore as _Store
     from alpha_cli.research_gate_packet import research_evidence_hub_projection
+    from alpha_cli.research_intake import draft_exploration_contract
 
-    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    result = CliRunner().invoke(
-        app, ["research", "capture", "AAPL drifts after gap days", "--json"]
-    )
-    assert result.exit_code == 0, result.output
-    project_id = str(json.loads(result.output)["project"]["project_id"])
     store = _Store(tmp_path)
+    idea = "AAPL drifts after gap days"
+    captured = store.capture_research_case(
+        name=idea,
+        hypothesis=idea,
+        falsification_criterion="Reject when required negative controls or power fail.",
+        draft_payload=draft_exploration_contract(idea),
+        created_by="codex",
+        next_action="Define a bounded hypothesis and assess the missing research operator.",
+        responsibility="codex",
+    )
+    project_id = str(_cast(dict[str, object], captured["project"])["project_id"])
     # Bind the active contract's fingerprint to a registrable instrument for this test.
     summary = store.research_case_summary(project_id)
     contract = _cast(dict[str, object], summary["active_contract"])
@@ -971,26 +835,3 @@ def test_decision_view_keeps_open_cases_live_without_a_terminal_packet(
     assert view["decision_history"] == []
     rows = _checklist_rows(cast(dict[str, object], view["checklist"]))
     assert rows["economic_hurdle"]["status"] == "NOT_TESTED"
-
-
-def test_alpha_research_decision_view_emits_json(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    captured = CliRunner().invoke(
-        app,
-        ["research", "capture", "SPY drifts into month-end rebalancing", "--json"],
-    )
-    assert captured.exit_code == 0, captured.output
-    project_id = str(json.loads(captured.output)["project"]["project_id"])
-    result = CliRunner().invoke(app, ["research", "decision-view", project_id, "--json"])
-    assert result.exit_code == 0, result.output
-    view = json.loads(result.output)
-    assert view["view_schema"] == "ResearchDecisionViewV1"
-    assert view["project_id"] == project_id
-    assert view["gate_packet"] is None
-    assert view["decision_history"] == []
-    assert len(view["checklist"]["questions"]) == 14
-    assert len(view["scorecard"]["dimensions"]) == 12
-    missing = CliRunner().invoke(app, ["research", "decision-view", "not-a-case", "--json"])
-    assert missing.exit_code != 0

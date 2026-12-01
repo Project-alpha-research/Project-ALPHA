@@ -136,9 +136,9 @@ another package is named.
 | `forecasts/` | `_forecast_cache` | Content-keyed Kronos signal cache reused across runs (not a run directory). |
 | `figures/` | `figure_cache` (`FIGURE_ROOT`) | Rendered figure cache keyed by run, figure and format. |
 | `control/` | `control_store`, `_suite` | `workstation.sqlite3` control plane (projects, jobs, evidence, owner receipts) and `control/ml` worker exchanges. |
-| `research/` | `research_cmds` | Research-case objects, literature worker extractions and per-project research files. |
+| `research/` | `control_store` (the `alpha research` commands that wrote most of it are gone) | Research-case objects, literature worker extractions and per-project research files. |
 | `research_executions/` | `research_execution` | Per-execution directories for governed research runs, keyed by execution digest. |
-| `diagnostics/` | `research_diagnostic_cmds` | Digest-keyed research diagnostic outputs. |
+| `diagnostics/` | none (`alpha research diagnostic` removed) | Old digest-keyed research diagnostic outputs; nothing writes them any more. |
 | `scans/` | `scan_cmds` | Pattern/hypothesis scan outputs. |
 | `labels/` | `labels_cmds` | Immutable `alpha labels` result folders (AFML worker labels and weights), keyed by input hash. |
 | `lookalike/` | `lookalike_cmds` | One folder per `alpha lookalike` result (`result.json`, `figure.png`), keyed by settings and bars. |
@@ -158,11 +158,10 @@ the staged lane's `control/workstation.sqlite3` and `research/projects/<case>/`.
 
 ### 4.1 Governed research-case flow
 
-Every newly created project receives a research-required marker. Both `alpha research capture` and
-public `alpha project create` atomically and restart-idempotently capture the idea and enter triage
-before strategy construction. The shipped analytical path supports synthetic D0, registered D1
-discovery, one-shot sealed D2, and owner disposition. D3 remains unavailable to research; paper
-and order authority stay separate.
+This flow is being removed. The control store still holds research-required cases and the code for
+synthetic D0, registered D1 discovery, one-shot sealed D2 and owner disposition, but no command
+captures or runs a case any more: `alpha research` is gone and the store follows. D3 remains
+unavailable to research; paper and order authority stay separate.
 
 ```mermaid
 flowchart LR

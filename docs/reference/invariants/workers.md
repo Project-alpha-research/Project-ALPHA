@@ -8,7 +8,7 @@ sources:
   - apps/alpha-cli/src/alpha_cli/labels_cmds.py
   - scripts/gate_components.py
   - tests/unit/test_qlib_isolation.py
-  - apps/alpha-cli/src/alpha_cli/research_cmds.py
+  - apps/alpha-cli/src/alpha_cli/literature_call.py
   - apps/alpha-cli/src/alpha_cli/_native_rule_environment.py
 ---
 
@@ -71,8 +71,8 @@ On this page: [Shared rules](#shared-rules), [Qlib worker](#qlib-worker), [Liter
   non-evidence states.
 - No `alpha_*` imports. `src/literature_worker/_acquisition.py` is the only copy of the acquisition primitives
   (the CLI duplicate was removed 2026-11-14); their tests are `workers/literature/tests/test_acquisition.py`.
-- The worker's commands are `fetch`, `discover` and `extract`, the three the CLI launches.
-- Launch (`apps/alpha-cli/src/alpha_cli/research_cmds.py::_run_literature_worker`): a closed argument vector
+- The worker's commands are `fetch`, `discover` and `extract`; the CLI launches the last two.
+- Launch (`alpha_cli/literature_call.py::_run_literature_worker`): a closed argument vector
   and a minimal environment (`LANG`, `LC_ALL`, `PATH=os.defpath`, `PYTHONPATH`, `UV_NO_CONFIG=1`,
   `UV_OFFLINE=1`), so no credentials, shell state or host override is inherited. It runs
   `uv run --locked --no-sync --project workers/literature python -P -m literature_worker` in a new session
@@ -142,8 +142,8 @@ resource limits; its output is advisory evidence, never research authority.
 [ADR-0024](../../adr/0024-literature-acquisition-worker-and-claim-model.md)
 
 - Code: `workers/literature/src/literature_worker/`; tests: `workers/literature/tests/`
-  (add a new unit test there, named `test_<module>.py`). The launch boundary is tested from the
-  root in `tests/integration/test_research_cli.py`.
+  (add a new unit test there, named `test_<module>.py`). The launch boundary is tested in
+  `tests/integration/test_research_literature_worker.py`.
 - From `workers/literature`: `uv lock --check`, `uv sync --locked`, `uv run ruff check .`,
   `uv run ruff format --check .`, `uv run mypy`, `uv run pytest -q -m "not network"`.
 - Or CI's job from the repository root: `uv run python scripts/gate.py component literature`.

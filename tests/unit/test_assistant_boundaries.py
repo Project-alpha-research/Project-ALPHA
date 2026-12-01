@@ -359,6 +359,20 @@ def test_assistant_turn_api_is_closed_cli_job_and_reports_capacity(
     assert response.status_code == 422
 
 
+def test_research_case_context_fails_loud_without_running_a_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from alpha_cli import assistant_context
+
+    def no_projection(args: list[str], root: Path) -> dict[str, Any]:
+        raise AssertionError(f"a research case context ran {args}")
+
+    monkeypatch.setattr(assistant_context, "projection", no_projection)
+    context = AssistantContext(symbol="SPY", as_of="2020-02-01T00:00:00Z", project_id="case-1")
+    with pytest.raises(ValueError, match="Research case context is gone"):
+        assistant_context.assemble_context(context, tmp_path)
+
+
 def test_verified_run_unknown_cutoff_and_snapshot_drift_rejected(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

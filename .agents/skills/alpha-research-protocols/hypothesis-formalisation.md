@@ -22,8 +22,8 @@ material fields can freeze into the immutable exploration contract.
    or depends on an unmade choice blocks approval, and that is correct behaviour.
 
 ## Output contract
-Draft-ready material answers for `alpha research draft`; the resulting card renders in the
-Cockpit for owner review. Approval remains owner-only on the CLI.
+Draft-ready material answers and card fields. The `alpha research draft` and approval commands
+are gone; approval remains owner-only.
 
 ## Boundaries
 No strategy vocabulary. Success criteria can never be relaxed after data contact; that requires

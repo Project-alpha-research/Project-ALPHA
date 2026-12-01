@@ -10,7 +10,8 @@ mark a factor `CANDIDATE`: it passed the look-ahead check, the rank-IC screen ov
 ledger and a cost-aware replay, all on the exploration window (2021–2023) of 15 coins that are
 today's survivors. That is a lead, not a finding. Nothing yet turns a candidate into something the
 owner can approve, and nothing may test it on the locked period (2024 onward) except a formal
-research case.
+research case. The `alpha research` commands are gone and the research-case lane is being removed, so
+this item needs a new home before it can be built.
 
 ## What "done" looks like
 

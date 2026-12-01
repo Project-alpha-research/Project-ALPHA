@@ -21,9 +21,8 @@ strategy fitting — exploration maps the terrain before confirmation stakes a c
    Prioritize what could change the next decision; explain a justified skip instead of filling a
    checklist. Each proposal names its evidence, competing explanation, test, missing data,
    decision value and stop condition. Suggestions do not authorize execution.
-   For an already-permitted, observed diagnostic run, `alpha research diagnostic suggest RUN_ID --as-of DATE` provides a verified
-   retrospective brief and a non-exhaustive question floor. Extend it with typed `--proposals`
-   bound to its `basis_sha256`; resolved pointers establish binding, not truth.
+   (`alpha research diagnostic suggest`, which gave a retrospective brief for a diagnostic run,
+   is gone with the `alpha research` group.)
    Consider loss concentration, execution defects, conditional performance, costs, asset transfer
    and search selection when relevant. Do not invent macro causes or remove losing periods.
 6. Mark every output EXPLORATORY; nothing from this stage can be quoted as confirmation.

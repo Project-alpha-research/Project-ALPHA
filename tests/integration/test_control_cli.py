@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -121,6 +122,46 @@ def test_job_cli_projections(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
 
     plain_jobs = runner.invoke(app, ["project", "job-list"])
     assert plain_jobs.exit_code == 0
+
+
+def test_job_status_cannot_close_a_research_job(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Generic create_job refuses this kind, so the job comes from its governed path."""
+    from tests.unit.test_research_control_store import PROJECT_ID, _approved_deep_case, _project
+
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
+    store = ControlStore(tmp_path)
+    _project(store)
+    contract_id, _ = _approved_deep_case(store)
+    job = store.create_research_job(
+        PROJECT_ID, contract_id=contract_id, request={"stage": "deep", "contract_id": contract_id}
+    )
+    job_id = str(job["job_id"])
+    refused = runner.invoke(app, ["project", "job-status", job_id, "failed"])
+    assert refused.exit_code != 0
+    assert "generic job-status cannot release research capacity" in refused.output
+    assert ControlStore(tmp_path).get_job(job_id)["status"] == job["status"]
+
+
+def test_stale_reconcile_keeps_a_research_job_and_its_capacity(tmp_path: Path) -> None:
+    """A local PID miss cannot prove a remote research owner stopped, so reconcile skips it."""
+    from tests.unit.test_research_control_store import PROJECT_ID, _approved_deep_case, _project
+
+    store = ControlStore(tmp_path)
+    _project(store)
+    contract_id, _ = _approved_deep_case(store)
+    job = store.create_research_job(
+        PROJECT_ID, contract_id=contract_id, request={"stage": "deep", "contract_id": contract_id}
+    )
+    assert store.heavyweight_job_capacity()["active_count"] == 1
+    heartbeat = datetime.fromisoformat(str(job["heartbeat_at"]).replace("Z", "+00:00"))
+    reconciled = store.reconcile_interrupted_jobs(
+        stale_after_seconds=30, at=heartbeat + timedelta(seconds=31)
+    )
+    assert reconciled == []
+    assert store.get_job(str(job["job_id"]))["status"] == job["status"]
+    assert store.heavyweight_job_capacity()["active_count"] == 1
 
 
 def test_empty_plain_job_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

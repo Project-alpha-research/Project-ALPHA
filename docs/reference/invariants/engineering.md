@@ -5,7 +5,6 @@ sources:
   - .semgrep/alpha.yml
   - scripts/gate.py
   - scripts/gate_components.py
-  - apps/alpha-cli/src/alpha_cli/research_cmds.py
   - apps/alpha-cli/src/alpha_cli/_structural_digest.py
 ---
 
@@ -87,9 +86,9 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 - Every file in `packages/alpha-research/src`, four CLI modules (`research_intake.py`,
   `research_runtime.py`, `research_crypto_data.py`, `research_crypto_runtime.py`) and the root
-  `uv.lock` feed the research implementation hash, computed by
-  `apps/alpha-cli/src/alpha_cli/research_cmds.py::_implementation_hashes` and checked against
-  owner-approved research contracts. No rule approval binds an `alpha_cli` file any more.
+  `uv.lock` feed the research implementation hash frozen in owner-approved research contracts (the
+  alpha research code that computed and checked it is gone). No rule approval binds an `alpha_cli`
+  file any more.
 - Approvals bind code structure ([ADR-0045](../../adr/0045-approvals-bind-code-structure.md),
   `apps/alpha-cli/src/alpha_cli/_structural_digest.py`): an approval made since ADR-0045 (scheme 2)
   survives comments, blank lines, formatting and unread docstrings, and is invalidated by any change

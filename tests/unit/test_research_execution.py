@@ -526,29 +526,6 @@ def test_collect_checks_terminal_receipt_and_frozen_identity(
             research_execution._collect(plan, "baseline", log, tmp_path, "a" * 64, 2)
 
 
-def test_digest_cli_exposes_denials_and_rejects_path_traversal(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    from typer.testing import CliRunner
-
-    from alpha_cli.research_diagnostic_cmds import diagnostic_app
-
-    (tmp_path / "runs").mkdir()
-    directory = run_fixture(tmp_path / "runs")
-    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    runner = CliRunner()
-    result = runner.invoke(
-        diagnostic_app, ["execution-digest", directory.name, "--as-of", "2020-01-02"]
-    )
-    assert result.exit_code == 0, result.output
-    assert json.loads(result.stdout)["denied_or_rejected_orders"] == 1
-    invalid = runner.invoke(
-        diagnostic_app, ["execution-digest", "../../other", "--as-of", "2020-01-02"]
-    )
-    assert invalid.exit_code != 0
-    assert "16-hex run ID" in invalid.output
-
-
 def test_rule_plan_freezes_canonical_spec_and_pairs_strategy() -> None:
     from pydantic import ValidationError
 

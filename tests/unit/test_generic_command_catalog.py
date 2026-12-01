@@ -64,6 +64,8 @@ def test_empty_generic_command_is_unknown() -> None:
         (["pricing", "price"], "unknown"),
         (["screener", "run"], "unknown"),
         (["owner-auth", "enroll"], "unknown"),
+        (["research", "list"], "unknown"),
+        (["research", "compare", "SPY"], "unknown"),
     ],
 )
 def test_roots_classify_by_subcommand(argv: list[str], expected: str) -> None:

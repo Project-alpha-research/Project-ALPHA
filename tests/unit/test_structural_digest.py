@@ -12,7 +12,6 @@ import hashlib
 import io
 import keyword
 import re
-import shutil
 import subprocess
 import sys
 import textwrap
@@ -549,103 +548,6 @@ def test_every_behaviour_changing_mutant_of_all_bound_code_changes_the_digest() 
     assert counts["caught"] == counts["behaviour"]
 
 
-# --- 5. scheme 1 is frozen and is never satisfied by structure ----------------------------------
-
-
-def _copy_research_code(tmp_path: Path) -> tuple[Path, dict[str, Path]]:
-    from alpha_cli import research_cmds
-
-    research_root, modules = research_cmds._research_code_paths()
-    root = tmp_path / "alpha_research"
-    shutil.copytree(research_root, root, ignore=shutil.ignore_patterns("__pycache__"))
-    copies = {}
-    for name, path in modules.items():
-        copies[name] = tmp_path / path.name
-        shutil.copyfile(path, copies[name])
-    return root, copies
-
-
-def test_scheme_one_is_the_exact_pre_adr_byte_formula() -> None:
-    import json
-
-    from alpha_cli import research_cmds
-
-    research_root, modules = research_cmds._research_code_paths()
-
-    def sha(path: Path) -> str:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-
-    tree = {
-        p.relative_to(research_root).as_posix(): sha(p)
-        for p in sorted(research_root.rglob("*.py"))
-        if p.is_file()
-    }
-    document = {
-        "alpha_research": hashlib.sha256(
-            json.dumps(tree, sort_keys=True, separators=(",", ":")).encode()
-        ).hexdigest(),
-        **{name: sha(path) for name, path in modules.items()},
-    }
-    expected = hashlib.sha256(
-        json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
-    assert research_cmds._byte_code_hash() == expected
-    assert research_cmds._implementation_hashes()["code"] != expected
-
-
-def test_each_scheme_verifies_only_what_it_bound(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from alpha_cli import research_cmds
-
-    root, modules = _copy_research_code(tmp_path)
-    monkeypatch.setattr(research_cmds, "_research_code_paths", lambda: (root, modules))
-    current = research_cmds._implementation_hashes()
-    scheme_one = {**current, "code": research_cmds._byte_code_hash()}
-    scheme_two = dict(current)
-    assert scheme_one["code"] != scheme_two["code"]
-    assert not research_cmds._implementation_drifted(scheme_one)
-    assert not research_cmds._implementation_drifted(scheme_two)
-    assert research_cmds._approved_code_scheme(scheme_one["code"], current) == 1
-    assert research_cmds._approved_code_scheme(scheme_two["code"], current) == 2
-
-    # A comment-only edit to a real bound module: scheme 2 holds, scheme 1 does not.
-    bound = root / "event_study.py"
-    original = bound.read_bytes()
-    bound.write_bytes(original + b"\n# a comment that changes no behaviour\n")
-    assert research_cmds._implementation_drifted(scheme_one)
-    assert not research_cmds._implementation_drifted(scheme_two)
-    assert research_cmds._approved_code_scheme(scheme_one["code"], current) is None
-
-    # A behaviour edit: both are invalid.
-    text = original.decode()
-    assert "return" in text
-    bound.write_text(text.replace("return", "return None or", 1))
-    assert research_cmds._implementation_drifted(scheme_one)
-    assert research_cmds._implementation_drifted(scheme_two)
-
-    # Restoring the exact bytes restores both.
-    bound.write_bytes(original)
-    assert not research_cmds._implementation_drifted(scheme_one)
-    assert not research_cmds._implementation_drifted(scheme_two)
-
-    # Non-Python files in the research tree are bound by bytes under scheme 2.
-    theme = next(root.rglob("*.json"))
-    theme.write_bytes(theme.read_bytes() + b"\n")
-    assert research_cmds._implementation_drifted(scheme_two)
-    assert not research_cmds._implementation_drifted(scheme_one)  # scheme 1 never bound them
-
-
-def test_an_approval_is_only_valid_for_one_of_the_two_exact_schemes() -> None:
-    from alpha_cli import research_cmds
-
-    current = research_cmds._implementation_hashes()
-    assert research_cmds._approved_code_scheme("0" * 64, current) is None
-    assert research_cmds._approved_code_scheme(None, current) is None
-    other = {**current, "evaluator": "0" * 64}
-    assert research_cmds._implementation_drifted(other)
-
-
 # --- docstring and source readers elsewhere in the repository must not read bound code --------
 
 _READERS = ("__doc__", "getdoc(", "getsource", "getcomments", "co_firstlineno", "linecache",
@@ -661,8 +563,8 @@ _REVIEWED_READERS = {
     "apps/alpha-cli/src/alpha_cli/optim_cmds.py",
     "apps/alpha-cli/src/alpha_cli/propfirm_cmds.py",
     "apps/alpha-cli/src/alpha_cli/validate_cmds.py",
-    # Registers typer commands (typer reads their docstrings) from local_pdf_cmds,
-    # validate_cmds and report_cmds; none of them is bound.
+    # Registers typer commands (typer reads their docstrings) from validate_cmds,
+    # report_cmds and the other COMMANDS modules; none of them is bound.
     "apps/alpha-cli/src/alpha_cli/main.py",
     # The digest itself names the readers it guards against.
     "apps/alpha-cli/src/alpha_cli/_structural_digest.py",
@@ -681,7 +583,7 @@ def test_no_unreviewed_code_reads_docstrings_or_source_of_other_modules() -> Non
                 found.add(path.relative_to(ROOT).as_posix())
     bound = {path.relative_to(ROOT).as_posix() for path in _bound_files()}
     assert not (found & bound)
-    wrapped = {"local_pdf_cmds.py", "validate_cmds.py", "report_cmds.py"}
+    wrapped = {"validate_cmds.py", "report_cmds.py"}
     assert not wrapped & {path.name for path in _bound_files()}
     assert found == _REVIEWED_READERS
 

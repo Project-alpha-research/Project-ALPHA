@@ -39,7 +39,7 @@ sources:
 |---|---|---|
 | [cli-runs.md](cli-runs.md), [cli-figures.md](cli-figures.md), [cli-nightly.md](cli-nightly.md) | runs; figures; nightly | `validate`, `figures`, `nightly` |
 | [cli-setups.md](cli-setups.md), [cli-setups-context.md](cli-setups-context.md) | `alpha setup`; a spec's `[context]` | `alpha setup` |
-| [cli-research.md](cli-research.md), [cli-idea-file.md](cli-idea-file.md) | Research Case commands; `alpha idea file` | `alpha research`, `alpha idea file` |
+| [cli-research.md](cli-research.md), [cli-idea-file.md](cli-idea-file.md) | Research Case modules; `alpha idea file` | `research_*`, `alpha idea file` |
 | [cli-control-store.md](cli-control-store.md) | SQLite control plane, receipts, jobs, holdouts | control store, jobs, confirmations |
 | [cli-trial-ledger.md](cli-trial-ledger.md), [cli-trial-count.md](cli-trial-count.md) | one trial ledger; counting tries | `alpha ledger` |
 | [cli-toolbox.md](cli-toolbox.md), [cli-checks.md](cli-checks.md) | adding a check, honesty; registered checks | `alpha tool` |

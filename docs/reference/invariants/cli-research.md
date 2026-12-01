@@ -2,7 +2,6 @@
 owner: command line research
 sources:
   - apps/alpha-cli/src/alpha_cli/research_*.py
-  - apps/alpha-cli/src/alpha_cli/_research_cmd_parts.py
   - apps/alpha-cli/src/alpha_cli/study_semantic.py
   - apps/alpha-cli/src/alpha_cli/strategy_candidate*.py
   - tests/unit/test_research_*.py
@@ -14,23 +13,20 @@ sources:
 Being removed (owner decision 2026-11-23): see
 [owner-decisions-6.md](../project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first).
 
-What must not break when changing the governed Research Case commands (`alpha research ...`) and the
-`research_*` modules (command bodies in `research_cmds.py`, shared helpers in `_research_cmd_parts.py`,
-D0/D1/D2 completion bookkeeping in `research_stage_completion.py`) that
-capture ideas, freeze contracts, run the D0/D1/D2 phases and project gate packets.
+What must not break when changing the `research_*` modules that remain of the governed Research Case lane:
+the D0/D1/D2 runners, the store's contract rules and the gate-packet projections. The alpha research
+command group is gone; no command captures, approves or runs a case any more.
 The project-wide rule lives in [research integrity § Research before strategy](research-integrity.md#research-before-strategy);
 this file holds the command-line specifics.
 
 ## Phases and words used here
 
-- A Research Case is the finite, governed study every new project starts with. `alpha research capture`
+- A Research Case is the finite, governed study a project starts with. `ControlStore.capture_research_case`
   creates one and enters triage atomically. [ADR-0019](../../adr/0019-governed-research-cases-before-strategy-development.md)
 - D0 is the synthetic pilot: canned fixture data, no market claim. D1 is registered discovery on real research-only
   data. D2 is the one-shot sealed confirmation. D3 is the final holdout share; research never reads it.
 - Gate 1 is the D0 gate. It runs only the contract-bound canonical `double_bottom` detector with
   `second_trough_confirmable` availability (`research_runtime.py`). Other contracts may be drafted but fail before execution.
-- A completed D0 routes to `deep_research` only when the contract carries an `analysis_plan`; a legacy contract without
-  one goes straight to `research_decision` (`_research_cmd_parts._post_d0_route`). `decide` may still close early from D1.
 - Never let a runner read outside its assigned share. `research_d1.py` executes strictly inside D1; `research_d2.py`
   inside D2, and never materialises D3 into its data view. The 60/20/20 group-atomic split itself is owned by
   `alpha_research` and pinned by `tests/unit/test_research_d2_boundary.py`.
@@ -38,32 +34,26 @@ this file holds the command-line specifics.
 ## Contracts and approvals
 
 - Never approve a contract with unresolved material: approval requires schema `ResearchContractV1`,
-  `approval_ready=true`, zero `blocking_questions`, and no placeholder markers (`control_store.py`; `_research_cmd_parts.py::_require_resolved_material`).
-- `run deep` executes only the approval-frozen `analysis_plan` (`ResearchAnalysisPlanV1`: registered families, bounded
+  `approval_ready=true` and zero `blocking_questions` (`control_store.py`).
+- The D1 runner executes only the approval-frozen `analysis_plan` (`ResearchAnalysisPlanV1`: registered families, bounded
   grids, one primary plus frozen Holm/falsification multiplicity; blanket batteries rejected).
   [ADR-0025](../../adr/0025-empirical-d1-research-runner-admission.md)
-- `draft-confirmation` derives the D2 contract mechanically from admitted clearing D1 evidence (one-variant primary family,
-  direction, minimum effect, frozen 0.05/0.90 multiplicity) and fails loud on degenerate discovery intervals.
-  The confirmation contract must keep the exploration parent's D2 boundary hash (`control_store.py`).
-- `approve confirmation` is the owner act that authorises the sealed D2 share and enters `sealed_confirmation`. D2 needs
+- The confirmation contract must keep the exploration parent's D2 boundary hash (`control_store.py`).
+- Approving the confirmation authorises the sealed D2 share and enters `sealed_confirmation`. D2 needs
   an `empirical_dataset` boundary authority; a synthetic acceptance boundary can never authorise it.
   [ADR-0026](../../adr/0026-d2-confirmation-readiness-gate-promotion-override.md)
-- A `revise` before D2 may reuse a D2 boundary only as `unopened_sealed_reuse`, and only while no D2 share in the
+- A revision before D2 may reuse a D2 boundary only as `unopened_sealed_reuse`, and only while no D2 share in the
   project was ever authorised. Otherwise it must use `non_overlapping_future` or `external_replication` data with a
   distinct boundary (`ControlStore._require_revision_d2_reuse`).
 
 ## Implementation hash
 
-- Every approved contract freezes `code`, `dependency_lock`, `environment` and `evaluator` fingerprints
-  (`research_cmds.py::_implementation_hashes`). Pilot and deep runs refuse to start, and D2 is marked contaminated,
-  when any of them differs. Enforced by `tests/integration/test_research_cli.py` (fingerprint drift case).
-- `code` is the structural digest (scheme 2, [ADR-0045](../../adr/0045-approvals-bind-code-structure.md),
+- Every approved contract froze `code`, `dependency_lock`, `environment` and `evaluator` fingerprints. The run
+  commands that recomputed them, refused to start on drift and marked D2 contaminated went with alpha research.
+- `code` was the structural digest (scheme 2, [ADR-0045](../../adr/0045-approvals-bind-code-structure.md),
   `_structural_digest.py`) of every file under `packages/alpha-research/src/alpha_research` plus
-  `alpha_cli/research_intake.py`, `research_runtime.py`, `research_crypto_data.py` and `research_crypto_runtime.py`.
-  A comment, blank-line, formatting or unread-docstring edit keeps an approval valid; any change to what the code does
-  invalidates it. An approval made before ADR-0045 (scheme 1, exact bytes) still verifies only against identical bytes
-  (`_approved_code_scheme`) until the owner re-approves. Editing `_structural_digest.py` itself invalidates every scheme-2 approval.
-- `dependency_lock` is the repository `uv.lock` bytes, so a lock change has the same effect.
+  `alpha_cli/research_intake.py`, `research_runtime.py`, `research_crypto_data.py` and `research_crypto_runtime.py`;
+  approvals before ADR-0045 froze exact bytes (scheme 1). `dependency_lock` was the repository `uv.lock` bytes.
 - General rule: [engineering § Hash-bound source bytes](engineering.md#hash-bound-source-bytes).
 
 ## Mechanical evidence
@@ -93,18 +83,13 @@ this file holds the command-line specifics.
 - Never auto-reconcile a stale D1/D2 job from a local PID check: `ALPHA_DATA_DIR` may be shared and there is no trusted
   owner-host identity. Stale-job reconciliation skips `research:event-study` jobs (`ControlStore`), and
   `alpha project job-status` refuses to set a terminal status on them (`jobs_cmds.py`).
-- Recovery reuses a prior D1 publication only after full immutable-artifact and evidence re-verification.
-- `run deep` journals its content-derived run id before analysis. Recovery finds failed journals by project plus exact
-  contract, stage and attempt in one SQLite read snapshot (`list_failed_d1_recovery_journals`), so unrelated job volume
-  cannot hide a match.
-- `cancel` on a bound job only requests cancellation; ownership stays bound until checkpoint handling. With no bound
-  job it refuses while D1 is queued, running or paused, or while a launch is unfinalised; otherwise it returns the case
-  to idle under an expected-state guard.
+- The store finds failed D1 journals by project plus exact contract, stage and attempt in one SQLite read snapshot
+  (`list_failed_d1_recovery_journals`), so unrelated job volume cannot hide a match.
 
 ## Owner decisions
 
-- `approve`, `reject` and `decide` are trusted-local owner actions. They are absent from MCP forever; REST reaches them
-  only through the owner-action ceremony.
+- Approving, rejecting and deciding a case are owner actions; with alpha research gone no surface reaches them, and
+  they are absent from MCP forever.
   See [research integrity § Owner authority](research-integrity.md#owner-authority).
 - The recorded actor string is audit text, not cryptographic identity or proof of presence; never claim otherwise.
 - `record_research_decision` requires `actor_kind="human"`, and `advance_to_strategy` requires outcome SUPPORTED.
@@ -112,8 +97,8 @@ this file holds the command-line specifics.
   `promotion_readiness == "ready"`. A contaminated D2 can only be recorded as INVALID with revise, park or reject.
 - An early decision (D2 still sealed) may only be INCONCLUSIVE or INVALID with revise, park or reject. CONTRADICTED is
   always refused on that path; no code path yet accepts the lineage-bound non-synthetic evidence it would need.
-- Implementation drift, sealed-dataset byte drift, or any integrity error while loading the sealed share (snapshot
-  payload files are fully re-hashed) contaminates D2 before the read; the only exit is INVALID.
+- A contaminated D2 (it was marked so on implementation drift, sealed-dataset byte drift or an integrity error while
+  loading the sealed share) has INVALID as its only exit.
 
 ## Strategy promotion and overrides
 
@@ -132,29 +117,26 @@ this file holds the command-line specifics.
   (`research_gate_packet.py`, `research_readiness.py`). The scorecard reports enumerated states, never a numeric total.
   Open cases project from the newest store-verified typed D1 or D2 evidence; untested sections say NOT_TESTED.
   [ADR-0027](../../adr/0027-tiered-research-readiness-semantics.md)
-- `status --json` carries `hypothesis_card` and `scorecard` as additive keys; the dossier-embedded
-  `research_case_summary` shape never gains keys (its bytes are hash-pinned in the dossier).
+- The dossier-embedded `research_case_summary` shape never gains keys (its bytes are hash-pinned in the dossier).
 - Dossiers under `data_dir/research/projects/<project_id>/` are deterministic, tamper-checked projections. Never parse
   them back into control state; SQLite is the only mutable authority.
 - `research_study_status.py` and `study_semantic.py` are read-only and grant no authority.
 - Research protocols are git-owned under `.agents/skills/alpha-research-protocols/`. `research_protocols.py` checks
   every file against its indexed hash and fails loud on drift; context packets cite `protocol_content_hash`.
-- `research compare` is the legacy multi-strategy backtest ranking; it is not a Research Case runner and gives no evidence.
 
 ## Research data and crypto research
 
-- `data register` binds a `research_only` `rd_<sha256>` reference to exact snapshot-manifest or provenance bytes
-  (`--kind snapshot | store-slice`; QuantPad registration was removed 2026-11-14, existing `quantpad_receipt` rows
-  stay readable). `data audit` publishes an immutable EXPLORATORY `research_data_audit` run whose findings feed only the
-  data dimension. [ADR-0023](../../adr/0023-research-dataset-registration-and-quantpad-lane.md)
+- A registered dataset is a `research_only` `rd_<sha256>` reference bound to exact snapshot-manifest or provenance bytes
+  (kind `snapshot` or `store_slice`; QuantPad registration was removed 2026-11-14, existing `quantpad_receipt` rows
+  stay readable). The data audit (`research_data_audit.py`) publishes an immutable EXPLORATORY run whose findings feed
+  only the data dimension. [ADR-0023](../../adr/0023-research-dataset-registration-and-quantpad-lane.md)
 - D1 and D2 load stock data only through `research_d1.load_registered_research_bars`: registered session-daily
   (1440-minute) bars, each available at its session end. Duplicates, disorder, incoherent OHLC or a non-daily
   registration fail loud, and QuantPad intraday loading is refused until retention evidence exists.
 - The crypto crowding lane re-verifies the bound qualified snapshot before every use (`research_crypto_binding.py`)
   and keeps the same mechanical-classification discipline as D1/D2. [ADR-0033](../../adr/0033-governed-crypto-crowding-research-and-sandbox-basis.md)
-- The data audit, the weekly classifier, the run-plan controller, the crypto reads and `strategy-candidate run` cut at
-  the reserved boundary. A new case's sealed split divides only what is left; an older case frozen on later bars fails
-  loud on reload ([reserved period](../project/reserved-period.md)).
+- The data audit, the run-plan controller, the crypto reads and `strategy-candidate run` cut at the reserved boundary
+  ([reserved period](../project/reserved-period.md)).
 - The hedged-basis development candidate is sandbox-only: `hedged_basis_paper_preflight` always returns BLOCKED with
   no connection, order or readiness credit (`strategy_candidate.py`).
 

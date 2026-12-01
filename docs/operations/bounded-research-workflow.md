@@ -19,6 +19,10 @@ The budget resets for each explicit invocation; it grants no permission to repea
 The existing 100-page limit, host/MIME checks and per-response limits still apply. Partial terminal
 pages do not establish complete coverage, and retrieval time does not prove historical availability.
 
+The `alpha research diagnostic` commands this page names below (`weekly-classifier`, `check-review`, `run-plan`,
+`execution-digest`, `suggest`) are gone with the `alpha research` group; no command runs those steps. New ideas go
+through [the research playbook](../../research/PLAYBOOK.md) and `alpha test`. The rest of this page is a record.
+
 Use for an open research question, indicator investigation or model request. This is a discovery procedure; existing case, source-pack, one-shot confirmation and owner gates still apply.
 
 1. State the exact target, decision time, permitted data window and intended output. Inspect available commands and verified snapshot coverage before drafting variants. Record the current question, baseline, maximum three candidates, inspected/failed attempts and stop rule in one append-only ledger.

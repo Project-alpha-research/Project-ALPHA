@@ -127,7 +127,6 @@ def test_full_app_keeps_every_command_group() -> None:
             "provider",
             "rdagent",
             "report",
-            "research",
             "results",
             "risk",
             "rules",
@@ -140,7 +139,24 @@ def test_full_app_keeps_every_command_group() -> None:
             "validate",
         ]
     )
-    assert "import-pdf" in group.commands["research"].commands  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        "research_cmds",
+        "_research_cmd_parts",
+        "research_stage_completion",
+        "research_diagnostic_cmds",
+        "research_compare",
+        "local_pdf_cmds",
+        "moved_notice",
+    ],
+)
+def test_research_command_group_modules_are_gone(module: str) -> None:
+    import importlib.util
+
+    assert importlib.util.find_spec(f"alpha_cli.{module}") is None
 
 
 def test_ledger_summary_keeps_query_engine_lazy(tmp_path: Path) -> None:

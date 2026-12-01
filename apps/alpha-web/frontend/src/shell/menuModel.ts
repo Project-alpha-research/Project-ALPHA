@@ -32,7 +32,6 @@ export const GROUP_MENU: Readonly<Record<string, MenuName>> = Object.freeze({
   'crypto-data': 'Data',
   home: 'Data',
   provider: 'Data',
-  research: 'Research',
   ledger: 'Research',
   rdagent: 'Research',
   partner: 'Research',

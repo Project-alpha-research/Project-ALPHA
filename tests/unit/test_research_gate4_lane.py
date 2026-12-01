@@ -176,23 +176,74 @@ def test_d1_executor_runs_end_to_end_on_the_daily_fallback_lane(tmp_path: Path) 
 def _empirical_contract(ref: Mapping[str, object], bars: Any) -> dict[str, Any]:
     """An R6a-shaped empirical daily exploration contract (ADR-0026).
 
-    The intake draft with one primary claim, the dataset hash, and the protocol sealing the
-    registered dataset's session groups, as the retired `alpha research draft` froze it.
+    The material fields of the retired intake draft with one primary claim, the dataset hash,
+    and the protocol sealing the registered dataset's session groups, as the retired
+    `alpha research draft` froze it.
     """
-    from alpha_cli.research_intake import draft_exploration_contract
+    from alpha_cli.research_analysis_plan import default_analysis_plan_v2
     from alpha_cli.research_runtime import registered_d0_material_choices, registered_d0_operator
     from alpha_research import ResearchChartFingerprintV1, ResearchD2BoundaryV2
 
-    contract: dict[str, Any] = dict(
-        draft_exploration_contract(
-            "SPY bounces after double bottoms on the daily chart",
-            resolutions={
-                "chart_construction": "tiingo_daily_fallback",
-                "event_availability": "second_trough_confirmable",
-                "primary_outcome": "next_regular_session_return_50bp",
-            },
-        )
-    )
+    contract: dict[str, Any] = {
+        "schema": "ResearchContractV1",
+        "scope": "exploration",
+        "raw_idea": "SPY bounces after double bottoms on the daily chart",
+        "approval_ready": True,
+        "blocking_questions": [],
+        "resolved_material_choices": {
+            "chart_construction": "tiingo_daily_fallback",
+            "event_availability": "second_trough_confirmable",
+            "primary_outcome": "next_regular_session_return_50bp",
+        },
+        "thesis": {
+            "interpretation": "point-in-time-valid predictive association; not a causal effect"
+        },
+        "chart_fingerprint": {
+            "provider": "tiingo",
+            "timezone": "America/New_York",
+            "timestamp_semantics": "bar_close_available",
+            "adjustment_basis": "point_in_time",
+            "instrument": "SPY",
+            "venue": "US_EQUITIES",
+            "session": "regular_session_daily",
+            "bar_duration_minutes": 1_440,
+            "anchor": "US_EQUITIES_SESSION_CLOSE",
+            "label": "registered Tiingo session-daily Gate-4 fallback bars",
+        },
+        "event_definition": {
+            "name": "double_bottom",
+            "availability": "second_trough_confirmable",
+            "records_both_trough_times": True,
+            "fires_only_when_confirmable": True,
+            "right_pivot_moves_event_forward": True,
+            "neckline_is_separate_variant": True,
+            "overlapping_outcomes": "purge",
+        },
+        "primary_claim": {
+            "estimand": "event_minus_matched_control_arithmetic_return",
+            "endpoint": "next_regular_session_arithmetic_return",
+            "horizon": "next_regular_session",
+            "direction": "positive",
+            "minimum_effect_return": 0.005,
+        },
+        "analysis_plan": default_analysis_plan_v2(horizon_bars=1),
+        "required_falsifiers": [
+            "pseudo-pattern control",
+            "shuffled-event control",
+            "randomized-price null",
+            "single-trough control",
+            "weekday-only planted-confounder control",
+        ],
+        "confounders": [
+            "calendar and day of week",
+            "trend, volatility, drawdown, gap, and volume state",
+            "VIX and volatility term structure",
+            "breadth, rates, macro events, and market regime",
+            "session and chart construction",
+            "related-index behavior",
+        ],
+        "statistical_policy": {"primary_claim_count": 1, "familywise_alpha": 0.05},
+    }
     claim = contract["primary_claim"]
     contract["thesis"] = {**contract["thesis"], "primary_claims": [claim]}
     contract["source_pack_id"] = "sp_" + "b" * 64

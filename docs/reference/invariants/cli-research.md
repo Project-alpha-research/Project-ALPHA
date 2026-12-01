@@ -118,9 +118,10 @@ this file holds the command-line specifics.
   Open cases project from the newest store-verified typed D1 or D2 evidence; untested sections say NOT_TESTED.
   [ADR-0027](../../adr/0027-tiered-research-readiness-semantics.md)
 - The dossier-embedded `research_case_summary` shape never gains keys (its bytes are hash-pinned in the dossier).
-- Dossiers under `data_dir/research/projects/<project_id>/` are deterministic, tamper-checked projections. Never parse
-  them back into control state; SQLite is the only mutable authority.
-- `research_study_status.py` and `study_semantic.py` are read-only and grant no authority.
+- Dossiers under `data_dir/research/projects/<project_id>/` were deterministic, tamper-checked projections (the
+  `research_dossier.py` that wrote and checked them is gone). Never parse them back into control state; SQLite is the
+  only mutable authority.
+- `study_semantic.py` is read-only and grants no authority.
 - Research protocols are git-owned under `.agents/skills/alpha-research-protocols/`. `research_protocols.py` checks
   every file against its indexed hash and fails loud on drift; context packets cite `protocol_content_hash`.
 
@@ -135,16 +136,13 @@ this file holds the command-line specifics.
   registration fail loud, and QuantPad intraday loading is refused until retention evidence exists.
 - The crypto crowding lane re-verifies the bound qualified snapshot before every use (`research_crypto_binding.py`)
   and keeps the same mechanical-classification discipline as D1/D2. [ADR-0033](../../adr/0033-governed-crypto-crowding-research-and-sandbox-basis.md)
-- The data audit, the run-plan controller, the crypto reads and `strategy-candidate run` cut at the reserved boundary
+- The data audit, the crypto reads and `strategy-candidate run` cut at the reserved boundary
   ([reserved period](../project/reserved-period.md)).
 - The hedged-basis development candidate is sandbox-only: `hedged_basis_paper_preflight` always returns BLOCKED with
   no connection, order or readiness credit (`strategy_candidate.py`).
 
 ## Process boundaries
 
-- `research_execution.run_child` must import nothing from the analysis stack (no `_artifacts`, `_runner`, numpy, scipy,
-  polars). Enforced by `tests/unit/test_research_execution_import_boundary.py`. Load heavy research dependencies at their
-  actual callers and keep receipt checks, process-group cleanup and budget semantics.
 - The literature worker (`_run_literature_worker`) starts with a fixed minimal environment (no inherited credentials),
   `uv run --locked --no-sync`, `UV_OFFLINE=1`, its own session and resource limits. It keeps a valid explicit
   `UV_CACHE_DIR`, else uses a temporary cache removed afterwards; an invalid explicit cache fails before start.

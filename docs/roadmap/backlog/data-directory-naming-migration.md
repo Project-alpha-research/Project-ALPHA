@@ -7,7 +7,7 @@
 
 The data directory has two confusing name pairs: `forecast/` (Kronos forecast-evaluation run
 directories, `forecast_cmds`) next to `forecasts/` (content-keyed Kronos signal cache,
-`_forecast_cache`), and `research/` next to `research_executions/` (`research_execution`).
+`_forecast_cache`), and `research/` next to `research_executions/` (written by the removed `research_execution`).
 ADR-0009 records the forecast pair as deliberate. Renaming on-disk layouts needs a migration that
 keeps existing runs and receipts readable.
 

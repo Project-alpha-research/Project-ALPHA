@@ -59,7 +59,7 @@ parameters (`crypto_data_cmds.py::_acquire_result` takes 22).
    request splits it below 150 lines (the size test then requires removing its baseline entry).
 4. **Bound groups** with the control-store split's renewal window (control store, `_artifacts.py`,
    `artifact_contract.py`, native files) or a research re-approval the owner schedules
-   (`research_intake.py`, `alpha_research`).
+   (`alpha_research`; `research_intake.py` was deleted by research-helpers-gone).
 
 ## Recommendation
 

@@ -134,35 +134,3 @@ def test_plan_enforces_the_multiplicity_structure() -> None:
     ]
     with pytest.raises(DataError, match="falsification"):
         validate_analysis_plan({**plan, "families": misfiled_primary}, max_grid_cells=64)
-
-
-def test_intake_draft_registers_the_default_plan() -> None:
-    from alpha_cli.research_intake import draft_exploration_contract
-
-    draft = draft_exploration_contract(
-        "A double bottom on the S&P 500 4-hour chart bounces",
-        resolutions={
-            "chart_construction": "spy_rth_60m_four_hour_window",
-            "event_availability": "second_trough_confirmable",
-            "primary_outcome": "four_trading_hour_return_25bp",
-        },
-    )
-    plan = draft["analysis_plan"]
-    assert validate_analysis_plan(plan, max_grid_cells=64) == plan
-    event_grid = next(entry for entry in plan["families"] if entry["family"] == "event_study")[
-        "grid"
-    ]
-    assert event_grid["horizon_bars"] == [4]
-
-    daily = draft_exploration_contract(
-        "A double bottom on the S&P 500 4-hour chart bounces",
-        resolutions={
-            "chart_construction": "spy_rth_60m_four_hour_window",
-            "event_availability": "second_trough_confirmable",
-            "primary_outcome": "next_regular_session_return_50bp",
-        },
-    )
-    daily_event = next(
-        entry for entry in daily["analysis_plan"]["families"] if entry["family"] == "event_study"
-    )
-    assert daily_event["grid"]["horizon_bars"] == [1]

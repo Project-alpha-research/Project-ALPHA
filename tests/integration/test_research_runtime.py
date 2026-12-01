@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 import alpha_cli.research_runtime as research_runtime
 from alpha_cli import _artifacts
 from alpha_cli.artifact_contract import verify_manifest_artifacts
-from alpha_cli.research_intake import draft_exploration_contract
 from alpha_cli.research_runtime import (
     _canonical,
     d0_execution_fingerprint,
@@ -22,16 +22,80 @@ from alpha_cli.research_runtime import (
 from alpha_core import DataError
 from alpha_research import ResearchChartFingerprintV1
 
+# The material fields of an approval-ready double-bottom exploration contract, as the retired
+# research-case intake drafted them; the D0 runtime reads only these.
+_CHARTS: dict[str, dict[str, object]] = {
+    "spy_rth_60m_four_hour_window": {
+        "provider": "alpha_synthetic_fixture",
+        "timezone": "UTC",
+        "timestamp_semantics": "bar_end_available",
+        "adjustment_basis": "synthetic_not_applicable",
+        "instrument": "SYNTHETIC_SPY",
+        "venue": "SYNTHETIC",
+        "session": "synthetic_equal_duration",
+        "bar_duration_minutes": 60,
+        "pattern_window_trading_minutes": 240,
+        "anchor": "SYNTHETIC_EPOCH",
+        "label": "synthetic SPY-like 60-minute D0 fixture with a four-hour pattern window",
+    },
+    "tiingo_daily_fallback": {
+        "provider": "tiingo",
+        "timezone": "America/New_York",
+        "timestamp_semantics": "bar_close_available",
+        "adjustment_basis": "point_in_time",
+        "instrument": "SPY",
+        "venue": "US_EQUITIES",
+        "session": "regular_session_daily",
+        "bar_duration_minutes": 1_440,
+        "anchor": "US_EQUITIES_SESSION_CLOSE",
+        "label": "registered Tiingo session-daily Gate-4 fallback bars",
+    },
+}
+_CLAIMS: dict[str, dict[str, object]] = {
+    "four_trading_hour_return_25bp": {
+        "estimand": "event_minus_matched_control_arithmetic_return",
+        "endpoint": "forward_arithmetic_return",
+        "horizon_trading_minutes": 240,
+        "direction": "positive",
+        "minimum_effect_return": 0.0025,
+    },
+    "next_regular_session_return_50bp": {
+        "estimand": "event_minus_matched_control_arithmetic_return",
+        "endpoint": "next_regular_session_arithmetic_return",
+        "horizon": "next_regular_session",
+        "direction": "positive",
+        "minimum_effect_return": 0.005,
+    },
+}
+
+
+def _draft(chart_choice: str, outcome_choice: str) -> dict[str, Any]:
+    return {
+        "schema": "ResearchContractV1",
+        "scope": "exploration",
+        "approval_ready": True,
+        "blocking_questions": [],
+        "resolved_material_choices": {
+            "chart_construction": chart_choice,
+            "event_availability": "second_trough_confirmable",
+            "primary_outcome": outcome_choice,
+        },
+        "chart_fingerprint": dict(_CHARTS.get(chart_choice, {"status": "UNRESOLVED"})),
+        "event_definition": {
+            "name": "double_bottom",
+            "availability": "second_trough_confirmable",
+            "records_both_trough_times": True,
+            "fires_only_when_confirmable": True,
+            "right_pivot_moves_event_forward": True,
+            "neckline_is_separate_variant": True,
+            "overlapping_outcomes": "purge",
+        },
+        "primary_claim": dict(_CLAIMS[outcome_choice]),
+    }
+
 
 def _contract() -> dict[str, object]:
-    contract = draft_exploration_contract(
-        "S&P500 bounces after double bottoms on the 4h time frame",
-        resolutions={
-            "chart_construction": "spy_rth_60m_four_hour_window",
-            "event_availability": "second_trough_confirmable",
-            "primary_outcome": "four_trading_hour_return_25bp",
-        },
-    )
+    contract = _draft("spy_rth_60m_four_hour_window", "four_trading_hour_return_25bp")
     event_definition = contract["event_definition"]
     primary_claim = contract["primary_claim"]
     protocol: dict[str, object] = {
@@ -58,14 +122,7 @@ def _contract() -> dict[str, object]:
 
 
 def _daily_contract() -> dict[str, object]:
-    contract = draft_exploration_contract(
-        "S&P500 bounces after double bottoms on the daily chart",
-        resolutions={
-            "chart_construction": "tiingo_daily_fallback",
-            "event_availability": "second_trough_confirmable",
-            "primary_outcome": "next_regular_session_return_50bp",
-        },
-    )
+    contract = _draft("tiingo_daily_fallback", "next_regular_session_return_50bp")
     event_definition = contract["event_definition"]
     primary_claim = contract["primary_claim"]
     protocol: dict[str, object] = {
@@ -176,14 +233,7 @@ def test_registered_d0_operator_rejects_materially_different_fixtures(
     outcome_choice: str,
     message: str,
 ) -> None:
-    contract = draft_exploration_contract(
-        "S&P500 bounces after double bottoms on the 4h time frame",
-        resolutions={
-            "chart_construction": chart_choice,
-            "event_availability": "second_trough_confirmable",
-            "primary_outcome": outcome_choice,
-        },
-    )
+    contract = _draft(chart_choice, outcome_choice)
     contract["protocol"] = {}
 
     with pytest.raises(DataError, match=message):

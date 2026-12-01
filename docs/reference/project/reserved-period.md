@@ -87,10 +87,9 @@ Three kinds: the code locks it out (it refuses reserved rows or aborts), only la
 The research-case part is being removed (owner decision 2026-11-23): see
 [owner-decisions-6.md](owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first).
 
-- Research-case lane (its alpha research commands are gone): the data audit (`research_data_audit.py`), the
-  run-plan controller (`research_execution.py`) and the crypto crowding and hedged-basis reads cut at the same boundary and say so. The
-  controller uses `Hold`, records `reserve` and gives the sentence (`reserve_sentence`). The audit caps its read, puts the sentence in its notes and
-  records `reserve` and the label. A plan, `--as-of` or registered end before the boundary keeps its record. The crypto reads drop rows inside the
+- Research-case lane (its alpha research commands are gone): the data audit (`research_data_audit.py`) and the
+  crypto crowding and hedged-basis reads cut at the same boundary and say so. The audit caps its read, puts the sentence in its notes and
+  records `reserve` and the label. An `--as-of` or registered end before the boundary keeps its record. The crypto reads drop rows inside the
   parquet scan: Bybit rows by their stamp, Binance spot bars when they close after the boundary. `alpha strategy-candidate run` (the sandbox-only
   hedged-basis candidate of ADR-0033) cuts at 2023-12-31 by default and caps a later `--as-of`; it records `reserve` and the label. Its count reads time
   columns only, up to the user's cut-off. The registered-dataset loader (`research_d1.load_registered_research_bars`) reads only the data left

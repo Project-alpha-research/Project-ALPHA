@@ -160,35 +160,7 @@ def cli(root: Path, args: list[str]) -> None:
     app(args=args, prog_name="alpha")
 
 
-def seed_projects(root: Path) -> dict[str, str]:
-    """Create draft-only synthetic cases through the supported store contract, no runs."""
-    from alpha_cli.control_store import ControlStore
-    from alpha_cli.research_intake import draft_exploration_contract
-
-    store = ControlStore(root)
-    result: dict[str, str] = {}
-    for key in ("A", "B"):
-        idea = (
-            f"Synthetic retained BTC data-quality browser fixture {key}; "
-            "no scientific or execution claim."
-        )
-        captured = store.capture_research_case(
-            name=f"Synthetic coverage {key}",
-            hypothesis=idea,
-            falsification_criterion="This disposable UI fixture is never research evidence.",
-            draft_payload=draft_exploration_contract(idea),
-            created_by="synthetic_fixture",
-            next_action="Inspect synthetic retained evidence only; do not launch a study.",
-            responsibility="codex",
-            at=datetime(2026, 11, 8, tzinfo=UTC),
-        )
-        project = captured["project"]
-        assert isinstance(project, dict)
-        result[key] = str(project["project_id"])
-    return result
-
-
-def serve(*, with_projects: bool = False) -> None:
+def serve() -> None:
     import uvicorn
 
     from alpha_web import _catalog
@@ -197,21 +169,14 @@ def serve(*, with_projects: bool = False) -> None:
     with tempfile.TemporaryDirectory(prefix="alpha-retained-coverage-web-") as directory:
         root = Path(directory)
         ids = seed(root)
-        projects = seed_projects(root) if with_projects else {}
         os.environ["ALPHA_DATA_DIR"] = directory
         os.environ["ALPHA_PAPER_ENABLED"] = "false"
         os.environ["ALPHA_IBKR_PAPER_ENABLED"] = "false"
         fixture_script = Path(__file__).resolve()
         commands: list[list[str]] = []
-        faults = {"project_inventory_unavailable": False}
 
         def command(args: list[str]) -> list[str]:
             commands.append(args)
-            if faults["project_inventory_unavailable"] and tuple(args[:2]) in {
-                ("project", "list"),
-                ("research", "list"),
-            }:
-                raise RuntimeError("SYNTHETIC_PROJECT_INVENTORY_UNAVAILABLE")
             return [sys.executable, str(fixture_script), "cli", directory, *args]
 
         _catalog._command = command
@@ -227,8 +192,6 @@ def serve(*, with_projects: bool = False) -> None:
                     "fingerprint": fingerprint(root),
                     "synthetic": True,
                     "commands": commands,
-                    "projects": projects,
-                    "faults": faults,
                     "retained_fingerprint": {
                         key: value
                         for key, value in fingerprint(root).items()
@@ -236,23 +199,10 @@ def serve(*, with_projects: bool = False) -> None:
                     },
                 }
 
-            if with_projects:
-
-                @app.post("/__fixture/project-inventory", include_in_schema=False)
-                def project_inventory_fault(unavailable: bool) -> dict[str, bool]:
-                    # Test-only in-memory fault; no store records or production routes change.
-                    faults["project_inventory_unavailable"] = unavailable
-                    return faults
-
             with socket.socket() as listener:
                 listener.bind(("127.0.0.1", 0))
                 listener.listen(128)
-                print(
-                    json.dumps(
-                        {"port": listener.getsockname()[1], "ids": ids, "projects": projects}
-                    ),
-                    flush=True,
-                )
+                print(json.dumps({"port": listener.getsockname()[1], "ids": ids}), flush=True)
                 uvicorn.Server(uvicorn.Config(app, log_level="error")).run(sockets=[listener])
         finally:
             os.chdir(original_cwd)
@@ -263,7 +213,5 @@ if __name__ == "__main__":
         cli(Path(sys.argv[2]), sys.argv[3:])
     elif sys.argv[1] == "serve":
         serve()
-    elif sys.argv[1] == "serve-projects":
-        serve(with_projects=True)
     else:
         raise ValueError("unknown fixture mode")

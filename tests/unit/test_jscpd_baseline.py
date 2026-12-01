@@ -8,10 +8,15 @@ docs/reference/invariants/engineering.md (Copied code (jscpd)).
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
+from typing import Any, NamedTuple
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 import pytest
 
@@ -19,6 +24,7 @@ ROOT = Path(__file__).parents[2]
 CONFIG_REL = ".jscpd.json"
 BASELINE_REL = ".jscpd-baseline.json"
 BASELINE = ROOT / BASELINE_REL
+SARIF_NAME = "jscpd-report.sarif"
 SCAN_PATHS = ("packages", "apps")
 MAIN_REF = "origin/main"
 
@@ -31,12 +37,12 @@ def _config() -> dict[str, object]:
     return config
 
 
-def _jscpd(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def _jscpd(cwd: Path, *args: str, reporters: str = "console") -> subprocess.CompletedProcess[str]:
     """Run the installed jscpd in ``cwd``; the ``.jscpd.json`` there sets the rules."""
     exe = shutil.which("jscpd", path=str(Path(sys.executable).parent)) or shutil.which("jscpd")
     assert exe, "jscpd is not installed: run `uv sync --locked`"
     return subprocess.run(
-        [exe, *SCAN_PATHS, "--reporters", "console", "--no-colors", *args],
+        [exe, *SCAN_PATHS, "--reporters", reporters, "--no-colors", *args],
         cwd=cwd,
         check=False,
         capture_output=True,
@@ -72,6 +78,53 @@ def baseline_growth(previous: Fingerprints, current: Fingerprints) -> list[str]:
     return errors
 
 
+class Clone(NamedTuple):
+    """One clone jscpd found: its baseline fingerprint, its two ``file [start - end]`` ranges."""
+
+    fingerprint: str
+    first: str
+    second: str
+    tokens: int
+
+
+def sarif_clones(report: Path, root: Path) -> list[Clone]:
+    """The clones of jscpd's SARIF report, with paths relative to ``root``."""
+    (run,) = json.loads(report.read_text(encoding="utf-8"))["runs"]
+    bases = {key: base["uri"] for key, base in run["originalUriBaseIds"].items()}
+
+    def place(physical: dict[str, Any]) -> str:
+        artifact, region = physical["artifactLocation"], physical["region"]
+        path = url2pathname(urlparse(bases[artifact["uriBaseId"]] + artifact["uri"]).path)
+        relative = os.path.relpath(path, root.resolve())
+        return f"{relative} [{region['startLine']} - {region['endLine']}]"
+
+    return [
+        Clone(
+            result["properties"]["clone_hash"],
+            place(result["locations"][0]["physicalLocation"]),
+            place(result["relatedLocations"][0]["physicalLocation"]),
+            result["properties"]["token_count"],
+        )
+        for result in run["results"]
+    ]
+
+
+def new_clone_message(clones: list[Clone], baseline: Fingerprints) -> str:
+    """Name the clones beyond their fingerprint's count in ``baseline``; count the rest."""
+    left = Counter(baseline)
+    new = []
+    for clone in clones:
+        if left[clone.fingerprint] > 0:
+            left[clone.fingerprint] -= 1
+        else:
+            new.append(clone)
+    recorded = len(clones) - len(new)
+    lines = [f"{len(new)} new clone{'' if len(new) == 1 else 's'} not in {BASELINE_REL}:"]
+    lines += [f" - {c.first} ~ {c.second} ({c.tokens} tokens)" for c in new]
+    lines.append(f"{recorded} recorded clone{'' if recorded == 1 else 's'} left out")
+    return "\n".join(lines) + "\n"
+
+
 def test_config_fails_on_any_new_clone_against_the_baseline() -> None:
     config = _config()
     assert config["failOnNewClones"] == 0, (
@@ -83,15 +136,20 @@ def test_config_fails_on_any_new_clone_against_the_baseline() -> None:
     assert "updateBaseline" not in config, "updateBaseline would re-record every run"
 
 
-def test_repository_has_no_new_clone_and_the_baseline_is_not_rewritten() -> None:
+def test_repository_has_no_new_clone_and_the_baseline_is_not_rewritten(tmp_path: Path) -> None:
     recorded = BASELINE.read_bytes()
     try:
-        result = _jscpd(ROOT)
+        result = _jscpd(ROOT, "--output", str(tmp_path), reporters="console,sarif")
     finally:
         rewritten = BASELINE.read_bytes()
         if rewritten != recorded:
             BASELINE.write_bytes(recorded)
-    assert result.returncode == 0, result.stdout[-4000:] + result.stderr
+    report = tmp_path / SARIF_NAME
+    assert result.returncode == 0, (
+        new_clone_message(sarif_clones(report, ROOT), parse_baseline(recorded))
+        if report.exists()
+        else result.stdout[-4000:]
+    ) + result.stderr
     assert rewritten == recorded, f"jscpd rewrote {BASELINE_REL}"
 
 
@@ -124,6 +182,24 @@ def test_a_new_copied_block_fails_and_a_clean_tree_passes(tmp_path: Path) -> Non
     assert "new clones not in the baseline" in copied.stdout + copied.stderr
 
 
+def test_a_failing_run_names_the_new_clone_and_leaves_out_the_recorded_one(tmp_path: Path) -> None:
+    tree = tmp_path / "tree"
+    for folder in SCAN_PATHS:
+        (tree / folder).mkdir(parents=True)
+    shutil.copyfile(ROOT / CONFIG_REL, tree / CONFIG_REL)
+    (tree / "packages" / "old.py").write_text(_block("a") + "\n\n" + _block("b"), encoding="utf-8")
+    recorded = _jscpd(tree, "--update-baseline")
+    assert recorded.returncode == 0, recorded.stdout + recorded.stderr
+    changed = (_block("c") + "\n\n" + _block("d")).replace("+ offset", "* offset")
+    (tree / "apps" / "new.py").write_text(changed, encoding="utf-8")
+    failed = _jscpd(tree, "--output", str(tmp_path / "out"), reporters="sarif")
+    assert failed.returncode == 1, failed.stdout + failed.stderr
+    clones = sarif_clones(tmp_path / "out" / SARIF_NAME, tree)
+    message = new_clone_message(clones, parse_baseline((tree / BASELINE_REL).read_bytes()))
+    assert "apps/new.py [1 - 17] ~ apps/new.py [20 - 36]" in message, message
+    assert "1 recorded clone left out" in message and "packages/old.py" not in message, message
+
+
 def test_baseline_never_grows_against_main() -> None:
     """Editing the baseline to admit a copy fails: no fingerprint added or raised since main."""
     base = _git("merge-base", "HEAD", MAIN_REF)
@@ -149,6 +225,26 @@ def test_baseline_growth_names_added_and_raised_fingerprints() -> None:
         f"aa: raised from 1 to 2 in {BASELINE_REL}",
         f"dd: added to {BASELINE_REL}; remove the copy instead",
     ]
+
+
+def test_new_clone_message_names_only_clones_not_in_the_baseline() -> None:
+    recorded = Clone("aa", "packages/old.py [10 - 20]", "packages/old.py [40 - 50]", 70)
+    new = Clone(
+        "bb",
+        "apps/alpha-web/frontend/src/knipCap.test.ts [3 - 14]",
+        "apps/alpha-web/frontend/src/lintLimits.test.ts [5 - 16]",
+        66,
+    )
+    message = new_clone_message([recorded, new], {"aa": 1})
+    assert new.first in message and new.second in message and "66 tokens" in message
+    assert "1 recorded clone left out" in message
+    assert recorded.first not in message and recorded.second not in message
+
+
+def test_new_clone_message_counts_a_fingerprint_beyond_its_recorded_count_as_new() -> None:
+    clones = [Clone("aa", f"a.py [{n} - {n + 9}]", f"b.py [{n} - {n + 9}]", 60) for n in (1, 30)]
+    message = new_clone_message(clones, {"aa": 1})
+    assert "1 new clone not in" in message and "1 recorded clone left out" in message
 
 
 @pytest.mark.parametrize(

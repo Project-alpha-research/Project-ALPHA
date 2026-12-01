@@ -91,7 +91,7 @@ Moved to [data-crypto.md § Offline Bybit context](data-crypto.md#offline-bybit-
 Data ingestion and storage: vendor adapters with receipts, the raw Parquet store, the
 point-in-time `as_of` reader, corporate-action clocks, universe membership, immutable hashed
 snapshots, and the crypto data house storage. It imports only `alpha_core` (import-linter
-contract "alpha_data depends only on core"); `alpha_backtest`, `alpha_study` and `alpha_cli`
+contract "alpha_data depends only on core"); `alpha_backtest` and `alpha_cli`
 import it. It must never let a read see data that was not knowable at the cutoff.
 
 - Code: `packages/alpha-data/src/alpha_data/`; bar timeframes (one minute to one day, the no-HFT boundary,

@@ -54,7 +54,7 @@ not a criterion for any project ([ADR-0052](../../adr/0052-licence-is-not-a-crit
 | PyArrow | Reads and writes Parquet data files | Imported in `alpha-cli` | In use | The file format of the store |
 | Matplotlib | Fixed, repeatable charts | Imported in `alpha-research`, `alpha-validation`, `alpha-cli`; AFML worker | In use | Same picture every run |
 | quantstats-lumi | Draws one HTML performance report | Imported in `alpha-validation` (one file) | In use | Pictures only; never a judged number |
-| exchange_calendars | Knows each market's trading days | Imported in `alpha-data`, `alpha-cli` | In use | Use more: year length from the calendar |
+| exchange_calendars | Knows each market's trading days | Imported in `alpha-data` | In use | Use more: year length from the calendar |
 | yfinance | Free daily stock prices from Yahoo | Imported in `alpha-data` | In use | Free source for the Dell phase |
 | ccxt | Prices from crypto exchanges | Imported in `alpha-data` | In use | One client for many exchanges |
 | pydantic, pydantic-settings | Checked settings and records | Imported in `alpha-core` and above | In use | Catches malformed data early |

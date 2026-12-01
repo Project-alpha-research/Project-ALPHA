@@ -1,0 +1,16 @@
+{
+  "format": ["python", "typescript", "tsx"],
+  "ignore": [
+    "**/tests/**",
+    "**/_vendor/**",
+    "**/node_modules/**",
+    "**/static/app/**",
+    "**/generated.ts",
+    "**/coverage/**"
+  ],
+  "minTokens": 50,
+  "minLines": 5,
+  "reporters": ["console"],
+  "baseline": ".jscpd-baseline.json",
+  "failOnNewClones": 0
+}

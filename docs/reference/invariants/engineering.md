@@ -150,6 +150,11 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   argument with the same name in any file. Adding a name needs an owner yes.
 - Test: `tests/unit/test_vulture_ignore_names.py`.
 
+## Copied code (jscpd)
+
+- `jscpd packages apps` fails a clone not in `.jscpd-baseline.json` (shrink-only); only an
+  owner yes plus `--update-baseline` accepts one. Test: `test_jscpd_baseline.py`.
+
 ## Working style
 
 - Think before coding: state assumptions, surface trade-offs and competing readings, push back when a

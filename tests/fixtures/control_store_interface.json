@@ -51,8 +51,7 @@
     "_at",
     "_canonical_json",
     "_canonical_uuid",
-    "_d1_native_spec",
-    "research_case_revision"
+    "_d1_native_spec"
   ],
   "patched_attribute_readers": {
     "_SCHEMA_V2": [

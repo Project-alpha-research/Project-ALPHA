@@ -11,10 +11,6 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 
-const FRONTEND = fileURLToPath(new URL('..', import.meta.url))
-const KNIP = join(FRONTEND, 'node_modules', '.bin', 'knip')
-const TIMEOUT_MS = 120_000
-
 interface KnipConfig {
   entry: string[]
   ignoreFiles?: string[]
@@ -22,6 +18,9 @@ interface KnipConfig {
   [key: string]: unknown
 }
 
+const TIMEOUT_MS = 120_000
+const FRONTEND = fileURLToPath(new URL('..', import.meta.url))
+const KNIP = join(FRONTEND, 'node_modules', '.bin', 'knip')
 const packageJson = JSON.parse(readFileSync(join(FRONTEND, 'package.json'), 'utf8')) as {
   scripts: Record<string, string>
 }

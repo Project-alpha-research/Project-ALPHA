@@ -84,9 +84,9 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## Hash-bound source bytes
 
-- Every file in `packages/alpha-research/src`, three CLI modules (`research_runtime.py`,
-  `research_crypto_data.py`, `research_crypto_runtime.py`; the research intake module also fed it until
-  research-helpers-gone deleted it) and the root `uv.lock` feed the research implementation hash
+- Every file in `packages/alpha-research/src`, the CLI module `research_crypto_data.py` (the research
+  intake module, `research_runtime.py` and `research_crypto_runtime.py` also fed it until they were
+  deleted) and the root `uv.lock` feed the research implementation hash
   frozen in owner-approved research contracts (the alpha research code that computed and checked it
   is gone). No rule approval binds an `alpha_cli`
   file any more.

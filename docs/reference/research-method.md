@@ -2,7 +2,6 @@
 owner: research method
 sources:
   - apps/alpha-cli/src/alpha_cli/control_store.py
-  - apps/alpha-cli/src/alpha_cli/research_gate_packet.py
 ---
 
 # Research method

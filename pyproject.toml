@@ -374,12 +374,7 @@ source_modules = [
 ]
 forbidden_modules = [
     "alpha_cli._native_rule_environment",
-    "alpha_cli.research_d1",
-    "alpha_cli.research_d2", "alpha_cli.research_runtime", "alpha_cli.research_crypto_runtime",
-    "alpha_cli.research_crypto_d2", "alpha_cli.research_crypto_binding",
-    "alpha_cli.research_readiness", "alpha_cli.research_data_audit",
-    "alpha_cli.research_gate_packet", "alpha_cli.study_semantic",
-    "alpha_cli._research_artifact_io", "alpha_cli.paper_resources", "alpha_cli.control_store",
+    "alpha_cli.research_readiness", "alpha_cli.paper_resources", "alpha_cli.control_store",
     "alpha_cli._control_schema", "alpha_cli._control_json", "alpha_cli._ml_observation_store",
     "alpha_cli.ml_native_plan", "alpha_cli._structural_digest",
 ]
@@ -536,7 +531,6 @@ ignore_imports = [
     "alpha_cli.rdagent_journey_words -> alpha_cli.rdagent_discussion",
     "alpha_cli.rdagent_journey_words -> alpha_cli.spine.trial_record",
     "alpha_cli.research_crypto_data -> alpha_cli.crypto_data_cmds",
-    "alpha_cli.research_data_audit -> alpha_cli.spine.reserve",
     "alpha_cli.results_summary -> alpha_cli.spine.label_meaning",
     "alpha_cli.rules_cmds -> alpha_cli.spine.reserve",
     "alpha_cli.run_price_cmds -> alpha_cli.spine.reserve",
@@ -628,7 +622,7 @@ layers = [
     alpha_cli._rdagent_costs : alpha_cli._rdagent_freeze : alpha_cli._rdagent_identity :
     alpha_cli._rdagent_judge : alpha_cli._rdagent_judge_replay : alpha_cli._rdagent_ledger :
     alpha_cli._rdagent_membership : alpha_cli._rdagent_stability : alpha_cli._rdagent_stats :
-    alpha_cli._rdagent_twins : alpha_cli._rdagent_universe : alpha_cli._research_artifact_io :
+    alpha_cli._rdagent_twins : alpha_cli._rdagent_universe :
     alpha_cli._run_sidecars : alpha_cli._run_window_bars :
     alpha_cli._runner : alpha_cli._schemas : alpha_cli._screen_trials : alpha_cli._seeds :
     alpha_cli._setup_spec_build : alpha_cli._strategies : alpha_cli._structural_digest :

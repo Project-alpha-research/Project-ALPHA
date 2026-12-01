@@ -9,8 +9,7 @@ HEAVYWEIGHT_JOB_CAPACITY: Final = 1
 # Both research kinds are RESERVED-FORWARD names (R-34). No CLI command maps to either
 # kind, so no launcher that consults the classifier below creates one. Reserving them means
 # generic durable-job creation rejects the names, so a caller cannot mint them outside
-# governed research ownership. D0's live launch governance (three lifetime slots plus
-# budget) is enforced separately in ControlStore.reserve_d0_research_launch.
+# governed research ownership. D0's launch reservation went with the D0 engine.
 HEAVYWEIGHT_JOB_KINDS: Final = frozenset(
     {
         "ml_train",

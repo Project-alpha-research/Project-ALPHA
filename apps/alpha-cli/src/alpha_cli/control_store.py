@@ -24,7 +24,7 @@ from contextlib import contextmanager, suppress
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Final, Literal, cast
+from typing import Any, Final, Literal, NoReturn, cast
 
 import polars as pl
 
@@ -102,7 +102,6 @@ from alpha_cli.paper_resources import (
     parse_paper_resources,
     validate_paper_resource_resolutions,
 )
-from alpha_cli.research_readiness import derive_research_readiness
 from alpha_cli.run_store import find_run_dir, read_manifest
 from alpha_core import DataError
 
@@ -171,8 +170,6 @@ V5_SCHEMA_VERSION: Final = 5
 V6_SCHEMA_VERSION: Final = 6
 SCHEMA_VERSION: Final = 7
 DATABASE_NAME: Final = "workstation.sqlite3"
-_SEMANTIC_READ_ARTIFACTS: Final = ("d0_acceptance.json", "events.json", "chart-data.json")
-_SEMANTIC_READ_MAX_BYTES: Final = 8 * 1024 * 1024
 PROJECT_STATUSES: Final = frozenset({"active", "accepted", "rejected", "archived"})
 STAGE_STATES: Final = frozenset(
     {"not_started", "ready", "queued", "running", "pass", "warning", "fail", "stale"}
@@ -487,11 +484,6 @@ OWNER_ACTION_TYPES: Final = frozenset(
 )
 _RESEARCH_GATE_EVIDENCE_ARTIFACT: Final = "research_gate_evidence.json"
 _D0_RESEARCH_KIND: Final = "d0-synthetic-pilot"
-_D0_LAUNCH_BUDGET: Final[dict[str, int]] = {
-    "wall_seconds": 1,
-    "source_requests": 0,
-    "variants": 3,
-}
 _D0_MAX_LAUNCHES: Final = 3
 _D1_RESEARCH_KIND: Final = "d1-deep-research"
 _D1_MAX_LAUNCHES: Final = 3
@@ -1909,11 +1901,11 @@ def _research_boundary_from_dict(payload: Mapping[str, object]) -> Any:
     return research_d2_boundary_from_dict(payload)
 
 
-def _confirmation_classification(evidence: Mapping[str, object]) -> str:
-    # Owner-auth persistence never needs the empirical classifier; research transitions do.
-    from alpha_research import confirmation_classification_from_evidence
-
-    return confirmation_classification_from_evidence(evidence)
+def _research_engine_gone(zone: str) -> NoReturn:
+    """Fail loud where only a removed research engine could re-verify the evidence."""
+    raise DataError(
+        f"the {zone} research engine is gone, so this {zone} evidence cannot be re-verified"
+    )
 
 
 def _research_d2_topology(payload: Mapping[str, object]) -> tuple[dict[str, object], str]:
@@ -3114,194 +3106,6 @@ class ControlStore:
         )
         return row
 
-    def _require_passing_d0_run(
-        self,
-        *,
-        run_id: str,
-        project_id: str,
-        contract_id: str,
-        contract_payload: Mapping[str, object],
-        config_fingerprint: str,
-    ) -> dict[str, object]:
-        """Reverify one D0 run and every mandatory acceptance outcome."""
-
-        protocol = contract_payload.get("protocol")
-        bound_operator = None if not isinstance(protocol, Mapping) else protocol.get("d0_operator")
-        crypto_crowding = (
-            isinstance(bound_operator, Mapping)
-            and bound_operator.get("name") == "bybit_btcusdt_crowding_reversal"
-        )
-        if crypto_crowding:
-            from alpha_cli.research_crypto_runtime import (
-                validate_crypto_d0_acceptance_artifact,
-                validate_crypto_d0_contract,
-            )
-
-            operator = validate_crypto_d0_contract(contract_payload)
-        else:
-            from alpha_cli.research_runtime import (
-                validate_d0_acceptance_artifact,
-                validate_d0_pilot_contract,
-            )
-
-            operator = validate_d0_pilot_contract(contract_payload)
-
-        self._require_research_run(
-            run_id,
-            project_id=project_id,
-            contract_id=contract_id,
-            contract_payload=contract_payload,
-            phase="pilot",
-            config_fingerprint=config_fingerprint,
-        )
-        run_dir, manifest = self._verified_run(run_id)
-        contract_hash = hashlib.sha256(
-            _canonical_json(
-                contract_payload,
-                "research D0 acceptance contract",
-                max_bytes=_daily_control_limit(contract_payload),
-            ).encode("utf-8")
-        ).hexdigest()
-        fixture = operator.get("fixture")
-        dataset_hash = (
-            None if not isinstance(fixture, Mapping) else fixture.get("definition_fingerprint")
-        )
-        operator_fingerprint = operator.get("fingerprint")
-        if (
-            not isinstance(dataset_hash, str)
-            or not isinstance(operator_fingerprint, str)
-            or _SHA256_RE.fullmatch(dataset_hash) is None
-            or _SHA256_RE.fullmatch(operator_fingerprint) is None
-        ):
-            raise DataError("registered D0 acceptance binding is not content-addressed")
-        if crypto_crowding:
-            validate_crypto_d0_acceptance_artifact(
-                run_dir,
-                manifest,
-                project_id=project_id,
-                contract_id=contract_id,
-                contract_hash=contract_hash,
-                execution_fingerprint=config_fingerprint,
-            )
-        else:
-            validate_d0_acceptance_artifact(
-                run_dir,
-                manifest,
-                project_id=project_id,
-                contract_id=contract_id,
-                contract_hash=contract_hash,
-                dataset_hash=dataset_hash,
-                execution_fingerprint=config_fingerprint,
-                d0_operator_fingerprint=operator_fingerprint,
-            )
-        return manifest
-
-    def _require_d1_verified_evidence(
-        self,
-        *,
-        run_id: str,
-        project_id: str,
-        contract_id: str,
-        contract_payload: Mapping[str, object],
-    ) -> dict[str, object]:
-        """Reverify D1 typed evidence by exact mechanical recomputation (D0 pattern)."""
-
-        run_dir, manifest = self._verified_run(run_id)
-        protocol = contract_payload.get("protocol")
-        operator = None if not isinstance(protocol, Mapping) else protocol.get("d0_operator")
-        if isinstance(operator, Mapping) and operator.get("name") == (
-            "bybit_btcusdt_crowding_reversal"
-        ):
-            from alpha_cli.research_crypto_binding import load_crypto_empirical_d1
-            from alpha_cli.research_crypto_runtime import validate_crypto_d1_evidence_artifacts
-
-            observations, boundary = load_crypto_empirical_d1(self, contract_payload)
-            return validate_crypto_d1_evidence_artifacts(
-                run_dir,
-                manifest,
-                project_id=project_id,
-                contract_id=contract_id,
-                contract=contract_payload,
-                observations=observations,
-                boundary=boundary,
-            )
-        from alpha_cli.research_d1 import validate_d1_evidence_artifacts
-
-        return validate_d1_evidence_artifacts(
-            run_dir,
-            manifest,
-            project_id=project_id,
-            contract_id=contract_id,
-            contract=contract_payload,
-        )
-
-    def _require_d2_verified_evidence(
-        self,
-        *,
-        run_id: str,
-        project_id: str,
-        contract_id: str,
-        contract_payload: Mapping[str, object],
-    ) -> dict[str, object]:
-        """Reverify D2 typed evidence by exact mechanical recomputation (D0/D1 pattern)."""
-
-        run_dir, manifest = self._verified_run(run_id)
-        protocol = contract_payload.get("protocol")
-        operator = None if not isinstance(protocol, Mapping) else protocol.get("d0_operator")
-        if isinstance(operator, Mapping) and operator.get("name") == (
-            "bybit_btcusdt_crowding_reversal"
-        ):
-            from alpha_cli.research_crypto_binding import load_crypto_empirical_d1
-            from alpha_cli.research_crypto_d2 import validate_crypto_d2_evidence_artifacts
-
-            observations, boundary = load_crypto_empirical_d1(self, contract_payload)
-            return validate_crypto_d2_evidence_artifacts(
-                run_dir,
-                manifest,
-                project_id=project_id,
-                contract_id=contract_id,
-                contract=contract_payload,
-                observations=observations,
-                boundary=boundary,
-            )
-        from alpha_cli.research_d2 import validate_d2_evidence_artifacts
-
-        return validate_d2_evidence_artifacts(
-            run_dir,
-            manifest,
-            project_id=project_id,
-            contract_id=contract_id,
-            contract=contract_payload,
-        )
-
-    @staticmethod
-    def _require_d0_acceptance_reference(
-        details: Mapping[str, object], manifest: Mapping[str, object]
-    ) -> None:
-        """Bind one completed D0 attempt to the exact reverified acceptance artifact."""
-
-        acceptance_ref = details.get("d0_acceptance_ref")
-        artifacts = manifest.get("artifacts")
-        acceptance_metadata = (
-            None if not isinstance(artifacts, Mapping) else artifacts.get("d0_acceptance.json")
-        )
-        expected_sha = (
-            None
-            if not isinstance(acceptance_metadata, Mapping)
-            else acceptance_metadata.get("sha256")
-        )
-        if (
-            not isinstance(acceptance_ref, Mapping)
-            or set(acceptance_ref) != {"artifact", "content_sha256"}
-            or acceptance_ref.get("artifact") != "d0_acceptance.json"
-            or acceptance_ref.get("content_sha256") != expected_sha
-            or not isinstance(expected_sha, str)
-            or _SHA256_RE.fullmatch(expected_sha) is None
-        ):
-            raise DataError(
-                "completed D0 attempt requires the exact typed acceptance artifact provenance"
-            )
-
     def _verify_research_attempt_run(
         self,
         *,
@@ -3309,7 +3113,7 @@ class ControlStore:
         attempt: Mapping[str, object],
         contract_payload: Mapping[str, object],
     ) -> dict[str, object]:
-        """Reverify one attempt run, including mechanical D0 acceptance when applicable."""
+        """Reverify one attempt run; a completed D0, D1 or D2 attempt fails: its engine is gone."""
 
         run_id = attempt.get("run_id")
         if not isinstance(run_id, str):
@@ -3320,18 +3124,7 @@ class ControlStore:
         if not all(isinstance(value, str) for value in (contract_id, phase, config_fingerprint)):
             raise DataError("research attempt has corrupt immutable run lineage")
         if phase == "pilot" and attempt.get("status") == "completed":
-            manifest = self._require_passing_d0_run(
-                run_id=run_id,
-                project_id=project_id,
-                contract_id=cast(str, contract_id),
-                contract_payload=contract_payload,
-                config_fingerprint=cast(str, config_fingerprint),
-            )
-            details = attempt.get("details")
-            if not isinstance(details, Mapping):
-                raise DataError("completed D0 attempt has corrupt acceptance details")
-            self._require_d0_acceptance_reference(details, manifest)
-            return manifest
+            _research_engine_gone("D0")
         self._require_research_run(
             run_id,
             project_id=project_id,
@@ -3344,94 +3137,14 @@ class ControlStore:
             details = attempt.get("details")
             if not isinstance(details, Mapping) or "gate_packet_evidence_ref" not in details:
                 raise DataError("completed D1 attempt has no typed evidence reference")
-            self._require_d1_verified_evidence(
-                run_id=run_id,
-                project_id=project_id,
-                contract_id=cast(str, contract_id),
-                contract_payload=contract_payload,
-            )
+            _research_engine_gone("D1")
         if phase == "sealed_confirmation" and attempt.get("status") == "completed":
             details = attempt.get("details")
             if not isinstance(details, Mapping) or "gate_packet_evidence_ref" not in details:
                 raise DataError("completed D2 attempt has no typed evidence reference")
-            self._require_d2_verified_evidence(
-                run_id=run_id,
-                project_id=project_id,
-                contract_id=cast(str, contract_id),
-                contract_payload=contract_payload,
-            )
+            _research_engine_gone("D2")
         _, manifest = self._verified_run(run_id)
         return manifest
-
-    def _mechanical_confirmation_evidence(
-        self,
-        connection: sqlite3.Connection,
-        *,
-        project_id: str,
-        contract_id: str,
-        contract_payload: Mapping[str, object],
-    ) -> dict[str, object]:
-        """Return the one typed D2 artifact after re-verifying its immutable run lineage."""
-        rows = connection.execute(
-            """SELECT * FROM research_attempt_records
-            WHERE project_id = ? AND contract_id = ?
-            ORDER BY recorded_at, attempt_id""",
-            (project_id, contract_id),
-        ).fetchall()
-        verified_evidence: list[dict[str, object]] = []
-        for row in rows:
-            details = _decode_json(row["details_json"], "research confirmation attempt details")
-            if not isinstance(details, dict):  # pragma: no cover - stored JSON invariant.
-                raise DataError("corrupt research confirmation attempt details")
-            if "gate_packet_evidence_ref" not in details:
-                continue
-            if (
-                row["phase"] != "sealed_confirmation"
-                or row["status"] != "completed"
-                or not isinstance(row["run_id"], str)
-            ):
-                raise DataError(
-                    "typed D2 evidence requires a completed sealed_confirmation immutable run"
-                )
-            self._require_research_run(
-                str(row["run_id"]),
-                project_id=project_id,
-                contract_id=contract_id,
-                contract_payload=contract_payload,
-                phase="sealed_confirmation",
-                config_fingerprint=str(row["config_fingerprint"]),
-            )
-            evidence = self._read_research_gate_evidence(str(row["run_id"]), details)
-            self._require_d2_verified_evidence(
-                run_id=str(row["run_id"]),
-                project_id=project_id,
-                contract_id=contract_id,
-                contract_payload=contract_payload,
-            )
-            _confirmation_classification(evidence)
-            verified_evidence.append(evidence)
-        if len(verified_evidence) != 1:
-            raise DataError(
-                "consumed confirmation requires exactly one completed typed D2 evidence attempt"
-            )
-        return verified_evidence[0]
-
-    def _mechanical_confirmation_outcome(
-        self,
-        connection: sqlite3.Connection,
-        *,
-        project_id: str,
-        contract_id: str,
-        contract_payload: Mapping[str, object],
-    ) -> str:
-        """Return the one mechanical D2 classification from verified immutable evidence."""
-        evidence = self._mechanical_confirmation_evidence(
-            connection,
-            project_id=project_id,
-            contract_id=contract_id,
-            contract_payload=contract_payload,
-        )
-        return _confirmation_classification(evidence)
 
     def create_project(
         self,
@@ -6073,19 +5786,7 @@ class ControlStore:
                         "D2 must be consumed or contaminated by the exact confirmation contract"
                     )
                 if d2["state"] == "consumed":
-                    confirmation_payload = _decode_json(
-                        contract["payload_json"], "research confirmation contract payload"
-                    )
-                    if not isinstance(
-                        confirmation_payload, dict
-                    ):  # pragma: no cover - stored JSON invariant.
-                        raise DataError("corrupt research confirmation contract payload")
-                    self._mechanical_confirmation_outcome(
-                        connection,
-                        project_id=project_id,
-                        contract_id=contract_id,
-                        contract_payload=confirmation_payload,
-                    )
+                    _research_engine_gone("D2")
             closing_decision: sqlite3.Row | None = None
             if clean_phase == "closed":
                 closing_decision = connection.execute(
@@ -6095,6 +5796,11 @@ class ControlStore:
                 ).fetchone()
                 if closing_decision is None:
                     raise DataError("research case cannot close without an owner research decision")
+                if closing_decision["disposition"] == "advance_to_strategy":
+                    raise DataError(
+                        "the research gate packet is gone, so an advance_to_strategy case "
+                        "cannot close with its strategy promotion packet"
+                    )
 
             row = self._append_research_phase_event(
                 connection,
@@ -6109,21 +5815,6 @@ class ControlStore:
                 recovery=clean_recovery,
                 at=timestamp,
             )
-            if (
-                closing_decision is not None
-                and closing_decision["disposition"] == "advance_to_strategy"
-            ):
-                # The terminal gate packet exists only once the case closes, so the lossless
-                # spec-§11 promotion dossier commits atomically with the closing phase event —
-                # an advance_to_strategy case cannot close without its research inheritance.
-                self._record_strategy_promotion_packet(
-                    connection,
-                    project_id=project_id,
-                    contract_id=contract_id,
-                    decision=dict(closing_decision),
-                    actor=str(closing_decision["actor"]),
-                    timestamp=timestamp,
-                )
         return dict(row)
 
     def transition_research_execution(
@@ -6345,136 +6036,6 @@ class ControlStore:
             for key, value in used.items():
                 elapsed[key] = elapsed.get(key, 0) + value
         return elapsed, len(reservation_rows) + len(unlinked_attempt_rows)
-
-    def reserve_d0_research_launch(
-        self,
-        project_id: str,
-        contract_id: str,
-        *,
-        config_fingerprint: str,
-        at: datetime | None = None,
-    ) -> dict[str, object]:
-        """Atomically consume one fixed D0 retry slot and its budget before computation."""
-
-        from alpha_cli.research_runtime import validate_d0_pilot_contract
-
-        clean_fingerprint = _required_text(
-            config_fingerprint, "research launch config_fingerprint", max_length=512
-        )
-        timestamp = _at(at)
-        with self._transaction(write=True) as connection:
-            contract = self._require_research_contract(connection, project_id, contract_id)
-            review = self._latest_research_review(connection, contract_id)
-            phase = self._latest_research_phase(connection, project_id)
-            execution = self._latest_research_execution(connection, project_id)
-            if (
-                contract["scope"] != "exploration"
-                or _research_review_state(review) != "approved"
-                or phase is None
-                or phase["phase"] != "pilot"
-                or phase["contract_id"] != contract_id
-            ):
-                raise DataError("D0 launch reservation requires the active approved pilot contract")
-            if (
-                execution is None
-                or execution["state"] != "queued"
-                or execution["contract_id"] != contract_id
-            ):
-                raise DataError("D0 launch reservation requires explicitly queued execution")
-            if (
-                not isinstance(execution["occurred_at"], str)
-                or timestamp < execution["occurred_at"]
-            ):
-                raise DataError("research launch timestamp precedes queued execution")
-            payload = self._validate_research_contract_for_approval(connection, contract)
-            validate_d0_pilot_contract(payload)
-
-            reservation_count_row = connection.execute(
-                """SELECT COUNT(*) AS count FROM research_launch_reservations
-                WHERE project_id = ? AND contract_id = ? AND kind = ?""",
-                (project_id, contract_id, _D0_RESEARCH_KIND),
-            ).fetchone()
-            unlinked_count_row = connection.execute(
-                """SELECT COUNT(*) AS count FROM research_attempt_records AS a
-                LEFT JOIN research_launch_attempt_links AS l ON l.attempt_id = a.attempt_id
-                WHERE a.project_id = ? AND a.contract_id = ? AND a.kind = ?
-                    AND l.attempt_id IS NULL""",
-                (project_id, contract_id, _D0_RESEARCH_KIND),
-            ).fetchone()
-            launch_number = (
-                int(cast(sqlite3.Row, reservation_count_row)["count"])
-                + int(cast(sqlite3.Row, unlinked_count_row)["count"])
-                + 1
-            )
-            if launch_number > _D0_MAX_LAUNCHES:
-                raise DataError(
-                    "synthetic pilot stopped after the initial attempt and two safe retries"
-                )
-
-            budget_limit = _budget_values(payload["budget"], require_minimum=True)
-            elapsed, _ = self._research_lineage_accounting(
-                connection,
-                project_id=project_id,
-                contract_ids=[contract_id],
-            )
-            for key, value in _D0_LAUNCH_BUDGET.items():
-                if key not in budget_limit:
-                    raise DataError(f"research launch uses undeclared budget dimension {key!r}")
-                if elapsed.get(key, 0) + value > budget_limit[key]:
-                    raise DataError(f"research launch exceeds approved {key!r} budget")
-
-            identity: dict[str, object] = {
-                "schema_version": 1,
-                "project_id": project_id,
-                "contract_id": contract_id,
-                "phase": "pilot",
-                "kind": _D0_RESEARCH_KIND,
-                "launch_number": launch_number,
-                "config_fingerprint": clean_fingerprint,
-                "budget_reserved": _D0_LAUNCH_BUDGET,
-                "execution_sequence": int(execution["sequence"]) + 1,
-            }
-            reservation_id = _content_id("rl", identity)
-            execution_sequence = int(execution["sequence"]) + 1
-            connection.execute(
-                """INSERT INTO research_execution_events (
-                    project_id, sequence, contract_id, state, occurred_at, actor, reason,
-                    next_action, responsibility, active_job_id, checkpoint, blocker, recovery
-                ) VALUES (?, ?, ?, 'running', ?, 'system', ?, ?, 'codex', NULL, ?, NULL, NULL)""",
-                (
-                    project_id,
-                    execution_sequence,
-                    contract_id,
-                    timestamp,
-                    "the deterministic D0 pilot started after durable launch reservation",
-                    "Evaluate planted and null detector fixtures.",
-                    f"d0:running:{launch_number}",
-                ),
-            )
-            connection.execute(
-                """INSERT INTO research_launch_reservations (
-                    reservation_id, project_id, contract_id, phase, kind, launch_number,
-                    config_fingerprint, budget_reserved_json, execution_sequence, reserved_at
-                ) VALUES (?, ?, ?, 'pilot', ?, ?, ?, ?, ?, ?)""",
-                (
-                    reservation_id,
-                    project_id,
-                    contract_id,
-                    _D0_RESEARCH_KIND,
-                    launch_number,
-                    clean_fingerprint,
-                    _canonical_json(_D0_LAUNCH_BUDGET, "research launch reservation budget"),
-                    execution_sequence,
-                    timestamp,
-                ),
-            )
-            row = connection.execute(
-                "SELECT * FROM research_launch_reservations WHERE reservation_id = ?",
-                (reservation_id,),
-            ).fetchone()
-        if row is None:  # pragma: no cover
-            raise DataError("control store failed to persist research launch reservation")
-        return self._research_reservation_view(cast(sqlite3.Row, row))
 
     def build_d1_native_invocation_spec(
         self,
@@ -6768,75 +6329,6 @@ class ControlStore:
             contract_payload=payload,
         )
         return {"attempt": attempt, "manifest": manifest}
-
-    @staticmethod
-    def _read_verified_semantic_artifacts(
-        run_dir: Path, manifest: Mapping[str, object]
-    ) -> dict[str, bytes]:
-        """Read only the bounded, manifest-declared bytes used by the blind projection."""
-
-        artifacts = manifest.get("artifacts")
-        if not isinstance(artifacts, Mapping):
-            raise DataError("verified D0 run manifest has no artifact map")
-        result: dict[str, bytes] = {}
-        for filename in _SEMANTIC_READ_ARTIFACTS:
-            metadata = artifacts.get(filename)
-            if not isinstance(metadata, Mapping):
-                raise DataError(f"verified D0 run is missing {filename} metadata")
-            expected_size = metadata.get("size_bytes")
-            expected_hash = metadata.get("sha256")
-            if (
-                isinstance(expected_size, int)
-                and not isinstance(expected_size, bool)
-                and expected_size > _SEMANTIC_READ_MAX_BYTES
-            ):
-                raise DataError(
-                    f"verified D0 run {filename} exceeds the bounded semantic-read size"
-                )
-            if (
-                isinstance(expected_size, bool)
-                or not isinstance(expected_size, int)
-                or expected_size < 0
-                or not isinstance(expected_hash, str)
-                or _SHA256_RE.fullmatch(expected_hash) is None
-            ):
-                raise DataError(f"verified D0 run has invalid {filename} metadata")
-            path = run_dir / filename
-            flags = os.O_RDONLY
-            no_follow = getattr(os, "O_NOFOLLOW", 0)
-            close_on_exec = getattr(os, "O_CLOEXEC", 0)
-            if no_follow == 0 and path.is_symlink():
-                raise DataError(f"verified D0 run {filename} must be a regular file")
-            try:
-                descriptor = os.open(path, flags | no_follow | close_on_exec)
-            except OSError as exc:
-                raise DataError(f"verified D0 run {filename} cannot be opened") from exc
-            try:
-                file_stat = os.fstat(descriptor)
-                if not stat.S_ISREG(file_stat.st_mode):
-                    raise DataError(f"verified D0 run {filename} must be a regular file")
-                if file_stat.st_size != expected_size:
-                    raise DataError(f"verified D0 run {filename} size changed during read")
-                remaining = expected_size + 1
-                chunks: list[bytes] = []
-                total = 0
-                while total < remaining:
-                    chunk = os.read(descriptor, remaining - total)
-                    if not chunk:
-                        break
-                    chunks.append(chunk)
-                    total += len(chunk)
-                raw = b"".join(chunks)
-            except OSError as exc:
-                raise DataError(f"verified D0 run {filename} cannot be read") from exc
-            finally:
-                os.close(descriptor)
-            if len(raw) != expected_size:
-                raise DataError(f"verified D0 run {filename} size changed during read")
-            if len(raw) != expected_size or hashlib.sha256(raw).hexdigest() != expected_hash:
-                raise DataError(f"verified D0 run {filename} hash changed during read")
-            result[filename] = raw
-        return result
 
     def _semantic_head_locked(self, connection: sqlite3.Connection, project_id: str) -> str:
         pid = _canonical_uuid(project_id, "project_id")
@@ -7574,180 +7066,13 @@ class ControlStore:
         identity["event_sha256"] = event_id[3:]
         return identity
 
-    def _verified_blind_semantic_resolver_locked(
-        self,
-        connection: sqlite3.Connection,
-        project_id: str,
-        *,
-        include_projection: bool = True,
-    ) -> dict[str, object]:
-        pid = _canonical_uuid(project_id, "project_id")
-        self._require_project(connection, pid)
-        phase = self._latest_research_phase(connection, pid)
-        if phase is None:
-            raise DataError("research case has no active phase")
-        active = self._require_research_contract(connection, pid, str(phase["contract_id"]))
-        exploration = active
-        if active["scope"] == "confirmation":
-            parent_id = active["parent_contract_id"]
-            if not isinstance(parent_id, str):
-                raise DataError("confirmation contract has no exploration parent")
-            exploration = self._require_research_contract(connection, pid, parent_id)
-        if exploration["scope"] != "exploration":
-            raise DataError("blind semantic read requires an exploration contract")
-        active_payload = _decode_json(active["payload_json"], "active semantic contract payload")
-        if not isinstance(active_payload, dict):
-            raise DataError("active semantic contract payload is corrupt")
-        contract_payload = _decode_json(
-            exploration["payload_json"], "blind semantic exploration contract payload"
-        )
-        if not isinstance(contract_payload, dict):
-            raise DataError("blind semantic exploration contract payload is corrupt")
-        from alpha_cli.research_runtime import (
-            validate_d0_acceptance_bytes,
-            validate_d0_pilot_contract,
-        )
-        from alpha_cli.study_semantic import VerifiedBlindSemanticReadV1
-        from alpha_study import project_blind_semantic_read
-
-        operator = validate_d0_pilot_contract(contract_payload)
-        operator_identity = operator.get("operator")
-        if not isinstance(operator_identity, Mapping) or operator_identity.get("name") != (
-            "double_bottom"
-        ):
-            raise DataError("blind semantic read supports only registered double_bottom D0")
-        attempt = self._require_completed_d0_attempt(
-            connection,
-            project_id=pid,
-            contract_id=str(exploration["contract_id"]),
-            contract_payload=contract_payload,
-        )
-        attempt_view = self._research_attempt_view(attempt)
-        run_id = attempt_view.get("run_id")
-        if not isinstance(run_id, str):
-            raise DataError("completed D0 attempt has no run identity")
-        run_dir, manifest = self._verified_run(run_id)
-        selected = self._read_verified_semantic_artifacts(run_dir, manifest)
-        post_dir, post_manifest = self._verified_run(run_id)
-        if post_dir != run_dir:
-            raise DataError("verified D0 run directory changed during semantic read")
-        before_artifacts = manifest.get("artifacts")
-        after_artifacts = post_manifest.get("artifacts")
-        if not isinstance(before_artifacts, Mapping) or not isinstance(after_artifacts, Mapping):
-            raise DataError("verified D0 run manifest artifact map changed during read")
-        for filename in _SEMANTIC_READ_ARTIFACTS:
-            if before_artifacts.get(filename) != after_artifacts.get(filename):
-                raise DataError(f"verified D0 run {filename} manifest changed during read")
-        config_fingerprint = attempt_view.get("config_fingerprint")
-        fixture = operator.get("fixture")
-        dataset_hash = (
-            fixture.get("definition_fingerprint") if isinstance(fixture, Mapping) else None
-        )
-        operator_fingerprint = operator.get("fingerprint")
-        if (
-            not isinstance(config_fingerprint, str)
-            or not isinstance(dataset_hash, str)
-            or not isinstance(operator_fingerprint, str)
-        ):
-            raise DataError("completed D0 attempt has corrupt verifier inputs")
-        validate_d0_acceptance_bytes(
-            selected["d0_acceptance.json"],
-            post_manifest,
-            project_id=pid,
-            contract_id=str(exploration["contract_id"]),
-            contract_hash=hashlib.sha256(
-                _canonical_json(
-                    contract_payload,
-                    "research D0 acceptance contract",
-                    max_bytes=_daily_control_limit(contract_payload),
-                ).encode("utf-8")
-            ).hexdigest(),
-            dataset_hash=dataset_hash,
-            execution_fingerprint=config_fingerprint,
-            d0_operator_fingerprint=operator_fingerprint,
-        )
-        if not include_projection:
-            return {
-                "active_contract": active,
-                "source_contract": exploration,
-                "active_payload": active_payload,
-                "source_payload": contract_payload,
-                "run_id": run_id,
-                "verified_artifacts": selected,
-            }
-        execution = self._latest_research_execution(connection, pid)
-        if execution is None:
-            raise DataError("research case has no active execution state")
-        projection = project_blind_semantic_read(
-            acceptance_bytes=selected["d0_acceptance.json"],
-            events_bytes=selected["events.json"],
-            chart_data_bytes=selected["chart-data.json"],
-        )
-        if projection.run_id != run_id:
-            raise DataError("verified semantic run identity disagrees with D0 artifacts")
-        verified = VerifiedBlindSemanticReadV1(run_id=run_id, projection=projection)
-        contract_source_pack = active_payload.get("source_pack_id")
-        summary = {
-            "project_id": pid,
-            "active_contract_id": active["contract_id"],
-            "phase": phase["phase"],
-            "execution_state": execution["state"],
-            "source_pack_id": contract_source_pack,
-        }
-        source = {
-            "project_id": pid,
-            "case_contract_id": active["contract_id"],
-            "source_contract_id": exploration["contract_id"],
-            "case_revision": research_case_revision(summary),
-            "verified_read_sha256": str(verified.content_sha256),
-            "projection_sha256": hashlib.sha256(
-                _canonical_json(projection.to_dict(), "blind semantic projection").encode("utf-8")
-            ).hexdigest(),
-            "run_id": run_id,
-            "cutoff_confirmed_at": projection.to_dict()["cutoff_confirmed_at"],
-        }
-        _semantic_source_map(source)
-        return {
-            "source": source,
-            "active_contract": active,
-            "source_contract": exploration,
-            "active_payload": active_payload,
-            "source_payload": contract_payload,
-            "run_id": run_id,
-            "verified_artifacts": selected,
-        }
-
     def _verified_semantic_source_locked(
         self, connection: sqlite3.Connection, project_id: str
     ) -> dict[str, object]:
-        """Return the source contract from the locked verified-blind resolver."""
-        resolved = self._verified_blind_semantic_resolver_locked(connection, project_id)
-        source = resolved.get("source")
-        if not isinstance(source, Mapping):
-            raise DataError("verified semantic resolver returned an invalid source")
-        return dict(source)
-
-    def verified_blind_semantic_artifacts(self, project_id: str) -> dict[str, object]:
-        """Resolve one active exploration D0 lineage and return verified projection bytes.
-
-        This is deliberately read-only.  A confirmation contract resolves to its exploration
-        parent because the S5a semantic gallery is grounded only in the synthetic D0 pilot.
-        The existing D0 verifier remains the sole quantitative authority.
-        """
-
-        with self._transaction(write=False) as connection:
-            resolved = self._verified_blind_semantic_resolver_locked(
-                connection, project_id, include_projection=False
-            )
-            selected = resolved.get("verified_artifacts")
-            if not isinstance(selected, Mapping):
-                raise DataError("verified semantic resolver returned invalid artifacts")
-        return {
-            "run_id": resolved["run_id"],
-            "acceptance_bytes": selected["d0_acceptance.json"],
-            "events_bytes": selected["events.json"],
-            "chart_data_bytes": selected["chart-data.json"],
-        }
+        """Fail loud: the verified blind semantic read that grounded a semantic source is gone."""
+        raise DataError(
+            "the verified blind semantic read is gone, so no semantic source can be verified"
+        )
 
     def record_research_attempt(
         self,
@@ -7924,41 +7249,14 @@ class ControlStore:
                     raise DataError("research gate evidence zone does not match its contract phase")
                 if clean_details.get("evidence_zone") != expected_zone:
                     raise DataError("research attempt evidence_zone does not match its artifact")
-                if expected_zone == "D1":
-                    self._require_d1_verified_evidence(
-                        run_id=clean_run,
-                        project_id=project_id,
-                        contract_id=contract_id,
-                        contract_payload=payload,
-                    )
-                if expected_zone == "D2":
-                    _confirmation_classification(evidence)
-                    self._require_d2_verified_evidence(
-                        run_id=clean_run,
-                        project_id=project_id,
-                        contract_id=contract_id,
-                        contract_payload=payload,
-                    )
+                _research_engine_gone(expected_zone)
             elif contract["scope"] == "confirmation" and clean_status == "completed":
                 raise DataError(
                     "completed confirmation requires a declared immutable artifact for typed D2 "
                     "evidence"
                 )
             if phase_name == "pilot" and clean_status == "completed":
-                if clean_run is None:  # pragma: no cover - checked above.
-                    raise DataError("completed D0 pilot requires an immutable run_id")
-                d0_manifest = self._require_passing_d0_run(
-                    run_id=clean_run,
-                    project_id=project_id,
-                    contract_id=contract_id,
-                    contract_payload=payload,
-                    config_fingerprint=clean_fingerprint,
-                )
-                self._require_d0_acceptance_reference(clean_details, d0_manifest)
-                if any(isinstance(value, bool) for value in clean_details.values()):
-                    raise DataError(
-                        "completed D0 attempt details may not inline acceptance booleans"
-                    )
+                _research_engine_gone("D0")
             identity = {
                 "schema_version": 1,
                 "project_id": project_id,
@@ -8129,43 +7427,7 @@ class ControlStore:
                             "contaminated confirmation must be recorded as INVALID without advance"
                         )
                 else:
-                    payload = _decode_json(
-                        contract["payload_json"], "research confirmation contract payload"
-                    )
-                    if not isinstance(payload, dict):  # pragma: no cover - stored JSON invariant.
-                        raise DataError("corrupt research confirmation contract payload")
-                    mechanical_evidence = self._mechanical_confirmation_evidence(
-                        connection,
-                        project_id=project_id,
-                        contract_id=contract_id,
-                        contract_payload=payload,
-                    )
-                    mechanical_outcome = _confirmation_classification(mechanical_evidence)
-                    if mechanical_outcome != clean_outcome:
-                        raise DataError(
-                            "owner outcome does not match the mechanical D2 classification"
-                        )
-                    promotion_readiness = derive_research_readiness(mechanical_evidence)[
-                        "promotion_readiness"
-                    ]
-                    if (
-                        clean_disposition == "advance_to_strategy"
-                        and promotion_readiness["state"] != "ready"
-                    ):
-                        blockers = promotion_readiness["blockers"]
-                        codes = (
-                            [
-                                str(blocker.get("code"))
-                                for blocker in blockers
-                                if isinstance(blocker, Mapping)
-                            ]
-                            if isinstance(blockers, list)
-                            else []
-                        )
-                        raise DataError(
-                            "strategy promotion is blocked by mechanical readiness: "
-                            + ", ".join(codes)
-                        )
+                    _research_engine_gone("D2")
             existing = connection.execute(
                 """SELECT * FROM research_decision_events
                 WHERE project_id = ? AND contract_id = ?""",
@@ -9581,80 +8843,6 @@ class ControlStore:
                 }
             )
         return references
-
-    def _record_strategy_promotion_packet(
-        self,
-        connection: sqlite3.Connection,
-        *,
-        project_id: str,
-        contract_id: str,
-        decision: Mapping[str, object],
-        actor: str,
-        timestamp: str,
-    ) -> str:
-        """Record the lossless spec-§11 promotion dossier inside the decision transaction.
-
-        The dossier binds the deterministic terminal gate packet (id + hash) computed from
-        the exact post-decision ledgers on this connection, so an ``advance_to_strategy``
-        decision and its complete research inheritance commit or roll back together.
-        """
-        from alpha_cli.research_gate_packet import build_strategy_promotion_payload
-        from alpha_research import build_research_gate_packet
-
-        inputs = self._gate_packet_inputs(connection, project_id, ledger_limit=10_000)
-        gate_packet = build_research_gate_packet(inputs).to_dict()
-        contracts = inputs.get("contracts")
-        contract_payload: dict[str, object] | None = None
-        for contract in contracts if isinstance(contracts, list) else []:
-            if isinstance(contract, dict) and contract.get("contract_id") == contract_id:
-                payload = contract.get("payload")
-                if isinstance(payload, dict):
-                    contract_payload = payload
-        if contract_payload is None:
-            raise DataError("strategy promotion requires the decided contract payload")
-        datasets, datasets_truncated = self._contract_datasets(connection, contract_payload)
-        claims, claims_truncated = self._screened_claims(connection, project_id)
-        attempts = inputs.get("attempts")
-        chart_references = self._verified_chart_references(
-            [attempt for attempt in attempts if isinstance(attempt, Mapping)]
-            if isinstance(attempts, list)
-            else []
-        )
-        project = inputs.get("project")
-        payload_out = build_strategy_promotion_payload(
-            project=project if isinstance(project, Mapping) else {},
-            decision=decision,
-            contract_payload=contract_payload,
-            gate_packet=gate_packet,
-            datasets=datasets,
-            datasets_truncated=datasets_truncated,
-            claims=claims,
-            claims_truncated=claims_truncated,
-            chart_references=chart_references,
-        )
-        packet_id = _content_id("cp", payload_out)
-        existing = connection.execute(
-            "SELECT packet_id FROM research_context_packets WHERE packet_id = ?",
-            (packet_id,),
-        ).fetchone()
-        if existing is None:
-            connection.execute(
-                """INSERT INTO research_context_packets (
-                    packet_id, project_id, packet_kind, protocol_id, protocol_content_hash,
-                    payload_json, created_by, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                (
-                    packet_id,
-                    project_id,
-                    "strategy_promotion",
-                    None,
-                    None,
-                    _canonical_json(payload_out, "strategy promotion packet payload"),
-                    actor,
-                    timestamp,
-                ),
-            )
-        return packet_id
 
     def _promotion_reference(
         self,

@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
-import os
 import shutil
 import sqlite3
 import threading
@@ -20,23 +19,12 @@ import pytest
 
 import alpha_cli.control_store as control_store_module
 from alpha_cli import _artifacts
-from alpha_cli.artifact_contract import artifact_metadata
 from alpha_cli.control_store import SCHEMA_VERSION, ControlStore
-from alpha_cli.research_d2 import _claim as _d2_claim
-from alpha_cli.research_d2 import derive_d2_findings
-from alpha_cli.research_runtime import (
-    _GENERATION_60M,
-    _d0_acceptance_payload,
-    _recomputed_d0_measurements,
-    d0_execution_fingerprint,
-    registered_d0_operator,
-)
 from alpha_core import DataError
 from alpha_research import (
     ResearchChartFingerprintV1,
     ResearchD2BoundaryV1,
     ResearchD2BoundaryV2,
-    build_research_gate_packet,
 )
 from tests.fixtures.control_store_fixtures import mark_project_as_migrated_legacy
 from tests.fixtures.research_semantic_payload_fixtures import PROJECT_ID as PROJECT_ID
@@ -50,6 +38,12 @@ LEGACY_PROJECT_ID = "bf09e202-a02a-45c5-904e-1dbda4bf298e"
 START = datetime(2026, 8, 6, 9, 0, tzinfo=UTC)
 # The approval-frozen confirmation dataset bytes every fabricated D2 run must claim.
 _CONFIRMATION_DATA_SHA = hashlib.sha256(b"confirmation-dataset-bytes").hexdigest()
+# A content-addressed D0 operator binding: the store reads only its fixture hash and fingerprint.
+_D0_OPERATOR: dict[str, object] = {
+    "schema": "TestRegisteredOperatorV1",
+    "fingerprint": "4" * 64,
+    "fixture": {"definition_fingerprint": "5" * 64},
+}
 
 
 def _project(store: ControlStore, project_id: str = PROJECT_ID) -> None:
@@ -60,6 +54,26 @@ def _project(store: ControlStore, project_id: str = PROJECT_ID) -> None:
         project_id=project_id,
         at=START,
     )
+
+
+def _enter_deep_research(
+    store: ControlStore, contract_id: str, *, at: datetime, next_action: str
+) -> None:
+    """Put the case in deep research directly: the D0 engine that earned this step is gone."""
+    with store._transaction(write=True) as connection:
+        store._append_research_phase_event(
+            connection,
+            project_id=PROJECT_ID,
+            contract_id=contract_id,
+            phase="deep_research",
+            actor="codex",
+            reason="The pilot completed.",
+            next_action=next_action,
+            responsibility="codex",
+            blocker=None,
+            recovery=None,
+            at=control_store_module._at(at),
+        )
 
 
 def _v4_database(tmp_path: Path) -> tuple[Path, str]:
@@ -490,100 +504,6 @@ def test_semantic_persisted_read_rejects_orphan_record_receipt(
         store.read_semantic_events(PROJECT_ID)
 
 
-def test_verified_semantic_source_revalidates_current_d0_lineage(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    store = ControlStore(tmp_path)
-    contract_id = "rc_" + "1" * 64
-    payload = {
-        "schema": "ResearchContractV1",
-        "scope": "exploration",
-        "source_pack_id": "sp_" + "2" * 64,
-    }
-    monkeypatch.setattr(store, "_require_project", lambda _connection, _project_id: None)
-    monkeypatch.setattr(
-        store,
-        "_latest_research_phase",
-        lambda _connection, _project_id: {"contract_id": contract_id, "phase": "pilot"},
-    )
-    monkeypatch.setattr(
-        store,
-        "_latest_research_execution",
-        lambda _connection, _project_id: {"state": "running"},
-    )
-    monkeypatch.setattr(
-        store,
-        "_require_research_contract",
-        lambda _connection, _project_id, _contract_id: {
-            "contract_id": contract_id,
-            "scope": "exploration",
-            "parent_contract_id": None,
-            "payload_json": json.dumps(payload, separators=(",", ":")),
-        },
-    )
-    monkeypatch.setattr(
-        store,
-        "_require_completed_d0_attempt",
-        lambda *_args, **_kwargs: {"attempt": True},
-    )
-    monkeypatch.setattr(
-        store,
-        "_research_attempt_view",
-        lambda _attempt: {"run_id": "0123456789abcdef", "config_fingerprint": "a" * 64},
-    )
-    manifest = {
-        "artifacts": {
-            filename: {"sha256": "a" * 64}
-            for filename in control_store_module._SEMANTIC_READ_ARTIFACTS
-        }
-    }
-    monkeypatch.setattr(
-        store,
-        "_verified_run",
-        lambda _run_id: (tmp_path, manifest),
-    )
-    monkeypatch.setattr(
-        store,
-        "_read_verified_semantic_artifacts",
-        lambda _run_dir, _manifest: {
-            filename: b"{}" for filename in control_store_module._SEMANTIC_READ_ARTIFACTS
-        },
-    )
-    projection_data = {
-        "schema": "BlindSemanticProjectionV1",
-        "schema_version": 1,
-        "cutoff_confirmed_at": "2026-08-13T00:00:00.000000Z",
-    }
-    projection = SimpleNamespace(run_id="0123456789abcdef", to_dict=lambda: projection_data)
-    monkeypatch.setattr(
-        "alpha_cli.research_runtime.validate_d0_pilot_contract",
-        lambda _contract: {
-            "operator": {"name": "double_bottom"},
-            "fixture": {"definition_fingerprint": "b" * 64},
-            "fingerprint": "c" * 64,
-        },
-    )
-    monkeypatch.setattr(
-        "alpha_cli.research_runtime.validate_d0_acceptance_bytes",
-        lambda *_args, **_kwargs: None,
-    )
-    monkeypatch.setattr("alpha_study.project_blind_semantic_read", lambda **_kwargs: projection)
-
-    class _Verified:
-        content_sha256 = "d" * 64
-
-        def __init__(self, *, run_id: str, projection: object) -> None:
-            self.run_id = run_id
-            self.projection = projection
-
-    monkeypatch.setattr("alpha_cli.study_semantic.VerifiedBlindSemanticReadV1", _Verified)
-    with store._transaction(write=False) as connection:
-        source = store._verified_semantic_source_locked(connection, PROJECT_ID)
-    assert source["case_contract_id"] == contract_id
-    assert source["source_contract_id"] == contract_id
-    assert source["verified_read_sha256"] == "d" * 64
-
-
 def test_semantic_ledger_enforces_rejected_retry_and_approved_freeze(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -895,7 +815,7 @@ def _payload(
         # explicitly select their pre-cutover plan and seed the old approval policy.
         payload["analysis_plan"] = default_analysis_plan_v2(horizon_bars=4)
         protocol = cast(dict[str, object], payload["protocol"])
-        protocol["d0_operator"] = registered_d0_operator(payload)
+        protocol["d0_operator"] = dict(_D0_OPERATOR)
     return payload
 
 
@@ -969,11 +889,11 @@ def _approved_contracts(
     confirmation_pack_id: str | None = None,
     outcome: str = "SUPPORTED",
     disposition: str = "advance_to_strategy",
-    record_confirmation_evidence: bool = True,
     record_decision: bool = True,
-    d2_state: str = "consumed",
+    d2_state: str = "contaminated",
     transition_to_decision: bool = True,
 ) -> tuple[str, str]:
+    """Walk a case to its decision; only a contaminated D2 reaches it now the D2 engine is gone."""
     pack_id = _source_pack(store)
     exploration = store.create_research_contract(
         PROJECT_ID,
@@ -1024,21 +944,11 @@ def _approved_contracts(
         responsibility="codex",
         at=START + timedelta(minutes=7),
     )
-    _record_completed_d0(
+    _enter_deep_research(
         store,
         exploration_id,
-        _payload(pack_id),
-        at=START + timedelta(minutes=7, seconds=30),
-    )
-    store.transition_research_phase(
-        PROJECT_ID,
-        to_phase="deep_research",
-        contract_id=exploration_id,
-        actor="codex",
-        reason="The pilot completed.",
-        next_action="Freeze the confirmation child.",
-        responsibility="codex",
         at=START + timedelta(minutes=8),
+        next_action="Freeze the confirmation child.",
     )
     confirmation_payload = _payload(
         confirmation_pack_id or pack_id,
@@ -1095,30 +1005,6 @@ def _approved_contracts(
             reason=f"The sealed confirmation boundary became {d2_state}.",
             at=START + timedelta(minutes=13),
         )
-    if record_confirmation_evidence and d2_state == "consumed":
-        run_id = _write_research_run(
-            store._data_dir,
-            run_id="ignored-content-derived-id",
-            contract_id=confirmation_id,
-            payload=confirmation_payload,
-            evidence_zone="D2",
-            d2_outcome=outcome,
-        )
-        store.record_research_attempt(
-            PROJECT_ID,
-            confirmation_id,
-            kind="sealed-confirmation",
-            status="completed",
-            config_fingerprint="a" * 64,
-            budget_used={"wall_seconds": 1, "source_requests": 0, "variants": 1},
-            details={
-                "evidence_zone": "D2",
-                "real_market_evidence": True,
-                "gate_packet_evidence_ref": _d2_evidence_ref(store._data_dir, run_id),
-            },
-            run_id=run_id,
-            at=START + timedelta(minutes=13, seconds=30),
-        )
     if transition_to_decision:
         store.transition_research_phase(
             PROJECT_ID,
@@ -1130,7 +1016,10 @@ def _approved_contracts(
             responsibility="owner",
             at=START + timedelta(minutes=14),
         )
-    if record_decision:
+    if record_decision and disposition == "advance_to_strategy":
+        assert transition_to_decision
+        _seed_advance_decision(store, confirmation_id, at=START + timedelta(minutes=15))
+    elif record_decision:
         assert transition_to_decision
         store.record_research_decision(
             PROJECT_ID,
@@ -1145,14 +1034,27 @@ def _approved_contracts(
     return exploration_id, confirmation_id
 
 
-def _d2_evidence_ref(data_dir: Path, run_id: str) -> dict[str, object]:
-    manifest = _artifacts.read_manifest(data_dir / "runs" / run_id)
-    artifacts = cast(dict[str, object], manifest["artifacts"])
-    metadata = cast(dict[str, object], artifacts["research_gate_evidence.json"])
-    return {
-        "artifact": "research_gate_evidence.json",
-        "content_sha256": metadata["sha256"],
-    }
+def _seed_advance_decision(store: ControlStore, contract_id: str, *, at: datetime) -> None:
+    """Record an owner advance_to_strategy decision directly: the D2 engine it needed is gone."""
+    with store._transaction(write=True) as connection:
+        prior = connection.execute(
+            "SELECT MAX(sequence) AS sequence FROM research_decision_events WHERE project_id = ?",
+            (PROJECT_ID,),
+        ).fetchone()
+        sequence = 1 if prior is None or prior["sequence"] is None else int(prior["sequence"]) + 1
+        connection.execute(
+            """INSERT INTO research_decision_events (
+                project_id, sequence, contract_id, outcome, disposition, actor, actor_kind,
+                occurred_at, reason
+            ) VALUES (?, ?, ?, 'SUPPORTED', 'advance_to_strategy', 'owner', 'human', ?, ?)""",
+            (
+                PROJECT_ID,
+                sequence,
+                contract_id,
+                control_store_module._at(at),
+                "The owner advanced the confirmed case to strategy work.",
+            ),
+        )
 
 
 def _approved_pilot(store: ControlStore) -> tuple[str, dict[str, object]]:
@@ -1275,23 +1177,30 @@ def _approved_native_d1(
         responsibility="codex",
         at=START + timedelta(minutes=7),
     )
-    _record_completed_d0(store, contract_id, payload, at=START + timedelta(minutes=8))
-    store.transition_research_phase(
+    # The pilot's one-variant debit, recorded as a failed D0 attempt: the D0 engine is gone.
+    store.record_research_attempt(
         PROJECT_ID,
-        to_phase="deep_research",
-        contract_id=contract_id,
-        actor="codex",
-        reason="The pilot completed.",
-        next_action="Prepare the native D1 investigation.",
-        responsibility="codex",
+        contract_id,
+        kind="d0-synthetic-pilot",
+        status="failed",
+        config_fingerprint="a" * 64,
+        budget_used={"wall_seconds": 1, "source_requests": 0, "variants": 1},
+        details={"evidence_zone": "D0"},
+        error="The D0 fixture debits its pilot budget.",
+        at=START + timedelta(minutes=8),
+    )
+    _enter_deep_research(
+        store,
+        contract_id,
         at=START + timedelta(minutes=9),
+        next_action="Prepare the native D1 investigation.",
     )
     return contract_id, payload
 
 
 def _seed_terminal_d0_reservation(store: ControlStore) -> None:
     _project(store)
-    contract_id, payload = _approved_pilot(store)
+    contract_id, _ = _approved_pilot(store)
     store.transition_research_execution(
         PROJECT_ID,
         to_state="queued",
@@ -1303,24 +1212,59 @@ def _seed_terminal_d0_reservation(store: ControlStore) -> None:
         checkpoint="d0:queued",
         at=START + timedelta(minutes=8),
     )
-    reservation = store.reserve_d0_research_launch(
-        PROJECT_ID,
-        contract_id,
-        config_fingerprint=d0_execution_fingerprint(payload),
-        at=START + timedelta(minutes=9),
-    )
     store.record_research_attempt(
         PROJECT_ID,
         contract_id,
         kind="d0-synthetic-pilot",
         status="failed",
-        config_fingerprint=d0_execution_fingerprint(payload),
+        config_fingerprint="a" * 64,
         budget_used={},
         details={"attempt_number": 1, "evidence_zone": "D0"},
         error="synthetic migration fixture terminalized",
-        launch_reservation_id=str(reservation["reservation_id"]),
+        launch_reservation_id=_seed_d0_reservation(store, contract_id),
         at=START + timedelta(minutes=10),
     )
+
+
+def _seed_d0_reservation(store: ControlStore, contract_id: str) -> str:
+    """Seed a running D0 launch reservation directly: the store's D0 reservation went with D0."""
+    reservation_id = "rl_" + "6" * 64
+    reserved_at = control_store_module._at(START + timedelta(minutes=9))
+    with store._transaction(write=True) as connection:
+        execution = store._latest_research_execution(connection, PROJECT_ID)
+        assert execution is not None
+        sequence = int(execution["sequence"]) + 1
+        connection.execute(
+            """INSERT INTO research_execution_events (
+                project_id, sequence, contract_id, state, occurred_at, actor, reason,
+                next_action, responsibility, active_job_id, checkpoint, blocker, recovery
+            ) VALUES (?, ?, ?, 'running', ?, 'system', ?, ?, 'codex', NULL, ?, NULL, NULL)""",
+            (
+                PROJECT_ID,
+                sequence,
+                contract_id,
+                reserved_at,
+                "the D0 fixture started after durable launch reservation",
+                "Terminalize the D0 fixture.",
+                "d0:running:1",
+            ),
+        )
+        connection.execute(
+            """INSERT INTO research_launch_reservations (
+                reservation_id, project_id, contract_id, phase, kind, launch_number,
+                config_fingerprint, budget_reserved_json, execution_sequence, reserved_at
+            ) VALUES (?, ?, ?, 'pilot', 'd0-synthetic-pilot', 1, ?, ?, ?, ?)""",
+            (
+                reservation_id,
+                PROJECT_ID,
+                contract_id,
+                "a" * 64,
+                '{"source_requests":0,"variants":3,"wall_seconds":1}',
+                sequence,
+                reserved_at,
+            ),
+        )
+    return reservation_id
 
 
 def _native_d1_job(
@@ -1552,37 +1496,6 @@ def _d2_run_id(payload: dict[str, object], contract_id: str) -> str:
     ).hexdigest()[:16]
 
 
-def _d2_matched_measurements(outcome: str) -> dict[str, object]:
-    """Raw matched measurements that mechanically classify to the requested outcome."""
-    numbers = {
-        "SUPPORTED": {"estimate": 0.004, "ci_lower": 0.003, "ci_upper": 0.005, "p_value": 0.01},
-        "CONTRADICTED": {
-            "estimate": -0.003,
-            "ci_lower": -0.005,
-            "ci_upper": -0.001,
-            "p_value": 0.6,
-        },
-        "INCONCLUSIVE": {
-            "estimate": 0.001,
-            "ci_lower": -0.001,
-            "ci_upper": 0.003,
-            "p_value": 0.2,
-        },
-    }[outcome]
-    return {
-        "counts": {"events": 60, "controls": 240},
-        "matched": {
-            **numbers,
-            "confidence": 0.95,
-            "sample_size": 60,
-            "effective_event_count": 45,
-            "low_cluster_count": False,
-        },
-        "matched_pairs": 60,
-        "unadjusted": None,
-    }
-
-
 def _write_research_run(
     data_dir: Path,
     *,
@@ -1592,7 +1505,6 @@ def _write_research_run(
     override: tuple[str, object] | None = None,
     evidence_zone: str = "D0",
     gate_evidence: dict[str, object] | None = None,
-    d2_outcome: str | None = None,
 ) -> str:
     contract_hash = hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -1619,13 +1531,28 @@ def _write_research_run(
         run_id = hashlib.sha256(
             json.dumps(run_identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
         ).hexdigest()[:16]
+    if evidence_zone == "D1":
+        dataset_hash = "c" * 64
+        run_identity = {
+            "command": "research_deep",
+            "project_id": PROJECT_ID,
+            "research_contract_id": contract_id,
+            "contract_hash": contract_hash,
+            "dataset_hash": dataset_hash,
+            "execution_fingerprint": "a" * 64,
+        }
+        run_id = hashlib.sha256(
+            json.dumps(run_identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()[:16]
     if evidence_zone == "D2":
         dataset_hash = str(hashes["data"])
         run_id = _d2_run_id(payload, contract_id)
     manifest: dict[str, object] = {
         "run_id": run_id,
         "run_identity_version": 3,
-        "command": "research_confirm" if evidence_zone == "D2" else "research_pilot",
+        "command": {"D1": "research_deep", "D2": "research_confirm"}.get(
+            evidence_zone, "research_pilot"
+        ),
         "kind": "research",
         "project_id": PROJECT_ID,
         "research_contract_id": contract_id,
@@ -1651,6 +1578,8 @@ def _write_research_run(
         manifest["d0_operator"] = operator
         manifest["d0_operator_fingerprint"] = operator["fingerprint"]
         manifest["d0_acceptance_artifact"] = "d0_acceptance.json"
+    if evidence_zone == "D1":
+        manifest["dataset_hash"] = dataset_hash
     if evidence_zone == "D2":
         assert dataset_hash is not None
         manifest["dataset_hash"] = dataset_hash
@@ -1669,10 +1598,6 @@ def _write_research_run(
     rdir = _artifacts.run_dir(data_dir, run_id)
     rdir.mkdir(parents=True)
     if evidence_zone == "D0":
-        operator_fingerprint = manifest["d0_operator_fingerprint"]
-        assert isinstance(operator_fingerprint, str)
-        assert dataset_hash is not None
-        measurements = _recomputed_d0_measurements(_GENERATION_60M)
         sidecars: dict[str, bytes] = {
             "events.json": b'[{"confirmation_index":8,"second_trough_index":6}]',
             "topology.json": b'{"schema_version":2}',
@@ -1680,22 +1605,7 @@ def _write_research_run(
             "chart-data.json": b'{"watermark":"EXPLORATORY"}',
             "detector-validity.png": b"synthetic-d0-chart",
             "report.md": b"# D0 synthetic acceptance\n",
-            "d0_acceptance.json": json.dumps(
-                _d0_acceptance_payload(
-                    generation=_GENERATION_60M,
-                    run_id=run_id,
-                    project_id=PROJECT_ID,
-                    contract_id=contract_id,
-                    contract_hash=contract_hash,
-                    dataset_hash=dataset_hash,
-                    execution_fingerprint="a" * 64,
-                    d0_operator_fingerprint=operator_fingerprint,
-                    measurements=measurements,
-                ),
-                sort_keys=True,
-                separators=(",", ":"),
-                allow_nan=False,
-            ).encode("utf-8"),
+            "d0_acceptance.json": b'{"schema":"TestD0AcceptanceV1"}',
         }
         for filename, content in sidecars.items():
 
@@ -1703,31 +1613,6 @@ def _write_research_run(
                 target.write_bytes(body)
 
             _artifacts.publish_artifact(rdir / filename, write_sidecar)
-    if d2_outcome is not None:
-        assert gate_evidence is None
-        measurements = _d2_matched_measurements(d2_outcome)
-        analyses_bytes = json.dumps(
-            {"schema": "ResearchD2AnalysesV1", "schema_version": 1, "measurements": measurements},
-            sort_keys=True,
-            separators=(",", ":"),
-            allow_nan=False,
-        ).encode("utf-8")
-
-        def write_analyses(target: Path) -> None:
-            target.write_bytes(analyses_bytes)
-
-        _artifacts.publish_artifact(rdir / "d2_analyses.json", write_analyses)
-        gate_evidence = dict(
-            derive_d2_findings(measurements, claim=_d2_claim(payload)),
-            artifact_links=[
-                {
-                    "run_id": run_id,
-                    "artifact_id": "d2_analyses.json",
-                    "content_sha256": hashlib.sha256(analyses_bytes).hexdigest(),
-                    "media_type": "application/json",
-                }
-            ],
-        )
     if gate_evidence is not None:
         content = json.dumps(
             gate_evidence,
@@ -1761,61 +1646,6 @@ def _run_only_payload() -> dict[str, object]:
             }
         },
     }
-
-
-def _record_completed_d0(
-    store: ControlStore,
-    contract_id: str,
-    payload: dict[str, object],
-    *,
-    at: datetime,
-) -> str:
-    run_id = _write_research_run(
-        store._data_dir,
-        run_id="ignored-content-derived-id",
-        contract_id=contract_id,
-        payload=payload,
-    )
-    store.record_research_attempt(
-        PROJECT_ID,
-        contract_id,
-        kind="d0-synthetic-pilot",
-        status="completed",
-        config_fingerprint="a" * 64,
-        budget_used={"wall_seconds": 1, "source_requests": 0, "variants": 1},
-        details={
-            "evidence_zone": "D0",
-            "d0_acceptance_ref": _d0_acceptance_ref(store._data_dir, run_id),
-        },
-        run_id=run_id,
-        at=at,
-    )
-    return run_id
-
-
-def _d0_acceptance_ref(data_dir: Path, run_id: str) -> dict[str, object]:
-    manifest = _artifacts.read_manifest(data_dir / "runs" / run_id)
-    artifacts = cast(dict[str, object], manifest["artifacts"])
-    metadata = cast(dict[str, object], artifacts["d0_acceptance.json"])
-    return {
-        "artifact": "d0_acceptance.json",
-        "content_sha256": metadata["sha256"],
-    }
-
-
-def _rewrite_d0_acceptance_and_manifest(data_dir: Path, run_id: str) -> None:
-    run_dir = data_dir / "runs" / run_id
-    acceptance_path = run_dir / "d0_acceptance.json"
-    acceptance = json.loads(acceptance_path.read_text(encoding="utf-8"))
-    acceptance["measurements"]["planted_events"] = []
-    acceptance_path.write_text(
-        json.dumps(acceptance, sort_keys=True, separators=(",", ":"), allow_nan=False),
-        encoding="utf-8",
-    )
-    manifest_path = run_dir / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    manifest["artifacts"]["d0_acceptance.json"] = artifact_metadata(acceptance_path)
-    manifest_path.write_text(json.dumps(manifest, sort_keys=True), encoding="utf-8")
 
 
 def test_schema_v1_migrates_additively_and_preserves_legacy_projection(tmp_path: Path) -> None:
@@ -3386,21 +3216,21 @@ def test_phase_confirmation_and_d2_state_machines_are_distinct(tmp_path: Path) -
         responsibility="codex",
         at=START + timedelta(minutes=7),
     )
-    _record_completed_d0(
+    with pytest.raises(DataError, match="exactly one completed immutable D0"):
+        store.transition_research_phase(
+            PROJECT_ID,
+            to_phase="deep_research",
+            contract_id=exploration_id,
+            actor="codex",
+            reason="Cannot leave the pilot without a passing D0 run.",
+            next_action="Execute deep_research work.",
+            responsibility="codex",
+        )
+    _enter_deep_research(
         store,
         exploration_id,
-        _payload(pack_id),
-        at=START + timedelta(minutes=7, seconds=30),
-    )
-    store.transition_research_phase(
-        PROJECT_ID,
-        to_phase="deep_research",
-        contract_id=exploration_id,
-        actor="codex",
-        reason="Advance to deep_research.",
-        next_action="Execute deep_research work.",
-        responsibility="codex",
         at=START + timedelta(minutes=8),
+        next_action="Execute deep_research work.",
     )
     confirmation_payload = _payload(pack_id, confirmation=True)
     confirmation = store.create_research_contract(
@@ -3466,45 +3296,22 @@ def test_phase_confirmation_and_d2_state_machines_are_distinct(tmp_path: Path) -
         reason="The exact sealed confirmation job started.",
         at=START + timedelta(minutes=13),
     )
-    run_id = _write_research_run(
-        tmp_path,
-        run_id="ignored-content-derived-id",
-        contract_id=confirmation_id,
-        payload=confirmation_payload,
-        evidence_zone="D2",
-        d2_outcome="SUPPORTED",
-    )
-    store.record_research_attempt(
-        PROJECT_ID,
-        confirmation_id,
-        kind="sealed-confirmation",
-        status="completed",
-        config_fingerprint="a" * 64,
-        budget_used={"wall_seconds": 1, "source_requests": 0, "variants": 1},
-        details={
-            "evidence_zone": "D2",
-            "real_market_evidence": True,
-            "gate_packet_evidence_ref": _d2_evidence_ref(tmp_path, run_id),
-        },
-        run_id=run_id,
-        at=START + timedelta(minutes=13, seconds=30),
-    )
-    store.transition_research_phase(
-        PROJECT_ID,
-        to_phase="research_decision",
-        contract_id=confirmation_id,
-        actor="codex",
-        reason="Confirmation results are ready for a decision.",
-        next_action="Owner accepts, rejects, or revises the research conclusion.",
-        responsibility="owner",
-        at=START + timedelta(minutes=14),
-    )
+    # A consumed D2 can no longer reach the decision: the D2 engine that re-verified it is gone.
+    with pytest.raises(DataError, match="D2 research engine is gone"):
+        store.transition_research_phase(
+            PROJECT_ID,
+            to_phase="research_decision",
+            contract_id=confirmation_id,
+            actor="codex",
+            reason="Confirmation results are ready for a decision.",
+            next_action="Owner accepts, rejects, or revises the research conclusion.",
+            responsibility="owner",
+            at=START + timedelta(minutes=14),
+        )
     final = store.research_case_summary(PROJECT_ID)
-    assert final["phase"] == "research_decision"
+    assert final["phase"] == "sealed_confirmation"
     assert final["d2_state"] == "consumed"
     assert final["d3_state"] == "not_sealed"
-    assert final["next_action"] == ("Owner accepts, rejects, or revises the research conclusion.")
-    assert final["responsibility"] == "owner"
 
 
 def test_execution_attempts_and_budget_projection_are_independent(tmp_path: Path) -> None:
@@ -3593,15 +3400,12 @@ def test_execution_attempts_and_budget_projection_are_independent(tmp_path: Path
         PROJECT_ID,
         exploration_id,
         kind="d0-synthetic-pilot",
-        status="completed",
+        status="failed",
         config_fingerprint="a" * 64,
         budget_used={"wall_seconds": 600, "source_requests": 4, "variants": 8},
-        details={
-            "effect": 0.0012,
-            "evidence_zone": "D0",
-            "d0_acceptance_ref": _d0_acceptance_ref(tmp_path, run_id),
-        },
+        details={"effect": 0.0012, "evidence_zone": "D0"},
         run_id=run_id,
+        error="The pilot stopped at its checkpoint.",
         at=START + timedelta(minutes=10),
     )
     assert str(attempt["attempt_id"]).startswith("ra_")
@@ -3879,8 +3683,6 @@ def test_approval_accepts_only_current_registered_analysis_plan(
         del payload["analysis_plan"]
     elif plan_kind == "null":
         payload["analysis_plan"] = None
-    protocol = cast(dict[str, object], payload["protocol"])
-    protocol["d0_operator"] = registered_d0_operator(payload)
     if plan_kind == "omitted_event":
         del payload["analysis_plan"]
         del payload["event_definition"]
@@ -4002,16 +3804,11 @@ def _approved_deep_case(store: ControlStore) -> tuple[str, dict[str, object]]:
         responsibility="codex",
         at=START + timedelta(minutes=7),
     )
-    _record_completed_d0(store, contract_id, payload, at=START + timedelta(minutes=8))
-    store.transition_research_phase(
-        PROJECT_ID,
-        to_phase="deep_research",
-        contract_id=contract_id,
-        actor="codex",
-        reason="D0 is complete and the analysis plan is frozen.",
-        next_action="Launch the registered deep-research plan.",
-        responsibility="codex",
+    _enter_deep_research(
+        store,
+        contract_id,
         at=START + timedelta(minutes=9),
+        next_action="Launch the registered deep-research plan.",
     )
     return contract_id, payload
 
@@ -4019,35 +3816,16 @@ def _approved_deep_case(store: ControlStore) -> tuple[str, dict[str, object]]:
 def _published_d1_run(
     store: ControlStore, contract_id: str, payload: dict[str, object]
 ) -> dict[str, object]:
-    from datetime import UTC as _UTC
-
-    from alpha_cli.research_d1 import research_bars_from_lows, run_deep_research
-
-    motif = (105.0, 103.0, 100.0, 95.0, 99.0, 101.0, 100.0, 95.5, 99.0, 101.0)
-    lows: list[float] = []
-    for _week in range(8):
-        for day in range(7):
-            if day == 0:
-                lows.extend(motif)
-                level = motif[-1]
-                for hour in range(14):
-                    level = level + 1.5 if hour < 6 else level
-                    lows.append(level)
-            else:
-                lows.extend([100.0] * 24)
-    bars = research_bars_from_lows(
-        lows,
-        dataset_id="d1-store-fixture",
-        content_sha256="c" * 64,
-        start=datetime(2020, 1, 6, tzinfo=_UTC),
-    )
-    return run_deep_research(
+    """Publish a contract-bound D1 run with typed evidence; the D1 engine itself is gone."""
+    run_id = _write_research_run(
         store._data_dir,
-        project_id=PROJECT_ID,
+        run_id="ignored-content-derived-id",
         contract_id=contract_id,
-        contract=payload,
-        bars=bars,
+        payload=payload,
+        evidence_zone="D1",
+        gate_evidence={"schema": "ResearchGateEvidenceV1", "evidence_zone": "D1"},
     )
+    return _artifacts.read_manifest(store._data_dir / "runs" / run_id)
 
 
 def _d1_evidence_ref(store: ControlStore, manifest: dict[str, object]) -> dict[str, object]:
@@ -4057,25 +3835,30 @@ def _d1_evidence_ref(store: ControlStore, manifest: dict[str, object]) -> dict[s
 
 
 def _completed_d1_attempt(store: ControlStore) -> tuple[str, dict[str, object]]:
+    """Seed one completed D1 attempt row directly: the store no longer admits one."""
     _project(store)
     contract_id, payload = _approved_deep_case(store)
     manifest = _published_d1_run(store, contract_id, payload)
-    attempt = store.record_research_attempt(
-        PROJECT_ID,
-        contract_id,
-        kind="d1-deep-research",
-        status="completed",
-        config_fingerprint=str(manifest["execution_fingerprint"]),
-        budget_used={"variants": 6},
-        details={
-            "evidence_zone": "D1",
-            "finding": "The registered plan executed on the discovery share.",
-            "gate_packet_evidence_ref": _d1_evidence_ref(store, manifest),
-        },
-        run_id=str(manifest["run_id"]),
-        at=START + timedelta(minutes=10),
-    )
-    return str(attempt["attempt_id"]), manifest
+    attempt_id = "ra_" + "7" * 64
+    details = {"evidence_zone": "D1", "gate_packet_evidence_ref": _d1_evidence_ref(store, manifest)}
+    with store._transaction(write=True) as connection:
+        connection.execute(
+            """INSERT INTO research_attempt_records (
+                attempt_id, project_id, contract_id, phase, kind, status,
+                config_fingerprint, budget_used_json, run_id, error, details_json, recorded_at
+            ) VALUES (?, ?, ?, 'deep_research', 'd1-deep-research', 'completed', ?, '{}', ?,
+                NULL, ?, ?)""",
+            (
+                attempt_id,
+                PROJECT_ID,
+                contract_id,
+                str(manifest["execution_fingerprint"]),
+                str(manifest["run_id"]),
+                json.dumps(details, sort_keys=True, separators=(",", ":")),
+                control_store_module._at(START + timedelta(minutes=10)),
+            ),
+        )
+    return attempt_id, manifest
 
 
 def _control_schema_snapshot(database: Path) -> tuple[int, tuple[tuple[object, ...], ...]]:
@@ -4103,48 +3886,36 @@ def _control_journal_mode(database: Path) -> str:
         connection.close()
 
 
-def test_d1_attempt_admission_reverifies_evidence_mechanically(tmp_path: Path) -> None:
+def test_completed_engine_evidence_fails_loud_now_its_engine_is_gone(tmp_path: Path) -> None:
     store = ControlStore(tmp_path)
-    _project(store)
-    contract_id, payload = _approved_deep_case(store)
-    manifest = _published_d1_run(store, contract_id, payload)
-    attempt = store.record_research_attempt(
-        PROJECT_ID,
-        contract_id,
-        kind="d1-deep-research",
-        status="completed",
-        config_fingerprint=str(manifest["execution_fingerprint"]),
-        budget_used={"variants": 6},
-        details={
-            "evidence_zone": "D1",
-            "finding": "The registered plan executed on the discovery share.",
-            "gate_packet_evidence_ref": _d1_evidence_ref(store, manifest),
-        },
-        run_id=str(manifest["run_id"]),
-        at=START + timedelta(minutes=10),
+    attempt_id, manifest = _completed_d1_attempt(store)
+    contract_id = str(manifest["research_contract_id"])
+    before = store.count_research_attempts(PROJECT_ID, contract_id, kind="d1-deep-research")
+    with pytest.raises(DataError, match="D1 research engine is gone"):
+        store.record_research_attempt(
+            PROJECT_ID,
+            contract_id,
+            kind="d1-deep-research",
+            status="completed",
+            config_fingerprint=str(manifest["execution_fingerprint"]),
+            budget_used={"variants": 6},
+            details={
+                "evidence_zone": "D1",
+                "gate_packet_evidence_ref": _d1_evidence_ref(store, manifest),
+            },
+            run_id=str(manifest["run_id"]),
+            at=START + timedelta(minutes=11),
+        )
+    assert store.count_research_attempts(PROJECT_ID, contract_id, kind="d1-deep-research") == (
+        before
     )
-    assert attempt["status"] == "completed"
-    verified = store.verified_research_attempt(PROJECT_ID, str(attempt["attempt_id"]))
-    assert cast("dict[str, object]", verified["manifest"])["evidence_zone"] == "D1"
-
-    # Rewrite a finding status with a consistent manifest hash: the mechanical
-    # recomputation from raw measurements must still fail closed.
-    run_dir = store._data_dir / "runs" / str(manifest["run_id"])
-    evidence_path = run_dir / "research_gate_evidence.json"
-    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
-    evidence["negative_controls"] = {"status": "PASSED", "summary": "forged"}
-    forged = json.dumps(evidence, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    evidence_path.write_text(forged, encoding="utf-8")
-    manifest_path = run_dir / "manifest.json"
-    stored_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    entry = stored_manifest["artifacts"]["research_gate_evidence.json"]
-    entry["sha256"] = hashlib.sha256(forged.encode("utf-8")).hexdigest()
-    entry["size_bytes"] = len(forged.encode("utf-8"))
-    manifest_path.write_text(
-        json.dumps(stored_manifest, indent=2, sort_keys=True), encoding="utf-8"
-    )
-    with pytest.raises(DataError, match="recomputation|manifest"):
-        store.verified_research_attempt(PROJECT_ID, str(attempt["attempt_id"]))
+    with pytest.raises(DataError, match="D1 research engine is gone"):
+        store.verified_research_attempt(PROJECT_ID, attempt_id)
+    with (
+        store._transaction(write=False) as connection,
+        pytest.raises(DataError, match="verified blind semantic read is gone"),
+    ):
+        store._verified_semantic_source_locked(connection, PROJECT_ID)
 
 
 def test_d1_attempts_pin_kind_and_require_typed_evidence(tmp_path: Path) -> None:
@@ -4193,11 +3964,10 @@ def test_readonly_d1_reader_repeats_without_changing_domain_bytes_or_schema(
         lambda: pytest.fail("generic D1 reader must not fall through to the mutating opener"),
     )
 
-    first = store.verified_generic_d1_research_attempt(PROJECT_ID, attempt_id)
-    second = store.verified_generic_d1_research_attempt(PROJECT_ID, attempt_id)
+    for _ in range(2):
+        with pytest.raises(DataError, match="D1 research engine is gone"):
+            store.verified_generic_d1_research_attempt(PROJECT_ID, attempt_id)
 
-    assert first == second
-    assert first["attempt"]["attempt_id"] == attempt_id  # type: ignore[index]
     assert database.read_bytes() == before_bytes
     assert _control_schema_snapshot(database) == before_schema
     assert _control_journal_mode(database) == before_journal_mode
@@ -4413,8 +4183,8 @@ def test_readonly_d1_reader_handles_uri_paths_and_binds_project_id(
     store = ControlStore(tmp_path / "data ?#[]%")
     attempt_id, _manifest = _completed_d1_attempt(store)
 
-    verified = store.verified_generic_d1_research_attempt(PROJECT_ID, attempt_id)
-    assert verified["attempt"]["attempt_id"] == attempt_id  # type: ignore[index]
+    with pytest.raises(DataError, match="D1 research engine is gone"):
+        store.verified_generic_d1_research_attempt(PROJECT_ID, attempt_id)
     with pytest.raises(DataError, match="unknown research attempt"):
         store.verified_generic_d1_research_attempt("x' OR 1=1 --", attempt_id)
 
@@ -4512,32 +4282,6 @@ def test_readonly_d1_reader_rejects_non_generic_attempt_routes(
         },
     )
     with pytest.raises(DataError, match="ordinary generic D1 only"):
-        store.verified_generic_d1_research_attempt(PROJECT_ID, attempt_id)
-
-
-def test_readonly_d1_reader_enforces_existing_artifact_size_limit(tmp_path: Path) -> None:
-    store = ControlStore(tmp_path)
-    attempt_id, manifest = _completed_d1_attempt(store)
-    run_id = str(manifest["run_id"])
-    run_dir = tmp_path / "runs" / run_id
-    analyses_path = run_dir / "d1_analyses.json"
-    analyses = json.loads(analyses_path.read_text(encoding="utf-8"))
-    analyses["synthetic_padding"] = "x" * (4 * 1024 * 1024 + 1)
-    oversized = json.dumps(analyses, sort_keys=True, separators=(",", ":"), allow_nan=False).encode(
-        "utf-8"
-    )
-    analyses_path.write_bytes(oversized)
-
-    manifest_path = run_dir / "manifest.json"
-    stored_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    metadata = stored_manifest["artifacts"]["d1_analyses.json"]
-    metadata["sha256"] = hashlib.sha256(oversized).hexdigest()
-    metadata["size_bytes"] = len(oversized)
-    manifest_path.write_text(
-        json.dumps(stored_manifest, indent=2, sort_keys=True), encoding="utf-8"
-    )
-
-    with pytest.raises(DataError, match="bounded JSON size"):
         store.verified_generic_d1_research_attempt(PROJECT_ID, attempt_id)
 
 
@@ -4761,62 +4505,11 @@ def test_generic_research_jobs_remain_reserved(tmp_path: Path) -> None:
         ControlStore(tmp_path).create_job(kind="research:event-study", request={})
 
 
-def test_confirmation_decision_requires_one_mechanically_classified_d2_attempt(
-    tmp_path: Path,
-) -> None:
-    store = ControlStore(tmp_path)
-    _project(store)
-    _, confirmation_id = _approved_contracts(
-        store,
-        record_confirmation_evidence=False,
-        record_decision=False,
-        transition_to_decision=False,
-    )
-
-    with pytest.raises(DataError, match="typed D2 evidence"):
-        store.transition_research_phase(
-            PROJECT_ID,
-            to_phase="research_decision",
-            contract_id=confirmation_id,
-            actor="owner",
-            reason="A consumed boundary alone cannot establish support.",
-            next_action="Do not present an evidence-free decision.",
-            responsibility="owner",
-            at=START + timedelta(minutes=15),
-        )
-
-
-def test_confirmation_decision_cannot_override_mechanical_d2_classification(
-    tmp_path: Path,
-) -> None:
-    store = ControlStore(tmp_path)
-    _project(store)
-    _, confirmation_id = _approved_contracts(
-        store,
-        outcome="INCONCLUSIVE",
-        disposition="park",
-        record_decision=False,
-    )
-
-    with pytest.raises(DataError, match="mechanical D2 classification"):
-        store.record_research_decision(
-            PROJECT_ID,
-            confirmation_id,
-            outcome="SUPPORTED",
-            disposition="advance_to_strategy",
-            actor="owner",
-            actor_kind="human",
-            reason="The owner cannot relabel an inconclusive result as support.",
-            at=START + timedelta(minutes=15),
-        )
-
-
 def test_contaminated_confirmation_can_close_only_as_invalid(tmp_path: Path) -> None:
     store = ControlStore(tmp_path)
     _project(store)
     _, confirmation_id = _approved_contracts(
         store,
-        record_confirmation_evidence=False,
         record_decision=False,
         d2_state="contaminated",
     )
@@ -4855,138 +4548,23 @@ def _close_decided_case(store: ControlStore, confirmation_id: str) -> None:
     )
 
 
-def test_advance_decision_records_lossless_promotion_packet_atomically(tmp_path: Path) -> None:
+def test_advance_decision_cannot_close_now_the_gate_packet_is_gone(tmp_path: Path) -> None:
     store = ControlStore(tmp_path)
     _project(store)
     _, confirmation_id = _approved_contracts(store)
-    assert _promotion_packets(store) == []  # decision alone is not yet the terminal state
-    _close_decided_case(store, confirmation_id)
-
-    packets = _promotion_packets(store)
-    assert len(packets) == 1
-    payload = packets[0]["payload"]
-    assert isinstance(payload, dict)
-    assert payload["packet_schema"] == "StrategyPromotionPacketV1"
-
-    decision = payload["decision"]
-    assert isinstance(decision, dict)
-    assert decision["contract_id"] == confirmation_id
-    assert decision["outcome"] == "SUPPORTED"
-    assert decision["disposition"] == "advance_to_strategy"
-
-    # The reference binds the exact deterministic terminal gate packet, byte for byte.
-    terminal = build_research_gate_packet(store.research_gate_packet_inputs(PROJECT_ID)).to_dict()
-    assert payload["gate_packet_reference"] == {
-        "packet_id": terminal["packet_id"],
-        "packet_hash": terminal["packet_hash"],
-    }
-
-    card = payload["hypothesis_card"]
-    assert isinstance(card, dict)
-    assert card["card_schema"] == "HypothesisCardV1"
-    for section in (
-        "registered_datasets",
-        "screened_source_claims",
-        "confounder_ledger",
-        "falsification",
-        "stability_findings",
-        "known_failure_conditions",
-        "assumptions_limitations",
-        "headline_chart_references",
-        "negative_attempt_summary",
-        "open_questions",
-    ):
-        assert section in payload
-
-    charts = payload["headline_chart_references"]
-    assert isinstance(charts, list)
-    expected_chart_sha = hashlib.sha256(b'{"watermark":"EXPLORATORY"}').hexdigest()
-    assert any(
-        chart["artifact"] == "chart-data.json" and chart["content_sha256"] == expected_chart_sha
-        for chart in charts
-        if isinstance(chart, dict)
-    )
-
-    summary = payload["negative_attempt_summary"]
-    assert isinstance(summary, dict)
-    assert summary["total_attempts"] == 2  # the completed D0 pilot plus the sealed D2 attempt
-    assert summary["by_status"] == {"completed": 2}
-    assert summary["non_completed_attempt_ids"] == []
-
-    fetched = store.get_research_context_packet(str(packets[0]["packet_id"]))
-    assert fetched["payload"] == payload
+    with pytest.raises(DataError, match="research gate packet is gone"):
+        _close_decided_case(store, confirmation_id)
+    assert _promotion_packets(store) == []
+    assert store.research_case_summary(PROJECT_ID)["phase"] == "research_decision"
 
 
 def test_non_advance_decisions_record_no_promotion_packet(tmp_path: Path) -> None:
     store = ControlStore(tmp_path)
     _project(store)
-    _, confirmation_id = _approved_contracts(store, outcome="INCONCLUSIVE", disposition="park")
+    _, confirmation_id = _approved_contracts(store, outcome="INVALID", disposition="park")
     _close_decided_case(store, confirmation_id)
 
     assert _promotion_packets(store) == []
-
-
-def test_promotion_packet_is_idempotent_across_decision_replay(tmp_path: Path) -> None:
-    store = ControlStore(tmp_path)
-    _project(store)
-    _, confirmation_id = _approved_contracts(store)
-
-    # Crash-between-decide-and-close recovery: the decision replay returns the stored row
-    # without a packet, and exactly one close records exactly one promotion dossier.
-    replay = store.record_research_decision(
-        PROJECT_ID,
-        confirmation_id,
-        outcome="SUPPORTED",
-        disposition="advance_to_strategy",
-        actor="owner",
-        actor_kind="human",
-        reason="The owner accepts the mechanical frozen-confirmation classification.",
-        at=START + timedelta(minutes=20),
-    )
-    assert replay["outcome"] == "SUPPORTED"
-    assert _promotion_packets(store) == []
-
-    _close_decided_case(store, confirmation_id)
-    first = _promotion_packets(store)
-    assert len(first) == 1
-    with pytest.raises(DataError, match="invalid research phase transition"):
-        _close_decided_case(store, confirmation_id)
-    packets = _promotion_packets(store)
-    assert len(packets) == 1
-    assert packets[0]["packet_id"] == first[0]["packet_id"]
-
-
-def test_agent_brief_embeds_promotion_reference_and_survives_as_of(tmp_path: Path) -> None:
-    store = ControlStore(tmp_path)
-    _project(store)
-    _, confirmation_id = _approved_contracts(store)
-    _close_decided_case(store, confirmation_id)
-    store.create_strategy_version(
-        PROJECT_ID,
-        strategy_name="double_bottom",
-        source_fingerprint="git:3333333",
-        definition={"detector": "causal-double-bottom-v1"},
-        parameter_space={"tolerance": [0.005, 0.01]},
-        research_contract_id=confirmation_id,
-        at=START + timedelta(minutes=17),
-    )
-
-    context = store.get_agent_brief_context(PROJECT_ID)
-    promotion = context["research_promotion"]
-    assert isinstance(promotion, dict)
-    assert promotion["contract_id"] == confirmation_id
-    assert str(promotion["packet_id"]).startswith("cp_")
-    terminal = build_research_gate_packet(store.research_gate_packet_inputs(PROJECT_ID)).to_dict()
-    assert promotion["gate_packet_id"] == terminal["packet_id"]
-    assert promotion["gate_packet_hash"] == terminal["packet_hash"]
-
-    # Point-in-time reads never inherit a later strategy selection or its promotion packet.
-    before = store.get_agent_brief_context(
-        PROJECT_ID, as_of=START + timedelta(minutes=16, seconds=30)
-    )
-    assert before["research_promotion"] is None
-    after = store.get_agent_brief_context(PROJECT_ID, as_of=START + timedelta(minutes=17))
-    assert after["research_promotion"] == promotion
 
 
 def _legacy_project(store: ControlStore) -> None:
@@ -5159,41 +4737,16 @@ def test_research_attempt_accepts_only_exact_contract_bound_run(tmp_path: Path) 
         PROJECT_ID,
         contract_id,
         kind="d0-synthetic-pilot",
-        status="completed",
+        status="failed",
         config_fingerprint="a" * 64,
         budget_used={"wall_seconds": 1, "source_requests": 0, "variants": 1},
-        details={
-            "evidence_zone": "D0",
-            "d0_acceptance_ref": _d0_acceptance_ref(tmp_path, run_id),
-        },
+        details={"evidence_zone": "D0"},
         run_id=run_id,
+        error="The contract-bound pilot run stopped.",
         at=START + timedelta(minutes=8),
     )
 
     assert attempt["run_id"] == run_id
-
-
-def test_verified_blind_semantic_resolver_reads_registered_d0_without_writing(
-    tmp_path: Path,
-) -> None:
-    store = ControlStore(tmp_path)
-    _project(store)
-    contract_id, payload = _approved_pilot(store)
-    run_id = _record_completed_d0(store, contract_id, payload, at=START + timedelta(minutes=8))
-    database = tmp_path / "control" / control_store_module.DATABASE_NAME
-    with sqlite3.connect(database) as connection:
-        connection.execute(
-            "DELETE FROM research_execution_events WHERE project_id = ?", (PROJECT_ID,)
-        )
-    before = database.read_bytes()
-
-    resolved = store.verified_blind_semantic_artifacts(PROJECT_ID)
-
-    assert resolved["run_id"] == run_id
-    assert isinstance(resolved["acceptance_bytes"], bytes)
-    assert isinstance(resolved["events_bytes"], bytes)
-    assert isinstance(resolved["chart_data_bytes"], bytes)
-    assert database.read_bytes() == before
 
 
 _SEMANTIC_AUTH_NOW = datetime(2026, 8, 13, 2, 0, tzinfo=UTC)
@@ -5597,143 +5150,6 @@ def test_populated_v5_migration_preserves_semantic_receipt_and_backup(
         assert backup.execute("SELECT * FROM research_semantic_events").fetchone() == event
 
 
-def test_confirmation_semantic_resolver_binds_active_source_pack_and_shared_bytes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    store = ControlStore(tmp_path)
-    _project(store)
-    confirmation_pack = _source_pack(store)
-    _approved_contracts(store, confirmation_pack_id=confirmation_pack)
-    projection_data = {
-        "schema": "BlindSemanticProjectionV1",
-        "schema_version": 1,
-        "cutoff_confirmed_at": "2026-08-13T00:00:00.000000Z",
-    }
-    with store._transaction(write=False) as connection:
-        d0_run_id = connection.execute(
-            "SELECT run_id FROM research_attempt_records WHERE kind = 'd0-synthetic-pilot'"
-        ).fetchone()[0]
-    projection = SimpleNamespace(run_id=str(d0_run_id), to_dict=lambda: projection_data)
-    monkeypatch.setattr(
-        "alpha_study.project_blind_semantic_read",
-        lambda **_kwargs: projection,
-    )
-
-    class _Verified:
-        content_sha256 = "d" * 64
-
-        def __init__(self, *, run_id: str, projection: object) -> None:
-            self.run_id = run_id
-            self.projection = projection
-
-    monkeypatch.setattr("alpha_cli.study_semantic.VerifiedBlindSemanticReadV1", _Verified)
-    with store._transaction(write=False) as connection:
-        source = store._verified_semantic_source_locked(connection, PROJECT_ID)
-        phase = store._latest_research_phase(connection, PROJECT_ID)
-        execution = store._latest_research_execution(connection, PROJECT_ID)
-    assert phase is not None
-    assert execution is not None
-    artifacts = store.verified_blind_semantic_artifacts(PROJECT_ID)
-    assert source["case_revision"] == control_store_module.research_case_revision(
-        {
-            "project_id": PROJECT_ID,
-            "active_contract_id": source["case_contract_id"],
-            "phase": phase["phase"],
-            "execution_state": execution["state"],
-            "source_pack_id": confirmation_pack,
-        }
-    )
-    assert artifacts["run_id"] == source["run_id"]
-    assert artifacts["acceptance_bytes"]
-    payload = _semantic_definition_payload(
-        source, control_store_module._semantic_empty_head_sha256(PROJECT_ID)
-    )
-    prepared = store.prepare_semantic_action(
-        PROJECT_ID, payload, expected_case_revision=str(source["case_revision"])
-    )
-    challenge_id = "11111111-1111-4111-8111-111111111111"
-    credential_id = "confirmation-semantic-credential"
-    with sqlite3.connect(tmp_path / "control" / control_store_module.DATABASE_NAME) as connection:
-        connection.execute(
-            "INSERT INTO owner_credentials VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (credential_id, b"key", 1, "owner", "[]", "2026-08-13T00:00:00Z", None),
-        )
-        connection.execute(
-            """INSERT INTO owner_auth_challenges
-            VALUES (?, 'action', ?, NULL, ?, ?, ?, NULL, NULL)""",
-            (
-                challenge_id,
-                b"confirmation-semantic-challenge",
-                json.dumps(
-                    {
-                        "action_type": "record_semantic_event",
-                        "artifact_hash": prepared["artifact_hash"],
-                        "expected_case_revision": prepared["case_revision"],
-                        "request_hash": prepared["request_hash"],
-                        "project_id": PROJECT_ID,
-                        "consequence_summary": "Record confirmation semantic definition.",
-                        "reason": "Owner approved confirmation semantic definition.",
-                    },
-                    sort_keys=True,
-                    separators=(",", ":"),
-                ),
-                "2026-08-23T00:00:00Z",
-                "2026-08-23T01:00:00Z",
-            ),
-        )
-    committed = store.record_semantic_event_authorization(
-        challenge_id=challenge_id,
-        credential_id=credential_id,
-        previous_sign_count=1,
-        new_sign_count=2,
-        assertion_hash="a" * 64,
-        payload=payload,
-        now=datetime(2026, 8, 23, 0, 1, tzinfo=UTC),
-        receipt_id="22222222-2222-4222-8222-222222222222",
-    )
-    assert cast(dict[str, object], committed["outcome"])["status"] == ("semantic_event_recorded")
-    monkeypatch.setattr(
-        store,
-        "_verified_semantic_source_locked",
-        lambda *_args: pytest.fail("public artifacts must use the shared resolver"),
-    )
-    assert store.verified_blind_semantic_artifacts(PROJECT_ID)["run_id"] == source["run_id"]
-
-
-def test_verified_semantic_selected_read_uses_one_descriptor_and_hard_cap(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    run_dir = tmp_path / "run"
-    run_dir.mkdir()
-    contents = {
-        "d0_acceptance.json": b"acceptance",
-        "events.json": b"events",
-        "chart-data.json": b"chart",
-    }
-    manifest_artifacts: dict[str, object] = {}
-    for filename, content in contents.items():
-        (run_dir / filename).write_bytes(content)
-        manifest_artifacts[filename] = {
-            "size_bytes": len(content),
-            "sha256": hashlib.sha256(content).hexdigest(),
-        }
-    calls: list[int] = []
-    original_read = os.read
-
-    def bounded_read(descriptor: int, amount: int) -> bytes:
-        calls.append(amount)
-        return original_read(descriptor, amount)
-
-    monkeypatch.setattr(os, "read", bounded_read)
-    resolved = ControlStore._read_verified_semantic_artifacts(
-        run_dir, {"artifacts": manifest_artifacts}
-    )
-
-    assert resolved["events.json"] == b"events"
-    assert calls
-    assert max(calls) <= max(len(content) for content in contents.values()) + 1
-
-
 def test_research_run_admission_rejects_legacy_manifest_downgrade(tmp_path: Path) -> None:
     store = ControlStore(tmp_path)
     contract_id = "rc_" + "2" * 64
@@ -5905,25 +5321,7 @@ def test_pilot_cannot_forge_completion_or_advance_without_passing_run(tmp_path: 
         contract_id=contract_id,
         payload=payload,
     )
-    run_dir = tmp_path / "runs" / run_id
-    acceptance_path = run_dir / "d0_acceptance.json"
-    acceptance = json.loads(acceptance_path.read_text(encoding="utf-8"))
-    acceptance["measurements"]["planted_events"] = []
-    acceptance_path.write_text(
-        json.dumps(acceptance, sort_keys=True, separators=(",", ":"), allow_nan=False),
-        encoding="utf-8",
-    )
-    manifest_path = run_dir / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    manifest["artifacts"]["d0_acceptance.json"] = artifact_metadata(acceptance_path)
-    manifest["outcomes"] = {
-        "planted_pattern": {"passed": True},
-        "monotonic_null": {"passed": True},
-        "single_trough_null": {"passed": True},
-        "prospective_power_fixture": {"passed": True},
-    }
-    manifest_path.write_text(json.dumps(manifest, sort_keys=True), encoding="utf-8")
-    with pytest.raises(DataError, match="exact deterministic recomputation"):
+    with pytest.raises(DataError, match="D0 research engine is gone"):
         store.record_research_attempt(
             PROJECT_ID,
             contract_id,
@@ -5937,99 +5335,10 @@ def test_pilot_cannot_forge_completion_or_advance_without_passing_run(tmp_path: 
     assert store.research_case_summary(PROJECT_ID)["attempt_count"] == 0
 
 
-def test_post_admission_d0_rewrite_fails_recovery_summary_and_packet_reads(
-    tmp_path: Path,
-) -> None:
+def test_pilot_advancement_requires_idle_execution(tmp_path: Path) -> None:
     store = ControlStore(tmp_path)
     _project(store)
-    contract_id, payload = _approved_pilot(store)
-    run_id = _record_completed_d0(
-        store,
-        contract_id,
-        payload,
-        at=START + timedelta(minutes=8),
-    )
-    before = store.research_case_summary(PROJECT_ID)
-    attempt_id = cast(str, before["latest_attempt_id"])
-
-    store.transition_research_phase(
-        PROJECT_ID,
-        to_phase="research_decision",
-        contract_id=contract_id,
-        actor="system",
-        reason="Simulate recovery after the completed D0 attempt was recorded.",
-        next_action="Owner records an evidence-bounded disposition.",
-        responsibility="owner",
-        at=START + timedelta(minutes=9),
-    )
-    store.record_research_decision(
-        PROJECT_ID,
-        contract_id,
-        outcome="INCONCLUSIVE",
-        disposition="park",
-        actor="owner",
-        actor_kind="human",
-        reason="D0 alone cannot answer the market claim.",
-        at=START + timedelta(minutes=10),
-    )
-    store.transition_research_phase(
-        PROJECT_ID,
-        to_phase="closed",
-        contract_id=contract_id,
-        actor="owner",
-        reason="Close the synthetic-only case.",
-        next_action="Revise only through a new immutable lineage.",
-        responsibility="owner",
-        at=START + timedelta(minutes=11),
-    )
-
-    database = sqlite3.connect(tmp_path / "control" / "workstation.sqlite3")
-    stored_details = cast(
-        str,
-        database.execute(
-            "SELECT details_json FROM research_attempt_records WHERE attempt_id = ?",
-            (attempt_id,),
-        ).fetchone()[0],
-    )
-    mismatched_details = json.loads(stored_details)
-    mismatched_details["d0_acceptance_ref"]["content_sha256"] = "f" * 64
-    database.execute(
-        "UPDATE research_attempt_records SET details_json = ? WHERE attempt_id = ?",
-        (
-            json.dumps(mismatched_details, sort_keys=True, separators=(",", ":")),
-            attempt_id,
-        ),
-    )
-    database.commit()
-    with pytest.raises(DataError, match="exact typed acceptance artifact provenance"):
-        store.verified_research_attempt(PROJECT_ID, attempt_id)
-    database.execute(
-        "UPDATE research_attempt_records SET details_json = ? WHERE attempt_id = ?",
-        (stored_details, attempt_id),
-    )
-    database.commit()
-    database.close()
-
-    _rewrite_d0_acceptance_and_manifest(tmp_path, run_id)
-
-    with pytest.raises(DataError, match="exact deterministic recomputation"):
-        store.verified_research_attempt(PROJECT_ID, attempt_id)
-    with pytest.raises(DataError, match="exact deterministic recomputation"):
-        store.research_case_summary(PROJECT_ID)
-    with pytest.raises(DataError, match="exact deterministic recomputation"):
-        store.research_gate_packet_inputs(PROJECT_ID)
-
-
-def test_pilot_advancement_requires_idle_execution_after_passing_run(tmp_path: Path) -> None:
-    store = ControlStore(tmp_path)
-    _project(store)
-    contract_id, payload = _approved_pilot(store)
-    _record_completed_d0(
-        store,
-        contract_id,
-        payload,
-        at=START + timedelta(minutes=8),
-    )
+    contract_id, _ = _approved_pilot(store)
     store.transition_research_execution(
         PROJECT_ID,
         to_state="queued",
@@ -6061,8 +5370,8 @@ def test_confirmation_attempt_rejects_inline_or_missing_evidence_artifacts(
     _project(store)
     _, confirmation_id = _approved_contracts(
         store,
-        record_confirmation_evidence=False,
         record_decision=False,
+        d2_state="consumed",
         transition_to_decision=False,
     )
     contract = store.get_research_contract(confirmation_id)
@@ -6110,29 +5419,6 @@ def test_confirmation_attempt_rejects_inline_or_missing_evidence_artifacts(
         )
 
 
-def test_confirmation_decision_reverifies_evidence_artifact_bytes(tmp_path: Path) -> None:
-    store = ControlStore(tmp_path)
-    _project(store)
-    _, confirmation_id = _approved_contracts(store, record_decision=False)
-    contract = store.get_research_contract(confirmation_id)
-    payload = cast(dict[str, object], contract["payload"])
-    run_id = _d2_run_id(payload, confirmation_id)
-    evidence_path = tmp_path / "runs" / run_id / "research_gate_evidence.json"
-    evidence_path.write_text("{}", encoding="utf-8")
-
-    with pytest.raises(DataError, match="artifact"):
-        store.record_research_decision(
-            PROJECT_ID,
-            confirmation_id,
-            outcome="SUPPORTED",
-            disposition="advance_to_strategy",
-            actor="owner",
-            actor_kind="human",
-            reason="Tampered analytical evidence must fail closed.",
-            at=START + timedelta(minutes=15),
-        )
-
-
 def test_identical_research_attempt_replay_is_idempotent_before_budget_debit(
     tmp_path: Path,
 ) -> None:
@@ -6147,14 +5433,12 @@ def test_identical_research_attempt_replay_is_idempotent_before_budget_debit(
     )
     kwargs = {
         "kind": "d0-synthetic-pilot",
-        "status": "completed",
+        "status": "failed",
         "config_fingerprint": "a" * 64,
         "budget_used": {"wall_seconds": 14_400, "source_requests": 60, "variants": 128},
-        "details": {
-            "evidence_zone": "D0",
-            "d0_acceptance_ref": _d0_acceptance_ref(tmp_path, run_id),
-        },
+        "details": {"evidence_zone": "D0"},
         "run_id": run_id,
+        "error": "The pilot stopped after its full budget.",
     }
 
     first = store.record_research_attempt(
@@ -6177,7 +5461,7 @@ def test_reserved_d0_terminalization_debits_once_and_blocks_unlinked_bypass(
 ) -> None:
     store = ControlStore(tmp_path)
     _project(store)
-    contract_id, payload = _approved_pilot(store)
+    contract_id, _ = _approved_pilot(store)
     store.transition_research_execution(
         PROJECT_ID,
         to_state="queued",
@@ -6189,14 +5473,8 @@ def test_reserved_d0_terminalization_debits_once_and_blocks_unlinked_bypass(
         checkpoint="d0:queued",
         at=START + timedelta(minutes=8),
     )
-    fingerprint = d0_execution_fingerprint(payload)
-    reservation = store.reserve_d0_research_launch(
-        PROJECT_ID,
-        contract_id,
-        config_fingerprint=fingerprint,
-        at=START + timedelta(minutes=9),
-    )
-    assert reservation["launch_number"] == 1
+    fingerprint = "a" * 64
+    reservation_id = _seed_d0_reservation(store, contract_id)
     reserved = store.research_case_summary(PROJECT_ID)
     assert reserved["attempt_count"] == 1
     assert reserved["terminal_attempt_count"] == 0
@@ -6229,7 +5507,7 @@ def test_reserved_d0_terminalization_debits_once_and_blocks_unlinked_bypass(
         budget_used={},
         details={"attempt_number": 1, "evidence_zone": "D0"},
         error="registered D0 failure",
-        launch_reservation_id=str(reservation["reservation_id"]),
+        launch_reservation_id=reservation_id,
         at=START + timedelta(minutes=10),
     )
     assert attempt["budget_used"] == {}
@@ -6536,7 +5814,9 @@ def test_research_attempt_rejects_wrong_run_lineage_or_authority(
 def test_gate_packet_inputs_are_complete_deterministic_and_public(tmp_path: Path) -> None:
     store = ControlStore(tmp_path)
     _project(store)
-    exploration_id, confirmation_id = _approved_contracts(store)
+    exploration_id, confirmation_id = _approved_contracts(
+        store, outcome="INVALID", disposition="park"
+    )
     store.transition_research_phase(
         PROJECT_ID,
         to_phase="closed",
@@ -6576,9 +5856,9 @@ def test_gate_packet_inputs_are_complete_deterministic_and_public(tmp_path: Path
     ]
     assert [event["state"] for event in d2_events][-2:] == [
         "authorized",
-        "consumed",
+        "contaminated",
     ]
-    assert decision_events[0]["disposition"] == "advance_to_strategy"
+    assert decision_events[0]["disposition"] == "park"
     with pytest.raises(DataError, match="ledger_limit"):
         store.research_gate_packet_inputs(PROJECT_ID, ledger_limit=1)
     for invalid_limit in (True, 1.5, "10"):
@@ -6586,13 +5866,13 @@ def test_gate_packet_inputs_are_complete_deterministic_and_public(tmp_path: Path
             store.research_gate_packet_inputs(PROJECT_ID, ledger_limit=cast(int, invalid_limit))
 
 
-def test_revise_reopens_with_new_d2_boundary_without_erasing_consumed_history(
+def test_revise_reopens_with_new_d2_boundary_without_erasing_d2_history(
     tmp_path: Path,
 ) -> None:
     store = ControlStore(tmp_path)
     _project(store)
     exploration_id, confirmation_id = _approved_contracts(
-        store, outcome="INCONCLUSIVE", disposition="revise"
+        store, outcome="INVALID", disposition="revise"
     )
     old_contract = store.get_research_contract(exploration_id)
     old_payload = old_contract["payload"]
@@ -6656,7 +5936,7 @@ def test_revise_reopens_with_new_d2_boundary_without_erasing_consumed_history(
     assert isinstance(history, list)
     assert {
         "contract_id": confirmation_id,
-        "state": "consumed",
+        "state": "contaminated",
         "boundary_hash": _boundary("baseline-boundary").boundary_sha256,
     } in [
         {
@@ -6686,21 +5966,11 @@ def test_revise_reopens_with_new_d2_boundary_without_erasing_consumed_history(
         responsibility="codex",
         at=START + timedelta(minutes=21),
     )
-    _record_completed_d0(
+    _enter_deep_research(
         store,
         revision_id,
-        revision_payload,
-        at=START + timedelta(minutes=21, seconds=30),
-    )
-    store.transition_research_phase(
-        PROJECT_ID,
-        to_phase="deep_research",
-        contract_id=revision_id,
-        actor="codex",
-        reason="Advance the revised study to deep_research.",
-        next_action="Prepare the revised confirmation child.",
-        responsibility="codex",
         at=START + timedelta(minutes=22),
+        next_action="Prepare the revised confirmation child.",
     )
     overlapping_confirmation = store.create_research_contract(
         PROJECT_ID,
@@ -6741,7 +6011,7 @@ def test_revise_reopens_with_new_d2_boundary_without_erasing_consumed_history(
     parked_store = ControlStore(tmp_path / "parked")
     _project(parked_store)
     parked_exploration_id, parked_confirmation_id = _approved_contracts(
-        parked_store, outcome="INCONCLUSIVE", disposition="park"
+        parked_store, outcome="INVALID", disposition="park"
     )
     parked_store.transition_research_phase(
         PROJECT_ID,
@@ -6976,12 +6246,12 @@ def test_list_research_decisions_returns_append_only_history(tmp_path: Path) -> 
     store = ControlStore(tmp_path)
     _project(store)
     assert store.list_research_decisions(PROJECT_ID) == []
-    _, confirmation_id = _approved_contracts(store, outcome="INCONCLUSIVE", disposition="park")
+    _, confirmation_id = _approved_contracts(store, outcome="INVALID", disposition="park")
     history = store.list_research_decisions(PROJECT_ID)
     assert len(history) == 1
     event = history[0]
     assert event["contract_id"] == confirmation_id
-    assert event["outcome"] == "INCONCLUSIVE"
+    assert event["outcome"] == "INVALID"
     assert event["disposition"] == "park"
     assert event["actor"] == "owner"
     assert event["actor_kind"] == "human"

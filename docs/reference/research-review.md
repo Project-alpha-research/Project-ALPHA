@@ -2,7 +2,7 @@
 owner: research review
 sources:
   - docs/adr/0019-governed-research-cases-before-strategy-development.md
-  - apps/alpha-cli/src/alpha_cli/research_gate_packet.py
+  - packages/alpha-research/src/alpha_research/gate_packet.py
 ---
 
 # Adversarial review of research artefacts

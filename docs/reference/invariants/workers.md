@@ -151,17 +151,18 @@ resource limits; its output is advisory evidence, never research authority.
 
 ### Qlib code map
 
-An isolated process that runs the real `pyqlib` package for daily cross-sectional model training
-and returns close-stamped out-of-sample predictions. It is a separate uv project with its own lock;
-no root package imports it, and it imports no ALPHA package. It exchanges only validated JSON and
-Parquet with `alpha_cli`, and its results are advisory: ALPHA's own replay is the authority.
-[ADR-0016](../../adr/0016-isolated-qlib-worker.md)
+See [§ Qlib worker](#qlib-worker) and [ADR-0016](../../adr/0016-isolated-qlib-worker.md).
 
-- Code: `workers/qlib/src/alpha_qlib_worker/`; tests: `workers/qlib/tests/`. Root tests that cover
-  the boundary: `tests/unit/test_qlib_isolation.py`, `tests/unit/test_ml_*.py`.
-- The worker has its own environment. From `workers/qlib`: `uv lock --check`, `uv sync --locked`,
+- Code: `workers/qlib/src/alpha_qlib_worker/`; modules:
+  `uv run python scripts/fs.py map workers/qlib --find <words>`; tests: `workers/qlib/tests/`;
+  boundary tests: `tests/unit/test_qlib_isolation.py`, `tests/unit/test_ml_*.py`.
+- Fold model: `alpha_qlib_worker/real.py::_fold_model` (in .claude/code-size-baseline.json:
+  shrink, never grow); adapters: `alpha_qlib_worker/tabular_adapters.py::fit_tabular`;
+  [README](../../../workers/qlib/README.md) (exchange contract, W09);
+  [backlog item](../../roadmap/backlog/qlib-model-zoo-and-fold-retraining.md).
+- From `workers/qlib` (own environment): `uv lock --check`, `uv sync --locked`,
   `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`,
   `uv run pytest -q -m "not network"`.
-- Or run CI's job from the repository root: `uv run python scripts/gate.py component qlib`.
+- Or CI's job from the repository root: `uv run python scripts/gate.py component qlib`.
 - A change to the exchange schema also needs the root check (`uv run python scripts/gate.py check`)
   for the CLI side.

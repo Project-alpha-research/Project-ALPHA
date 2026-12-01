@@ -13,6 +13,7 @@ from typing import Final
 
 from alpha_core import DataError
 from alpha_study._contracts import (
+    ContentHashedRecord,
     _hash,
     _mapping,
     _parse_datetime,
@@ -299,7 +300,7 @@ def _chart_points(value: Mapping[str, object]) -> tuple[SemanticPointV1, ...]:
 
 
 @dataclass(frozen=True, slots=True)
-class BlindSemanticProjectionV1:
+class BlindSemanticProjectionV1(ContentHashedRecord):
     """Immutable, non-authoritative masked semantic-read response."""
 
     run_id: str
@@ -378,10 +379,6 @@ class BlindSemanticProjectionV1:
             "schema_version": 1,
             "semantic_status": self.semantic_status,
         }
-
-    def to_dict(self) -> dict[str, object]:
-        semantic = self._semantic_dict()
-        return {**semantic, "content_sha256": self.content_sha256}
 
     @classmethod
     def from_dict(cls, value: Mapping[str, object]) -> BlindSemanticProjectionV1:

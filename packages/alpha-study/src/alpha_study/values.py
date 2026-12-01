@@ -10,6 +10,7 @@ from typing import Literal, cast
 from alpha_core import DataError
 from alpha_research import ResearchArtifactRef
 from alpha_study._contracts import (
+    ContentHashedRecord,
     Scalar,
     ValueType,
     _artifact_from_dict,
@@ -27,7 +28,7 @@ Role = Literal["geometry", "state", "factor"]
 
 
 @dataclass(frozen=True, slots=True)
-class FeatureInputRefV1:
+class FeatureInputRefV1(ContentHashedRecord):
     """Unverified immutable reference to one existing research artifact and snapshot."""
 
     artifact: ResearchArtifactRef
@@ -66,9 +67,6 @@ class FeatureInputRefV1:
     @property
     def content_sha256(self) -> str:
         return canonical_study_sha256(self._semantic_dict())
-
-    def to_dict(self) -> dict[str, object]:
-        return {**self._semantic_dict(), "content_sha256": self.content_sha256}
 
     @classmethod
     def from_dict(cls, value: Mapping[str, object]) -> FeatureInputRefV1:
@@ -119,7 +117,7 @@ class FeatureInputRefV1:
 
 
 @dataclass(frozen=True, slots=True)
-class FeatureValueV1:
+class FeatureValueV1(ContentHashedRecord):
     """One finite, point-in-time feature value with immutable source lineage."""
 
     feature_id: str
@@ -189,9 +187,6 @@ class FeatureValueV1:
     @property
     def content_sha256(self) -> str:
         return canonical_study_sha256(self._semantic_dict())
-
-    def to_dict(self) -> dict[str, object]:
-        return {**self._semantic_dict(), "content_sha256": self.content_sha256}
 
     @classmethod
     def from_dict(cls, value: Mapping[str, object]) -> FeatureValueV1:

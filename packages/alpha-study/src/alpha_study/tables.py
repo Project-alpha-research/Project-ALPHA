@@ -10,6 +10,7 @@ from typing import Literal, cast
 
 from alpha_core import DataError
 from alpha_study._contracts import (
+    ContentHashedRecord,
     _hash,
     _mapping,
     _parse_datetime,
@@ -233,7 +234,7 @@ class EventRowV1:
 
 
 @dataclass(frozen=True, slots=True)
-class EventTableV1:
+class EventTableV1(ContentHashedRecord):
     study_id: str
     rows: tuple[EventRowV1, ...]
     content_sha256: str | None = None
@@ -265,9 +266,6 @@ class EventTableV1:
             "schema_version": 1,
             "study_id": self.study_id,
         }
-
-    def to_dict(self) -> dict[str, object]:
-        return {**self._semantic_dict(), "content_sha256": self.content_sha256}
 
     @classmethod
     def from_dict(cls, value: Mapping[str, object]) -> EventTableV1:
@@ -436,7 +434,7 @@ class FactorObservationV1:
 
 
 @dataclass(frozen=True, slots=True)
-class FactorObservationTableV1:
+class FactorObservationTableV1(ContentHashedRecord):
     study_id: str
     rows: tuple[FactorObservationV1, ...]
     content_sha256: str | None = None
@@ -474,9 +472,6 @@ class FactorObservationTableV1:
             "schema_version": 1,
             "study_id": self.study_id,
         }
-
-    def to_dict(self) -> dict[str, object]:
-        return {**self._semantic_dict(), "content_sha256": self.content_sha256}
 
     @classmethod
     def from_dict(cls, value: Mapping[str, object]) -> FactorObservationTableV1:

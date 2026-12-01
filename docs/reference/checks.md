@@ -50,6 +50,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | `platform` marker (inside `tests`) | nothing extra: it only moves files out of the fast local check | PR | in `tests` |
 | code size (`tests/unit/test_code_size.py`, in `tests`) | a new file over 1,500 lines or function over 150, growth, a baseline entry added | PR | 3 s |
 | readability (`tests/unit/test_complexipy_snapshot.py`, in `tests`) | a new function over complexity 60, growth, a snapshot entry added | PR | ~1 s |
+| dead code (vulture, in `tests`) | unused arguments, variables, unreachable code | PR | ~20 s |
 | determinism, identity and golden tests (inside `tests`) | a result that is not byte-stable across fresh processes | PR | in `tests` |
 | `coverage` job: changed product lines (`packages/*/src`, `apps/*/src`) | new or changed code without tests (below 85% of changed lines) | main | 30 s |
 | `coverage`: whole-suite line coverage | nothing (reported in the job summary, never gated) | PR | in `coverage` |
@@ -77,7 +78,6 @@ is PR, but only when the job's files, workflow or gate changed.
 - `gh workflow run mutation-weekly.yml --ref <branch> -f module=<path>` runs one module's fragments
   and skips `aggregate` (a partial sweep is not a sweep).
 - On CI the doctor's machine-readiness section (setup state of a development machine) is listed, never enforced.
-- A new CI job or pytest marker needs a row here; the unit test names what is missing.
 - Re-measure times from `gh run view <id> --json jobs` and update the column in the same change.
 - Shard balance comes from `scripts/gate_test_durations.json`; refresh it from the `test-durations`
   artifact of a recent run (`gate.py durations`). Stale times unbalance shards but never drop tests.

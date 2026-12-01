@@ -86,13 +86,28 @@ test('the rule-test summary opens with one interactive price, equity and drawdow
   await expect(stack.getByText('Walk-forward test 1')).toBeVisible()
   await expect(stack.getByTestId('tear-sheet-price-reason')).toHaveCount(0)
   const box = await chart.boundingBox()
-  await page.mouse.move(box!.x + box!.width / 2, box!.y + 40)
+  await chart.hover({ position: { x: box!.width / 2, y: 40 } })
   await expect(stack.locator('.tear-sheet-readout')).toContainText(/Close .* · Equity .* · Buy and hold .* · Drawdown .* · In market (yes|no)/)
   await stack.getByLabel('Log').check()
   await expect(stack.locator('.bk-Canvas').first()).toBeVisible()
   // the saved images stay, with their new name
   await expect(summary.getByRole('heading', { name: /Hold after a new high/ })).toBeVisible()
   expect(problems).toEqual([])
+})
+
+test('the readout answers a hover at the minimum window size, where the chart starts below the fold', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const runId = 'd'.repeat(16)
+  const ts = Array.from({ length: DAYS }, (_, i) => T0 + i * DAY)
+  await openRuleTest(page, runId, seriesBody(runId, { status: 'available', ts, close: ts.map((_, i) => 100 + i) }))
+  const stack = page.getByRole('region', { name: 'Rule test', exact: true }).getByTestId('tear-sheet-stack')
+  await expect(stack.locator('.bk-Canvas').first()).toBeVisible()
+  const chart = stack.getByRole('img')
+  const box = await chart.boundingBox()
+  await chart.hover({ position: { x: box!.width / 2, y: 40 } })
+  const readout = stack.locator('.tear-sheet-readout')
+  await expect(readout).toContainText(/Close .* · Equity .* · Buy and hold .* · Drawdown .* · In market (yes|no)/)
+  await expect(readout).not.toContainText('Move over the charts to read one day.')
 })
 
 test('the chart says in plain words why the price pane is missing', async ({ page }) => {

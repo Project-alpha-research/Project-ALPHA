@@ -41,7 +41,7 @@ def test_research_import_contract_enforces_core_only_dependencies() -> None:
     forbidden = {
         module
         for contract in contracts
-        if "alpha_research" in contract["source_modules"]
+        if "alpha_research" in contract.get("source_modules", ())
         for module in contract["forbidden_modules"]
     }
     internal = set(config["tool"]["importlinter"]["root_packages"])

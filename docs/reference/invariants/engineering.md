@@ -28,7 +28,7 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 - `alpha_core` imports nothing internal. `alpha_data` and `alpha_patterns` import only core.
   `alpha_strategies` imports core and patterns. `alpha_validation`, `alpha_research` and
   `alpha_forecast` import only core. `alpha_backtest` imports core and data. `alpha_study` imports
-  core, data, patterns and research. `alpha_cli` may import all of them.
+  core and research. `alpha_cli` may import all of them.
 - `alpha_web` and `alpha_mcp` sit on top; nothing imports them, and they import only `alpha_core`
   and public `alpha_cli` seams. Only `alpha_cli` may import `alpha_forecast`.
 - The contracts are the `[tool.importlinter]` section of `pyproject.toml`; check with

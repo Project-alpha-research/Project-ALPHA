@@ -30,7 +30,5 @@ def test_package_metadata_declares_only_approved_composition_inputs() -> None:
     assert metadata["project"]["version"] == "1.0.0"
     assert set(metadata["project"]["dependencies"]) == {
         "alpha-core",
-        "alpha-data",
-        "alpha-patterns",
         "alpha-research",
     }

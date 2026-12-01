@@ -520,7 +520,7 @@ def test_crypto_data_acquire_freezes_one_bounded_bybit_family_offline(
     assert verification["eligible"] is True
     assert verification["blockers"] == []
 
-    coverage =runner.invoke(app, ["crypto-data", "coverage", "--json"])
+    coverage = runner.invoke(app, ["crypto-data", "coverage", "--json"])
     assert coverage.exit_code == 0, coverage.output
     coverage_payload = json.loads(coverage.stdout)
     assert coverage_payload["items"][0]["family"] == "funding"

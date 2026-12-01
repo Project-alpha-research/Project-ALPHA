@@ -2,7 +2,7 @@
 owner: engineering standards
 sources:
   - pyproject.toml
-  - .claude/code-size-baseline.json
+  - tests/fixtures/code-size-baseline.json
   - tests/unit/test_code_size.py
   - apps/alpha-web/frontend/.oxlintrc.json
 ---
@@ -17,7 +17,7 @@ page in its byte budget.
 - No product source file (`packages`, `apps`, `workers`, `tools`, `scripts`; tests are not
   measured) over 1,500 lines, and no function over 150 lines (`def` line to last line), so an
   agent can hold any file or function in its head.
-- The files and functions over a cap on 2026-11-14 are the entries in `.claude/code-size-baseline.json`.
+- The files and functions over a cap on 2026-11-14 are the entries in `tests/fixtures/code-size-baseline.json`.
   Each entry caps its code at its size on that date. Each entry is a ceiling: code may shrink below it
   with no edit. A sweep change lowers or removes entries later (owner decision, 2026-11-22). Code that
   grows past its entry fails. An entry added or raised since `origin/main` fails; split the

@@ -4,7 +4,7 @@
 
 ## Scope
 
-`.claude/code-size-baseline.json` caps 94 functions over the 150-line limit (2026-11-14, `def` line
+`tests/fixtures/code-size-baseline.json` caps 94 functions over the 150-line limit (2026-11-14, `def` line
 to last line; `tests/unit/test_code_size.py` enforces it): 52 of 151-200 lines, 31 of 201-300,
 11 over 300, 20,661 lines in all. Largest: `_suite.py::build_suite_plan` 889,
 `alpha_qlib_worker/real.py::_fold_model` 394, `tabular_adapters.py::fit_tabular` 329,

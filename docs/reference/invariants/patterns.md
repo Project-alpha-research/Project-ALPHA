@@ -98,7 +98,7 @@ Pure chart-pattern geometry and causal indicators over OHLCV bars: swing structu
 wedges, head and shoulders, order blocks, fair-value gaps, harmonics and oscillators, plus shape
 lookalikes and novelty through STUMPY (`lookalike.py`, the one module that imports it). It imports
 only `alpha_core`, numpy and that one library (import-linter contract "alpha_patterns depends only on core");
-`alpha_strategies`, `alpha_study` and `alpha_cli` import it. A pattern must only be reported once
+`alpha_strategies` and `alpha_cli` import it. A pattern must only be reported once
 it was knowable from the bars seen so far.
 
 - Code: `packages/alpha-patterns/src/alpha_patterns/` (one module per detector or indicator).

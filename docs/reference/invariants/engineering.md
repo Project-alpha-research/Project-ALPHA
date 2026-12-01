@@ -27,8 +27,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   [ADR-0001](../../adr/0001-strict-layered-dag.md).
 - `alpha_core` imports nothing internal. `alpha_data`, `alpha_patterns`, `alpha_validation`,
   `alpha_research` and `alpha_forecast` import only core. `alpha_strategies` imports core and
-  patterns. `alpha_backtest` imports core and data. `alpha_study` imports core, data, patterns and
-  research. `alpha_cli` may import all of them.
+  patterns. `alpha_backtest` imports core and data. `alpha_study` imports core and research.
+  `alpha_cli` may import all of them.
 - `alpha_web` and `alpha_mcp` sit on top; nothing imports them, and they import only `alpha_core`
   and public `alpha_cli` seams.
 - Contracts: `[tool.importlinter]` in `pyproject.toml`; run `uv run lint-imports`. Sibling modules

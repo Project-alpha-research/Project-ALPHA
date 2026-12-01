@@ -21,9 +21,9 @@ from alpha_qlib_worker.contract import (
     validate_request,
 )
 from alpha_qlib_worker.diagnostics import _diagnostic_signal_analysis
+from alpha_qlib_worker.fold_inputs import _normalize_features
 from alpha_qlib_worker.real import (
     _MemoryDataset,
-    _normalize_features,
     _qlib_frame,
     run_real,
 )

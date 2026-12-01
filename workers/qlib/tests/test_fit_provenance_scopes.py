@@ -9,7 +9,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from alpha_qlib_worker import real
+from alpha_qlib_worker import fold_inputs, real
 from alpha_qlib_worker.contract import WorkerRequest
 from alpha_qlib_worker.fit_provenance import FitInvocation, FitTrace, row_digest, value_digest
 
@@ -61,7 +61,7 @@ def _inputs() -> tuple[WorkerRequest, pd.DataFrame, dict[str, Any], dict[str, An
 
 def _provenance() -> tuple[dict[str, Any], dict[str, Any]]:
     request, samples, fold, segments = _inputs()
-    return real._fold_input_provenance(request, samples, fold, **segments), segments
+    return fold_inputs._fold_input_provenance(request, samples, fold, **segments), segments
 
 
 def test_scopes_bind_raw_rows_values_intervals_and_availability() -> None:
@@ -86,10 +86,10 @@ def test_scopes_bind_raw_rows_values_intervals_and_availability() -> None:
 
 def test_scope_is_deterministic_and_feature_values_are_bound() -> None:
     request, samples, fold, segments = _inputs()
-    first = real._fold_input_provenance(request, samples, fold, **segments)
-    assert first == real._fold_input_provenance(request, samples, fold, **segments)
+    first = fold_inputs._fold_input_provenance(request, samples, fold, **segments)
+    assert first == fold_inputs._fold_input_provenance(request, samples, fold, **segments)
     segments["train"][0].iloc[0, 0] += 1.0
-    changed = real._fold_input_provenance(request, samples, fold, **segments)
+    changed = fold_inputs._fold_input_provenance(request, samples, fold, **segments)
     assert (
         first["scopes"]["train"]["row_ids_sha256"] == changed["scopes"]["train"]["row_ids_sha256"]
     )
@@ -104,14 +104,14 @@ def test_scope_rejects_misaligned_labels() -> None:
     x, y, meta = segments["train"]
     segments["train"] = x, y.iloc[::-1], meta
     with pytest.raises(RuntimeError, match="misaligned"):
-        real._fold_input_provenance(request, samples, fold, **segments)
+        fold_inputs._fold_input_provenance(request, samples, fold, **segments)
 
 
 def test_scope_rejects_noncanonical_target_geometry() -> None:
     request, samples, fold, segments = _inputs()
     segments["train"][2].iloc[0, 0] = request.sessions[2]
     with pytest.raises(RuntimeError, match="one-session"):
-        real._fold_input_provenance(request, samples, fold, **segments)
+        fold_inputs._fold_input_provenance(request, samples, fold, **segments)
 
 
 def test_scope_rejects_labels_unavailable_at_next_origin() -> None:
@@ -126,7 +126,7 @@ def test_scope_rejects_labels_unavailable_at_next_origin() -> None:
         pd.DataFrame({"target_ts": [request.sessions[i] for i in [5, 6, 7]]}, index=early_index),
     )
     # Training labels end at session4 +23h, exactly the earliest validation origin clock.
-    real._fold_input_provenance(request, samples, fold, **segments)
+    fold_inputs._fold_input_provenance(request, samples, fold, **segments)
     early_index = pd.MultiIndex.from_tuples(
         [(request.sessions[i], "S00") for i in [3, 4, 5]], names=x.index.names
     )
@@ -136,7 +136,7 @@ def test_scope_rejects_labels_unavailable_at_next_origin() -> None:
         pd.DataFrame({"target_ts": [request.sessions[i] for i in [4, 5, 6]]}, index=early_index),
     )
     with pytest.raises(RuntimeError, match="unavailable"):
-        real._fold_input_provenance(request, samples, fold, **segments)
+        fold_inputs._fold_input_provenance(request, samples, fold, **segments)
 
 
 @pytest.mark.parametrize("poison", ["rows", "values"])
@@ -146,13 +146,15 @@ def test_raw_normalizer_scope_binding_detects_leaky_or_changed_fit(poison: str) 
     valid_x, valid_y, valid_meta = segments["validation"]
     altered = pd.concat([train_x, valid_x]) if poison == "rows" else train_x + 17.0
     trace = FitTrace()
-    real._normalize_features(altered, [valid_x, segments["test"][0]], recorder=trace)
-    real._normalize_label(train_y, train_meta.target_ts, recorder=trace, component="label.train")
-    real._normalize_label(
+    fold_inputs._normalize_features(altered, [valid_x, segments["test"][0]], recorder=trace)
+    fold_inputs._normalize_label(
+        train_y, train_meta.target_ts, recorder=trace, component="label.train"
+    )
+    fold_inputs._normalize_label(
         valid_y, valid_meta.target_ts, recorder=trace, component="label.validation"
     )
     with pytest.raises(RuntimeError, match="raw training scope"):
-        real._seal_fold_provenance(
+        fold_inputs._seal_fold_provenance(
             trace, fold=0, model_hash="a" * 64, inputs=inputs, model_name="catboost", parameters={}
         )
 
@@ -161,20 +163,20 @@ def test_raw_normalizer_scope_binding_detects_leaky_or_changed_fit(poison: str) 
 def test_raw_label_scope_binding_rejects_changed_transform_inputs(poison: str) -> None:
     inputs, segments = _provenance()
     trace = FitTrace()
-    real._normalize_features(
+    fold_inputs._normalize_features(
         segments["train"][0], [segments["validation"][0], segments["test"][0]], recorder=trace
     )
     for role in ["train", "validation"]:
         _, labels, meta = segments[role]
         groups = meta.target_ts + pd.Timedelta(days=1) if poison == "groups" else meta.target_ts
-        real._normalize_label(
+        fold_inputs._normalize_label(
             labels + 1.0 if poison == "labels" else labels,
             groups,
             recorder=trace,
             component=f"label.{role}",
         )
     with pytest.raises(RuntimeError, match="raw label scope"):
-        real._seal_fold_provenance(
+        fold_inputs._seal_fold_provenance(
             trace, fold=0, model_hash="a" * 64, inputs=inputs, model_name="catboost", parameters={}
         )
 
@@ -182,16 +184,18 @@ def test_raw_label_scope_binding_rejects_changed_transform_inputs(poison: str) -
 def test_fold_assembly_is_deterministic_and_does_not_qualify_other_backends() -> None:
     inputs, segments = _provenance()
     trace = FitTrace()
-    real._normalize_features(
+    fold_inputs._normalize_features(
         segments["train"][0], [segments["validation"][0], segments["test"][0]], recorder=trace
     )
     for role in ["train", "validation"]:
         _, labels, meta = segments[role]
-        real._normalize_label(labels, meta.target_ts, recorder=trace, component=f"label.{role}")
-    first = real._seal_fold_provenance(
+        fold_inputs._normalize_label(
+            labels, meta.target_ts, recorder=trace, component=f"label.{role}"
+        )
+    first = fold_inputs._seal_fold_provenance(
         trace, fold=0, model_hash="a" * 64, inputs=inputs, model_name="catboost", parameters={}
     )
-    assert first == real._seal_fold_provenance(
+    assert first == fold_inputs._seal_fold_provenance(
         trace, fold=0, model_hash="a" * 64, inputs=inputs, model_name="catboost", parameters={}
     )
     assert first["graph_status"] == "outside_reference_protocol"

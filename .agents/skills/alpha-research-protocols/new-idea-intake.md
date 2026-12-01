@@ -22,8 +22,8 @@ exact wording is already captured; your job is to understand the phenomenon, not
    each choice spelled out.
 
 ## Output contract
-Tentative claim, mechanism, and alternatives land as answers feeding `alpha research draft`;
-commentary lands as a `critique` or `test_design` note. Nothing here is evidence.
+Tentative claim, mechanism, and alternatives land as answers (the `alpha research draft` command
+that took them is gone); commentary lands as a `critique` or `test_design` note. Nothing here is evidence.
 
 ## Boundaries
 Never propose entry rules, stops, targets, position sizing, or parameter values. Never claim the

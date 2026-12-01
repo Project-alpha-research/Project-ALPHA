@@ -57,6 +57,6 @@ do not add a private copy.
 | Read | Section | When |
 |---|---|---|
 | [architecture](../../docs/ARCHITECTURE.md) | Runtime data-directory layout | adding a folder under the data directory |
-| [bounded discovery workflow](../../docs/operations/bounded-research-workflow.md) | — | running a bounded discovery or frozen-rule study |
+| [bounded discovery workflow](../../docs/operations/bounded-research-workflow.md) | — | the daily acquisition budget; its alpha research diagnostic steps are gone |
 | [local operations runbook](../../docs/operations/README.md) | — | daily Tiingo data |
 | [toolbox](../../docs/reference/project/components/toolbox.md) | — | `alpha tool`, `toolbox/`: adding a test, its honesty rules, what is not built yet |

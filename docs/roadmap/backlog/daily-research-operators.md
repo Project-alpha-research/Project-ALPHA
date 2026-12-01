@@ -5,18 +5,18 @@
 
 ## Problem / why
 
-A new daily-bar idea cannot get past triage. `alpha research capture` accepts it, but
-`alpha research proposal-options` reports `RESEARCH_OPERATOR_UNAVAILABLE` unless the idea is a
+A new daily-bar idea could not get past triage. `alpha research capture` accepted it, but
+`alpha research proposal-options` reported `RESEARCH_OPERATOR_UNAVAILABLE` unless the idea was a
 double bottom: the only registered operators are the synthetic SPY 60-minute double bottom, the
 Tiingo SPY daily double bottom and the Bybit BTCUSDT crowding reversal. So "close below the
-20-day low, rebound over five sessions" stops at stage 01 of the research pipeline with no
-governed way forward; the only executable alternative is the discovery-only
+20-day low, rebound over five sessions" stopped at stage 01 of the research pipeline with no
+governed way forward; the only executable alternative was the discovery-only
 `alpha research diagnostic run-plan` baseline, which is never case evidence. Found by the
 research-pipeline walk-through on 2026-11-14.
 
 Since 2026-11-15 such an idea is no longer stuck: it goes through the research playbook and
 `alpha test` (`research/PLAYBOOK.md`), outside the staged lane. This item remains only for the
-staged lane's own operators.
+staged lane's own operators; the `alpha research` commands are gone and the lane is being removed.
 
 ## What "done" looks like
 

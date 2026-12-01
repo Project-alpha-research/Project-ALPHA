@@ -23,9 +23,9 @@ public seams, is only learnable by reading imports.
   `run_context`, `ml_contract`, `paper_readiness`, `investigation_workspace_contracts`,
   `figure_cache`, `assistant_contracts`); `alpha_mcp` imports 7 of them. The import-linter
   contracts in `pyproject.toml` name these paths.
-- **Approval binding.** The four research modules are hashed under the label `alpha_cli/<name>.py`.
-  Moving any of them means editing `research_cmds.py`, and invalidates research approvals if the
-  label or import changes. No daily-rule approval binds an `alpha_cli` file any more.
+- **Approval binding.** Stored research approvals hashed four research modules under the label
+  `alpha_cli/<name>.py`. The code that recomputed that hash went with `research_cmds.py`, so a move no
+  longer has a binding to edit. No daily-rule approval binds an `alpha_cli` file any more.
 - **Run identity.** `_identity.execution_fingerprint` labels each file by its package-relative path,
   so every move changes new runs' execution fingerprint (as any `alpha_cli` edit does).
 - **Tests.** 294 test files import `alpha_cli` modules by path, and many patch module

@@ -63,11 +63,6 @@ def test_launch_lists_and_gets(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize(
     ("command", "args"),
     [
-        ("research approve", "project-1 exploration --actor owner"),
-        ("research", "reject project-1 exploration --actor owner --reason no"),
-        ("", "research decide project-1 INCONCLUSIVE park --actor owner"),
-        ("research run", "deep project-1"),
-        ("", "research run confirm project-1"),
         ("evidence add", "project-1 --claim unsupported"),
         ("data repair", "tiingo SPY --reason owner-only"),
     ],
@@ -99,39 +94,6 @@ def test_generic_job_route_rejects_governed_research_commands_before_launch(
         "governed research commands are unavailable through the generic job API; "
         "use the bounded research API or trusted-local CLI"
     )
-    assert launched == []
-
-
-@pytest.mark.parametrize(
-    ("command", "args"),
-    [
-        ("research compare", "SPY"),
-        ("research", "compare SPY"),
-        ("", "research compare SPY"),
-    ],
-)
-def test_generic_job_route_requires_context_for_research_compare(
-    command: str,
-    args: str,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    launched: list[tuple[list[str], dict[str, object] | None]] = []
-
-    def fake_launch(
-        argv: list[str],
-        *,
-        data_dir: Path,
-        run_type: str | None,
-        run_context: dict[str, object] | None = None,
-    ) -> _invoke.Job:
-        del data_dir
-        launched.append((argv, run_context))
-        return _invoke.Job(argv, run_type)
-
-    monkeypatch.setattr(_invoke, "launch", fake_launch)
-    response = TestClient(create_app()).post("/api/jobs", json={"command": command, "args": args})
-
-    assert response.status_code == 422, response.text
     assert launched == []
 
 

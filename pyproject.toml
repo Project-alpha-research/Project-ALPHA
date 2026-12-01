@@ -374,13 +374,11 @@ source_modules = [
 ]
 forbidden_modules = [
     "alpha_cli._native_rule_environment",
-    "alpha_cli.research_cmds",
-    "alpha_cli._research_cmd_parts", "alpha_cli.research_stage_completion",
     "alpha_cli.research_intake", "alpha_cli.research_execution",
-    "alpha_cli.research_execution_digest", "alpha_cli.research_diagnostic_cmds",
+    "alpha_cli.research_execution_digest",
     "alpha_cli.research_dossier", "alpha_cli.research_suggestions",
     "alpha_cli.research_study_status", "alpha_cli.research_workflow_contract",
-    "alpha_cli.research_compare", "alpha_cli.local_pdf_cmds", "alpha_cli.research_d1",
+    "alpha_cli.research_d1",
     "alpha_cli.research_d2", "alpha_cli.research_runtime", "alpha_cli.research_crypto_runtime",
     "alpha_cli.research_crypto_d2", "alpha_cli.research_crypto_binding",
     "alpha_cli.research_readiness", "alpha_cli.research_data_audit",
@@ -408,13 +406,13 @@ forbidden_modules = [
     "alpha_cli.figures_cmds", "alpha_cli.follow_cmds", "alpha_cli.forecast_cmds",
     "alpha_cli.home_cmds", "alpha_cli.idea_cmds", "alpha_cli.info_cmds", "alpha_cli.jobs_cmds",
     "alpha_cli.labels_cmds", "alpha_cli.ledger_cmds", "alpha_cli.library_cmds",
-    "alpha_cli.library_papers_cmds", "alpha_cli.local_pdf_cmds", "alpha_cli.lookalike_cmds",
+    "alpha_cli.library_papers_cmds", "alpha_cli.lookalike_cmds",
     "alpha_cli.market_overview_cmds", "alpha_cli.ml_cmds", "alpha_cli.monte_carlo_cmds",
     "alpha_cli.next_cmds", "alpha_cli.nightly_cmds", "alpha_cli.optim_cmds",
     "alpha_cli.options_cmds", "alpha_cli.partner_cmds",
     "alpha_cli.propfirm_cmds", "alpha_cli.provider_cmds", "alpha_cli.rdagent_bench_cmds",
-    "alpha_cli.rdagent_cmds", "alpha_cli.report_cmds", "alpha_cli.research_cmds",
-    "alpha_cli.research_diagnostic_cmds", "alpha_cli.results_cmds", "alpha_cli.risk_cmds",
+    "alpha_cli.rdagent_cmds", "alpha_cli.report_cmds", "alpha_cli.results_cmds",
+    "alpha_cli.risk_cmds",
     "alpha_cli.rules_cmds", "alpha_cli.run_price_cmds", "alpha_cli.scan_cmds",
     "alpha_cli.setup_cmds", "alpha_cli.strategy_candidate_cmds", "alpha_cli.test_cmds",
     "alpha_cli.tool_cmds", "alpha_cli.validate_cmds",
@@ -475,13 +473,13 @@ forbidden_modules = [
     "alpha_cli.figures_cmds", "alpha_cli.follow_cmds", "alpha_cli.forecast_cmds",
     "alpha_cli.home_cmds", "alpha_cli.idea_cmds", "alpha_cli.info_cmds", "alpha_cli.jobs_cmds",
     "alpha_cli.labels_cmds", "alpha_cli.ledger_cmds", "alpha_cli.library_cmds",
-    "alpha_cli.library_papers_cmds", "alpha_cli.local_pdf_cmds", "alpha_cli.lookalike_cmds",
+    "alpha_cli.library_papers_cmds", "alpha_cli.lookalike_cmds",
     "alpha_cli.market_overview_cmds", "alpha_cli.ml_cmds", "alpha_cli.monte_carlo_cmds",
     "alpha_cli.next_cmds", "alpha_cli.nightly_cmds", "alpha_cli.optim_cmds",
     "alpha_cli.options_cmds", "alpha_cli.partner_cmds",
     "alpha_cli.propfirm_cmds", "alpha_cli.provider_cmds", "alpha_cli.rdagent_bench_cmds",
-    "alpha_cli.rdagent_cmds", "alpha_cli.report_cmds", "alpha_cli.research_cmds",
-    "alpha_cli.research_diagnostic_cmds", "alpha_cli.results_cmds", "alpha_cli.risk_cmds",
+    "alpha_cli.rdagent_cmds", "alpha_cli.report_cmds", "alpha_cli.results_cmds",
+    "alpha_cli.risk_cmds",
     "alpha_cli.rules_cmds", "alpha_cli.run_price_cmds", "alpha_cli.scan_cmds",
     "alpha_cli.setup_cmds", "alpha_cli.strategy_candidate_cmds", "alpha_cli.test_cmds",
     "alpha_cli.tool_cmds", "alpha_cli.validate_cmds",
@@ -598,12 +596,12 @@ layers = [
     alpha_cli.figures_cmds : alpha_cli.follow_cmds : alpha_cli.forecast_cmds : alpha_cli.home_cmds :
     alpha_cli.idea_cmds : alpha_cli.info_cmds : alpha_cli.jobs_cmds : alpha_cli.labels_cmds :
     alpha_cli.ledger_cmds : alpha_cli.library_cmds : alpha_cli.library_papers_cmds :
-    alpha_cli.local_pdf_cmds : alpha_cli.lookalike_cmds : alpha_cli.market_overview_cmds :
+    alpha_cli.lookalike_cmds : alpha_cli.market_overview_cmds :
     alpha_cli.ml_cmds : alpha_cli.monte_carlo_cmds : alpha_cli.next_cmds : alpha_cli.nightly_cmds :
     alpha_cli.optim_cmds : alpha_cli.options_cmds : alpha_cli.partner_cmds :
     alpha_cli.propfirm_cmds : alpha_cli.provider_cmds : alpha_cli.rdagent_bench_cmds :
-    alpha_cli.rdagent_cmds : alpha_cli.report_cmds : alpha_cli.research_cmds :
-    alpha_cli.research_diagnostic_cmds : alpha_cli.results_cmds : alpha_cli.risk_cmds :
+    alpha_cli.rdagent_cmds : alpha_cli.report_cmds :
+    alpha_cli.results_cmds : alpha_cli.risk_cmds :
     alpha_cli.rules_cmds : alpha_cli.run_price_cmds : alpha_cli.scan_cmds : alpha_cli.setup_cmds :
     alpha_cli.strategy_candidate_cmds : alpha_cli.test_cmds : alpha_cli.tool_cmds :
     alpha_cli.validate_cmds
@@ -633,7 +631,7 @@ layers = [
     alpha_cli._rdagent_judge : alpha_cli._rdagent_judge_replay : alpha_cli._rdagent_ledger :
     alpha_cli._rdagent_membership : alpha_cli._rdagent_stability : alpha_cli._rdagent_stats :
     alpha_cli._rdagent_twins : alpha_cli._rdagent_universe : alpha_cli._research_artifact_io :
-    alpha_cli._research_cmd_parts : alpha_cli._run_sidecars : alpha_cli._run_window_bars :
+    alpha_cli._run_sidecars : alpha_cli._run_window_bars :
     alpha_cli._runner : alpha_cli._schemas : alpha_cli._screen_trials : alpha_cli._seeds :
     alpha_cli._setup_spec_build : alpha_cli._strategies : alpha_cli._structural_digest :
     alpha_cli._surrogate : alpha_cli._synth :
@@ -676,8 +674,6 @@ ignore_imports = [
     "alpha_cli._rdagent_ledger -> alpha_cli.rdagent_exposure",
     "alpha_cli._rdagent_ledger -> alpha_cli.toolbox.reserve",
     "alpha_cli._rdagent_membership -> alpha_cli.toolbox.reserve",
-    "alpha_cli._research_cmd_parts -> alpha_cli.control_store",
-    "alpha_cli._research_cmd_parts -> alpha_cli.research_crypto_binding",
     "alpha_cli._screen_trials -> alpha_cli.spine.ledger",
     "alpha_cli._screen_trials -> alpha_cli.spine.trial_record",
     "alpha_cli._setup_spec_build -> alpha_cli.spine.errors",

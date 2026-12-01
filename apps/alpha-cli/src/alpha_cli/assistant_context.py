@@ -37,6 +37,8 @@ def assemble_context(context: AssistantContext, root: Path) -> list[dict[str, An
     from alpha_cli._runner import load_bars
     from alpha_data.store import ParquetStore
 
+    if context.project_id:
+        raise ValueError("Research case context is gone; attach a chart, run or rule instead")
     sources: list[dict[str, Any]]
     if context.run_id:
         sources = _run_sources(context, root)
@@ -85,14 +87,6 @@ def assemble_context(context: AssistantContext, root: Path) -> list[dict[str, An
             else "Stored chart"
         )
         sources = [{"ref": "chart", "label": label + " · last 120 bars maximum", "data": chart}]
-    if context.project_id:
-        sources.append(
-            {
-                "ref": "research:" + context.project_id,
-                "label": "Research decision projection",
-                "data": projection(["research", "decision-view", context.project_id], root),
-            }
-        )
     if context.rules_name:
         if context.snapshot_id or context.run_id:
             raise ValueError(

@@ -1,4 +1,4 @@
-"""The research-case lane holds the reserved period back: diagnostic, data audit, controller.
+"""The research-case lane holds the reserved period back: data audit and controller.
 
 Each path reads a store that has bars on and after the reserved day. The result must equal the
 result on a store that ends the day before, no bar from the reserved day on may be read, and the
@@ -11,17 +11,15 @@ import hashlib
 import json
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import numpy as np
 import polars as pl
 import pytest
-import typer
 from typer.testing import CliRunner
 
 from alpha_cli import _runner, research_data_audit, research_execution
 from alpha_cli.main import app
-from alpha_cli.research_diagnostic_cmds import diagnostic_app
 from alpha_core import Bar
 from alpha_core.corporate import ActionType, CorporateAction
 from alpha_core.reserve import RESERVED_DAY, RESERVED_START
@@ -120,7 +118,7 @@ def _pair(tmp_path: Path, all_days: list[date]) -> tuple[Path, Path]:
     )
 
 
-# ---- C5: weekly classifier ------------------------------------------------------------------
+# ---- the latest bar each load returned ------------------------------------------------------
 
 
 class Latest:
@@ -142,79 +140,6 @@ def latest(monkeypatch: pytest.MonkeyPatch) -> Latest:
 
     monkeypatch.setattr(_runner, "load_bars", spy)
     return seen
-
-
-def _classify(
-    home: Path, monkeypatch: pytest.MonkeyPatch, as_of: str
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    monkeypatch.setenv("ALPHA_DATA_DIR", str(home))
-    root = typer.Typer()
-    root.add_typer(diagnostic_app, name="diagnostic")
-    root.command("other")(lambda: None)
-    args = ["diagnostic", "weekly-classifier", "SPY", "--snapshot", "frozen", "--as-of", as_of]
-    result = CliRunner().invoke(root, args)
-    assert result.exit_code == 0, result.output
-    payload: dict[str, Any] = json.loads(result.stdout)
-    evidence: dict[str, Any] = json.loads(Path(payload["evidence"]).read_text())
-    return payload, evidence
-
-
-def test_weekly_classifier_reads_no_held_back_bar_and_equals_the_cut_store(
-    tmp_path: Path, latest: Latest, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    poisoned, cut = _pair(tmp_path, _session_days(date(2024, 6, 28)))
-    held, held_evidence = _classify(poisoned, monkeypatch, "2024-04-30")
-    assert latest.stamps and all(stamp.date() < RESERVED_DAY for stamp in latest.stamps)
-    assert held["reserve"]["reserved_start"] == RESERVED_START
-    assert held["reserve"]["held_back_bars"] > 0
-    assert SENTENCE in held["reserve_sentence"] and RESERVED_START in held["reserve_sentence"]
-    assert held_evidence["identity"]["reserve"] == held["reserve"]
-    plain, plain_evidence = _classify(cut, monkeypatch, "2024-04-30")
-    assert "reserve" not in plain and "reserve_sentence" not in plain
-    assert "reserve" not in plain_evidence["identity"]
-    _same(held["metrics"], plain["metrics"])
-    _same(held_evidence["report"], plain_evidence["report"])
-    assert held["sha256"] != plain["sha256"]
-
-
-def test_weekly_classifier_as_of_before_the_boundary_keeps_its_identity(
-    tmp_path: Path, latest: Latest, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    poisoned, _ = _pair(tmp_path, _session_days(date(2024, 6, 28)))
-    payload, evidence = _classify(poisoned, monkeypatch, "2023-06-30")
-    assert "reserve" not in payload and "reserve_sentence" not in payload
-    identity = evidence["identity"]
-    assert set(identity) == {
-        "version",
-        "execution_fingerprint",
-        "research_source_sha256",
-        "runtime_versions",
-        "python_version",
-        "symbol",
-        "snapshot",
-        "as_of",
-        "calendar",
-        "cost_bps_per_side",
-        "snapshot_hash",
-        "source_hash",
-        "calendar_hash",
-    }
-    assert identity["as_of"] == "2023-06-30"
-    stable = {
-        "identity": {
-            key: value
-            for key, value in identity.items()
-            if key not in {"execution_fingerprint", "research_source_sha256", "runtime_versions"}
-            and key != "python_version"
-        },
-    }
-    text = json.dumps(stable, sort_keys=True, allow_nan=False)
-    assert hashlib.sha256(text.encode()).hexdigest() == PINNED_WEEKLY
-
-
-# Pinned on the code before the reserved period was held back here (code and environment hashes
-# left out): an as-of before the boundary keeps its evidence.
-PINNED_WEEKLY = "033ff8ddd9828226414efcd07a4aef006b10b1e3bd5d34e7405f058646a56ec1"
 
 
 # ---- C6: data audit -------------------------------------------------------------------------
@@ -392,17 +317,11 @@ def test_past_the_boundary_with_nothing_stored_there_keeps_the_plan_identity(
     assert digest["research_cutoff"] == "2024-04-30"
 
 
-def test_a_case_frozen_on_bars_past_the_boundary_fails_loud_instead_of_a_new_split(
+def test_the_dataset_loader_reads_only_bars_before_the_cut(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The sealed split of an older case cannot silently change: its frozen data hash fails."""
-    from types import SimpleNamespace
-
-    from alpha_cli import research_cmds
-    from alpha_cli.control_store import ControlStore
     from alpha_cli.research_d1 import load_registered_research_bars
     from alpha_cli.spine import reserve
-    from alpha_core import DataError
 
     poisoned, _ = _pair(tmp_path, _session_days(date(2024, 6, 28)))
     monkeypatch.setenv("ALPHA_DATA_DIR", str(poisoned))
@@ -413,12 +332,4 @@ def test_a_case_frozen_on_bars_past_the_boundary_fails_loud_instead_of_a_new_spl
     now = load_registered_research_bars(poisoned, ref=ref)
     assert max(bar.start for bar in frozen.bars).date() >= RESERVED_DAY
     assert max(bar.start for bar in now.bars).date() < RESERVED_DAY
-    sha = frozen.dataset.content_sha256
-    assert now.dataset.content_sha256 != sha
-    store = SimpleNamespace(get_research_dataset=lambda _ref_id: ref)
-    payload = {
-        "protocol": {"empirical_dataset": {"ref_id": ref["ref_id"], "content_sha256": sha}},
-        "hashes": {"data": sha},
-    }
-    with pytest.raises(DataError, match="no longer reproduce the approval-frozen data hash"):
-        research_cmds._empirical_d1_bars(cast(ControlStore, store), payload)
+    assert now.dataset.content_sha256 != frozen.dataset.content_sha256

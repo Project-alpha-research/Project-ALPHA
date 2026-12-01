@@ -24,7 +24,6 @@ const CATALOG_GROUPS = [
   'propfirm',
   'provider',
   'report',
-  'research',
   'results',
   'risk',
   'strategy-candidate',

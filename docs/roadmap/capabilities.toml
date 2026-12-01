@@ -713,23 +713,16 @@ id = "research-cases"
 name = "Research cases from idea to decision"
 codes = ["D0", "D1", "D2"]
 what = "Turn one sentence of market idea into a tracked case, test it in fixed stages, and record your decision."
-see_it = [
-  "uv run alpha research capture \"<your idea>\" --json, then uv run alpha research status <project-id>",
-]
+see_it = ["nothing to see yet — internal only"]
 entry_points = [
-  "cli: alpha research capture",
-  "cli: alpha research run",
-  "cli: alpha research decide",
+  "code: apps/alpha-cli/src/alpha_cli/control_store.py",
 ]
 proof_synthetic = [
-]
-proof_smoke = [
-  "tests/smoke/test_research_smoke.py::test_research_case_advances_to_the_owner_boundary",
 ]
 real_data = "not yet confirmed (to check on the Mac later)"
 needs = []
 state = "Being removed"
-missing = "being removed after a private export; use alpha test, ideas, Setup Lab, alpha follow and alpha confirm instead"
+missing = "being removed after a private export: the alpha research commands are gone and the store that holds cases goes next; use alpha test, ideas, Setup Lab, alpha follow and alpha confirm instead"
 removal = "docs/reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first"
 docs = ["docs/reference/project/components/research-cases-and-approval.md"]
 
@@ -753,44 +746,40 @@ state = "Working"
 
 [[capability]]
 id = "literature"
-name = "Find papers and screen their claims"
+name = "Find papers"
 codes = ["R4"]
-what = "Search for research papers, fetch them, and record which claims in them you accept for testing."
+what = "Search for research papers, keep them as paper records, and keep a local PDF as one."
 see_it = [
-  "uv run alpha research sources search \"<topic>\"",
+  "uv run alpha library search \"<topic>\"",
 ]
 entry_points = [
-  "cli: alpha research sources search",
-  "cli: alpha research sources fetch",
-  "cli: alpha research sources claim screen",
+  "cli: alpha library search",
+  "cli: alpha library import-pdf",
+  "cli: alpha library papers",
 ]
 proof_synthetic = [
-  "tests/integration/test_research_cli.py::test_claim_lifecycle_drafts_screens_and_feeds_the_literature_dimension",
+  "tests/unit/test_library_papers.py::test_search_keeps_papers_needs_no_project_and_lists_them",
+  "tests/unit/test_library_papers.py::test_import_pdf_keeps_hash_text_place_and_one_record_for_one_file",
 ]
 real_data = "not yet confirmed (to check on the Mac later)"
 needs = ["the literature worker setup (not installed on this computer)"]
 state = "Partial"
-missing = "paper download tested only with a stand-in worker"
+missing = "paper search tested only with a stand-in worker; screening a paper's claims went with alpha research"
 
 [[capability]]
 id = "paper-to-experiment"
 name = "Link paper claims to experiments and keep the original PDFs"
 what = "Tie a screened claim, with its page number, to the data and experiment that test it, and keep the original PDF to download again."
-see_it = [
-  "uv run alpha research import-pdf <project-id> --file <paper.pdf> --title \"…\"",
-  "uv run alpha research sources original-pdf …",
-]
+see_it = ["nothing to see yet — internal only"]
 entry_points = [
-  "cli: alpha research import-pdf",
-  "cli: alpha research sources original-pdf",
+  "code: apps/alpha-cli/src/alpha_cli/control_store.py",
 ]
-proof_synthetic = [
-  "tests/integration/test_research_cli.py::test_research_source_original_pdf_cli_verifies_before_returning_bytes",
-]
+proof_synthetic = []
 real_data = "not yet confirmed (to check on the Mac later)"
 needs = []
-state = "Partial"
-missing = "no test takes one paper all the way to an experiment"
+state = "Being removed"
+missing = "the owner dropped the link from a paper claim to an experiment; the alpha research import-pdf and sources commands are gone and the store that holds them goes next"
+removal = "docs/reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first"
 # owner's delegation, 2026-11-14 ("Build whatever you believe is the right decision"): keep; fits how research is done
 triage = { card = "6", recommendation = "KEEP", owner_decision = "KEEP" }
 

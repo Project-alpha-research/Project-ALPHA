@@ -26,7 +26,6 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
     ("info", "alpha_cli.info_cmds", "info_app"),
     ("confirm", "alpha_cli.confirm_cmds", "confirm_app"),
     ("risk", "alpha_cli.risk_cmds", "risk_app"),
-    ("research", "alpha_cli.research_cmds", "research_app"),
     ("figures", "alpha_cli.figures_cmds", "figures_app"),
     ("project", "alpha_cli.jobs_cmds", "jobs_app"),
     ("ml", "alpha_cli.ml_cmds", "ml_app"),
@@ -61,17 +60,6 @@ def _group(name: str, module: str, attribute: str) -> typer.Typer:
     group: typer.Typer = getattr(importlib.import_module(module), attribute)
     if name == "library":
         importlib.import_module("alpha_cli.library_papers_cmds")
-    if name == "research":
-        from alpha_cli.local_pdf_cmds import import_pdf_command
-
-        if not any(info.name == "import-pdf" for info in group.registered_commands):
-            group.command(name="import-pdf")(import_pdf_command)
-        from alpha_cli.moved_notice import announce
-        from alpha_cli.research_cmds import sources_app
-
-        announce(group, "import-pdf", "alpha library import-pdf")
-        announce(sources_app, "discover", "alpha library search")
-        announce(sources_app, "acquire", "alpha library import-pdf")
     return group
 
 

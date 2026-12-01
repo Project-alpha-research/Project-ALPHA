@@ -75,10 +75,10 @@ worker or a project-bound extraction for these sources. External page/file hashe
 local-PDF route records an owner-provided source; do not relabel an agent download to fit it.
 For a later intake, restore/verify the existing isolated worker, obtain an actually
 owner-selected bounded excerpt with lawful reuse confirmed, and retain the original title,
-edition, license, full-source hash and excerpt-to-original page mapping. Use the existing
-`alpha research import-pdf PROJECT_ID --file EXCERPT.pdf --title TITLE` route within its 10 MiB/200-page limits, check the resulting
-extraction status, read the relevant page slices and create hash-verified anchors through the
-existing claim path. Owner review and screening still apply. If that provenance or route is
+edition, license, full-source hash and excerpt-to-original page mapping. Use the
+`alpha library import-pdf EXCERPT.pdf --title TITLE` route within its 10 MiB limit and check the resulting
+text status. The project-bound route and its claim path, which made hash-verified anchors, went with
+`alpha research`, so no anchor can be created today. Owner review still applies. If that provenance or route is
 unavailable, keep the source as metadata-only, or propose a separately reviewed selected-page
 acquisition change. Do not silently split an entire book to evade the intake bound.
 

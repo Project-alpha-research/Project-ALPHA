@@ -34,7 +34,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | `changes` job: picks the conditional jobs | a path-filtered job silently skipped (unknown history selects all) | PR | 8 s |
 | `static` job: `uv lock --check`, `uv sync --locked` | a dependency change without its lock file | PR | 7 s (job 1.4 min) |
 | `static`: ruff lint and format | style and simple bug patterns (unused names, bad comparisons) | PR | 1 s |
-| `static`: import contracts (`lint-imports`) | import-linter 2.17: DAG breach (forbidden), sibling import cycle (acyclic_siblings) | PR | 0.4 s |
+| `static`: import contracts (`lint-imports`) | DAG breach, sibling import cycle, underscore module imported outside its package | PR | 0.4 s |
 | `static`: context coupling (also last in `gate.py check`) | a deleted or renamed file still named by an unchanged context page | PR | not measured here |
 | `static`: mypy, one strict run over packages, apps, tests and harness scripts | type errors | PR | 45 s |
 | `static`: harness lint and doctor | a removed deny rule, unwired hook, lowered coverage floor or `-x` in CI | PR | 0.2 s |

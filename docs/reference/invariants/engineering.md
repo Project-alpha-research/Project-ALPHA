@@ -23,19 +23,19 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 ## Import layers
 
 - The packages form a layered import graph (a DAG): a package may import only the layers below it.
-  The picture and the rule are in [ARCHITECTURE § 2](../../ARCHITECTURE.md#2-the-layered-dag).
-  [ADR-0001](../../adr/0001-strict-layered-dag.md)
-- `alpha_core` imports nothing internal. `alpha_data` and `alpha_patterns` import only core.
-  `alpha_strategies` imports core and patterns. `alpha_validation`, `alpha_research` and
-  `alpha_forecast` import only core. `alpha_backtest` imports core and data. `alpha_study` imports
-  core and research. `alpha_cli` may import all of them.
+  Picture and rule: [ARCHITECTURE § 2](../../ARCHITECTURE.md#2-the-layered-dag),
+  [ADR-0001](../../adr/0001-strict-layered-dag.md).
+- `alpha_core` imports nothing internal. `alpha_data`, `alpha_patterns`, `alpha_validation`,
+  `alpha_research` and `alpha_forecast` import only core. `alpha_strategies` imports core and
+  patterns. `alpha_backtest` imports core and data. `alpha_study` imports core and research.
+  `alpha_cli` may import all of them.
 - `alpha_web` and `alpha_mcp` sit on top; nothing imports them, and they import only `alpha_core`
-  and public `alpha_cli` seams. Only `alpha_cli` may import `alpha_forecast`.
-- The contracts are the `[tool.importlinter]` section of `pyproject.toml`; check with
-  `uv run lint-imports`. Sibling modules form no import cycles. Never add an `ignore_imports`
-  line without an ADR; old cycle edges only shrink (ADR-0057).
-  A contract keeps the kept features (final check, `alpha test`, `alpha setup`, the ledger, jobs) off the old
-  research-case modules, so those can be deleted without touching them.
+  and public `alpha_cli` seams.
+- Contracts: `[tool.importlinter]` in `pyproject.toml`; run `uv run lint-imports`. Sibling modules
+  form no import cycles; an underscore module is imported only inside its parent package (three old
+  exceptions). Never add an `ignore_imports` line without an ADR; recorded old edges only shrink
+  (ADR-0057). A contract keeps the kept features (final check, `alpha test`, `alpha setup`, the
+  ledger, jobs) off the old research-case modules, so those can be deleted without touching them.
 - Workers (`workers/*`) are separate uv projects; no root package imports them.
 
 ## Subprocess boundary

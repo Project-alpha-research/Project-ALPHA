@@ -535,3 +535,15 @@ ignore_imports = [
     "alpha_web.api.rdagent -> alpha_web._rdagent_runs",
     "alpha_web.api.setup_runs -> alpha_web._setup_runs",
 ]
+
+[[tool.importlinter.contracts]]
+# An underscore module is imported only inside its parent package (ADR-0057). Each `ignore_imports`
+# entry is one cross-package import that existed when the contract was added; remove the entry when
+# the import goes. Never add an entry.
+name = "underscore modules stay in their parent package"
+type = "private_modules"
+ignore_imports = [
+    "alpha_cli._rdagent_stats -> alpha_research._arrays",
+    "alpha_cli.crypto_data_cmds -> alpha_data.crypto.providers._wire",
+    "alpha_study._contracts -> alpha_research._canonical",
+]

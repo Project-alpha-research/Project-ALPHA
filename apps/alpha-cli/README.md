@@ -28,7 +28,7 @@ Folder notes: [spine/CONTEXT.md](src/alpha_cli/spine/CONTEXT.md), [toolbox/CONTE
 - Rule-test reading text lives in `test_cmds`, `results_cmds`, `next_cmds` and `nightly_run`; the maths is pure, in `spine/reading` and `spine/book`.
 
 Many integration tests in `tests/integration/` use the same prefixes. Shared helpers live once: `_cli_json` (JSON emit and
-option parsing), `_research_artifact_io` (D1/D2 artifact publication and reads) and `alpha_core.atomic` (atomic file writes);
+option parsing) and `alpha_core.atomic` (atomic file writes);
 do not add a private copy.
 
 - Check: `uv run python scripts/gate.py check`. Engine imports stay lazy; `import alpha_cli` stays light (`test_public_seams.py`).
@@ -49,7 +49,7 @@ do not add a private copy.
 ## Approvals bind structure
 
 - Owner approvals bind code structure, not bytes ([ADR-0045](../../docs/adr/0045-approvals-bind-code-structure.md)): editing
-  `research_runtime.py`, `research_crypto_data.py` or `research_crypto_runtime.py` invalidates them only
+  `research_crypto_data.py` invalidates them only
   when behaviour changes (comments and formatting are free). No daily rule approval binds an `alpha_cli` file any more.
   `_structural_digest.py` itself is guarded: any edit invalidates every approval.
 

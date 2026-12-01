@@ -383,14 +383,7 @@ def _bound_files() -> list[Path]:
 
     cli = ROOT / "apps/alpha-cli/src/alpha_cli"
     research = sorted((ROOT / "packages/alpha-research/src/alpha_research").rglob("*.py"))
-    modules = [
-        cli / name
-        for name in (
-            "research_runtime.py",
-            "research_crypto_data.py",
-            "research_crypto_runtime.py",
-        )
-    ]
+    modules = [cli / name for name in ("research_crypto_data.py",)]
     worker = sorted(
         {WORKER / name for name in (*RULE_FILES, *COSTED_FILES) if name.endswith(".py")}
         | {WORKER / "daily_container_entry.py"}
@@ -542,8 +535,8 @@ def test_every_behaviour_changing_mutant_of_research_code_changes_the_digest() -
 def test_every_behaviour_changing_mutant_of_all_bound_code_changes_the_digest() -> None:
     counts = _sweep(_bound_files(), cap=60)
     print(f"mutation sweep (all bound files, 60 per file): {counts}")
-    assert counts["files"] >= 40
-    assert counts["behaviour"] >= 1500
+    assert counts["files"] >= 38
+    assert counts["behaviour"] >= 1490
     assert counts["caught"] == counts["behaviour"]
 
 

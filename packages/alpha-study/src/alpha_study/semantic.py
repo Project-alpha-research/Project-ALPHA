@@ -380,7 +380,8 @@ class BlindSemanticProjectionV1:
         }
 
     def to_dict(self) -> dict[str, object]:
-        return {**self._semantic_dict(), "content_sha256": self.content_sha256}
+        semantic = self._semantic_dict()
+        return {**semantic, "content_sha256": self.content_sha256}
 
     @classmethod
     def from_dict(cls, value: Mapping[str, object]) -> BlindSemanticProjectionV1:

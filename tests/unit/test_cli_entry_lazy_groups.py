@@ -20,7 +20,7 @@ except SystemExit as exc:
 else:
     code = 0
 heavy = [m for m in ("alpha_cli.backtest_cmds", "alpha_validation", "scipy",
-                    "alpha_cli.research_runtime") if m in sys.modules]
+                    ) if m in sys.modules]
 print(json.dumps({"code": code, "heavy": heavy}), file=sys.stderr)
 """
 

@@ -119,7 +119,7 @@
       },
       {
         "name": "ControlStore::record_research_attempt",
-        "complexity": 108
+        "complexity": 98
       }
     ]
   },
@@ -140,26 +140,6 @@
       {
         "name": "report",
         "complexity": 73
-      }
-    ]
-  },
-  {
-    "path": "apps/alpha-cli/src/alpha_cli/research_d1.py",
-    "file_name": "research_d1.py",
-    "functions": [
-      {
-        "name": "derive_d1_findings",
-        "complexity": 102
-      }
-    ]
-  },
-  {
-    "path": "apps/alpha-cli/src/alpha_cli/research_gate_packet.py",
-    "file_name": "research_gate_packet.py",
-    "functions": [
-      {
-        "name": "derive_research_scorecard",
-        "complexity": 61
       }
     ]
   },

@@ -19,9 +19,9 @@ from tests.unit.test_research_control_store import (
     PROJECT_ID,
     START,
     _approved_native_d1,
+    _enter_deep_research,
     _native_d1_job,
     _project,
-    _record_completed_d0,
 )
 
 JOB = "4c657d82-fc1a-44d8-b49b-bfdcfe93c52c"
@@ -429,16 +429,11 @@ def test_revised_contract_inherits_its_parent_native_reservation_charge(
         responsibility="codex",
         at=START + timedelta(minutes=17),
     )
-    _record_completed_d0(store, revision_id, revised, at=START + timedelta(minutes=18))
-    store.transition_research_phase(
-        PROJECT_ID,
-        to_phase="deep_research",
-        contract_id=revision_id,
-        actor="codex",
-        reason="D0 completed.",
-        next_action="Reserve the native D1 envelope.",
-        responsibility="codex",
+    _enter_deep_research(
+        store,
+        revision_id,
         at=START + timedelta(minutes=19),
+        next_action="Reserve the native D1 envelope.",
     )
     second_job = "86a846b0-3d66-4fc0-a3b1-c1f63a900882"
     _native_d1_job(

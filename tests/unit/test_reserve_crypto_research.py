@@ -19,9 +19,7 @@ from typer.testing import CliRunner
 
 from alpha_cli import (
     _runner,
-    crypto_data_cmds,
     research_crypto_strategy,
-    research_data_audit,
     strategy_candidate_cmds,
 )
 from alpha_cli.main import app
@@ -178,40 +176,7 @@ def test_spot_bars_are_kept_when_they_close_by_the_boundary(tmp_path: Path) -> N
     assert research_crypto_strategy._read_spot(path, before_reserved=False).height == 6
 
 
-# ---- the audit and the candidate command ------------------------------------------------------
-
-
-def test_audit_of_a_crypto_dataset_stops_at_the_boundary_and_says_so(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    manifest = tmp_path / "crypto" / "snapshots" / ("a" * 64 + ".json")
-    manifest.parent.mkdir(parents=True)
-    manifest.write_text("{}")
-    import hashlib
-
-    stamps = [RESERVED_INSTANT + timedelta(hours=8 * i - 80) for i in range(20)]
-    observations = [SimpleNamespace(funding_time=s, funding_rate=0.001) for s in stamps]
-    monkeypatch.setattr(crypto_data_cmds, "crypto_crowding_observations", lambda _: observations)
-    ref = {
-        "ref_id": "rd_" + "b" * 64,
-        "instrument": "BTC",
-        "start_ts": "2023-01-01",
-        "end_ts": "2024-06-30",
-        "origin": {
-            "snapshot_schema": "CryptoSnapshotV1",
-            "snapshot_id": "a" * 64,
-            "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
-        },
-    }
-    frame = research_data_audit.load_registered_dataset_frame(tmp_path, ref=ref)
-    assert 0 < frame.height < len(stamps)
-    assert frame["ts"].max() < RESERVED_INSTANT
-    monkeypatch.setattr("alpha_cli.research_crypto_data.snapshot_held_back_rows", lambda *a, **k: 7)
-    held, notes = research_data_audit._audit_hold(tmp_path, ref)
-    assert held.record_fields() == {"reserve": reserve.record(7, "rows")}
-    note = notes[0]
-    assert notes == [reserve.sentence(7, "rows")]
-    assert "rows (bars, funding and open interest)" in note and SENTENCE in note
+# ---- the candidate command ------------------------------------------------------------
 
 
 class Candidate:

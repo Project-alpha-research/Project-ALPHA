@@ -189,7 +189,6 @@
     "research_gate_packet_inputs": "(self, project_id: 'str', *, ledger_limit: 'int' = 10000) -> 'dict[str, object]'",
     "research_gate_state": "(self, project_id: 'str') -> 'str'",
     "research_promotion_reference": "(self, project_id: 'str', contract_id: 'str') -> 'dict[str, object] | None'",
-    "reserve_d0_research_launch": "(self, project_id: 'str', contract_id: 'str', *, config_fingerprint: 'str', at: 'datetime | None' = None) -> 'dict[str, object]'",
     "reserve_d1_native_research_launch": "(self, project_id: 'str', contract_id: 'str', job_id: 'str', *, native_manifest_sha256: 'str', at: 'datetime | None' = None) -> 'dict[str, object]'",
     "retain_research_source_original_pdf": "(self, project_id: 'str', source_id: 'str', raw: 'bytes') -> 'dict[str, object]'",
     "reveal_holdout": "(self, project_id: 'str', experiment_id: 'str', *, actor: 'str', reason: 'str', at: 'datetime | None' = None) -> 'dict[str, object]'",
@@ -204,7 +203,6 @@
     "transition_research_d2_state": "(self, project_id: 'str', contract_id: 'str', *, to_state: \"Literal['consumed', 'contaminated']\", actor: 'str', reason: 'str', at: 'datetime | None' = None) -> 'dict[str, object]'",
     "transition_research_execution": "(self, project_id: 'str', *, to_state: 'ResearchExecutionState', contract_id: 'str', actor: 'str', reason: 'str', next_action: 'str', responsibility: 'ResearchResponsibility', active_job_id: 'str | None' = None, checkpoint: 'str | None' = None, blocker: 'str | None' = None, recovery: 'str | None' = None, expected_state: 'ResearchExecutionState | None' = None, reconcile_running: 'bool' = False, at: 'datetime | None' = None) -> 'dict[str, object]'",
     "transition_research_phase": "(self, project_id: 'str', *, to_phase: 'ResearchPhase', contract_id: 'str', actor: 'str', reason: 'str', next_action: 'str', responsibility: 'ResearchResponsibility', blocker: 'str | None' = None, recovery: 'str | None' = None, at: 'datetime | None' = None) -> 'dict[str, object]'",
-    "verified_blind_semantic_artifacts": "(self, project_id: 'str') -> 'dict[str, object]'",
     "verified_generic_d1_research_attempt": "(self, project_id: 'str', attempt_id: 'str') -> 'dict[str, object]'",
     "verified_research_attempt": "(self, project_id: 'str', attempt_id: 'str') -> 'dict[str, object]'"
   }

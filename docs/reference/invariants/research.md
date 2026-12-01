@@ -122,8 +122,8 @@ General rule: [research integrity § Statistical evidence](research-integrity.md
 
 ## D0 recomputation
 
-- D0 acceptance is admitted by exact recomputation of the frozen detector, null, embargo and power criteria
-  (composed in `alpha_cli/research_runtime.py` from these primitives), never by a stored pass flag.
+- D0 acceptance was admitted only by exact recomputation of the frozen detector, null, embargo and power
+  criteria (the CLI's D0 engine, now gone), never by a stored pass flag.
 - Changing any constant of a registered D0 generation (detector spec, fixture lows, power parameters and seed,
   runtime version) requires bumping that generation's `fixture_version`. Adding a new generation must not bump
   existing versions. A changed primitive here can therefore orphan completed D0 runs.
@@ -163,11 +163,11 @@ imports only `alpha_core` (import-linter contract "alpha_research depends only o
 network, persistence or authority; `alpha_cli` and `alpha_study` use it.
 
 - Code: `packages/alpha-research/src/alpha_research/` (for example `topology.py` and `boundary.py`
-  for phase allocation, `event_study.py`, `gate_packet.py`, `confirmation.py`, `figures/`). The CLI
-  assembles packets in `apps/alpha-cli/src/alpha_cli/research_gate_packet.py` and `research_readiness.py`
-  (outside the implementation hash, but the dossier summary shape is hash-pinned: see cli-research).
+  for phase allocation, `event_study.py`, `gate_packet.py`, `confirmation.py`, `figures/`). The CLI's
+  packet projections are gone; `apps/alpha-cli/src/alpha_cli/research_readiness.py` keeps the readiness
+  derivation (outside the implementation hash, but the dossier summary shape is hash-pinned: see cli-research).
 - Tests: `tests/unit/test_research_*.py` (many also cover the CLI side), `tests/unit/test_figure_*.py`;
   bias guards `tests/bias_guards/test_research_*.py`; oracles `tests/oracles/test_metamorphic_panel.py`,
-  `test_research_diagnostic.py`; integration `tests/integration/test_research_runtime.py`.
+  `test_research_diagnostic.py`.
 - Check: `uv run python scripts/gate.py check`; CI adds slow oracles here ([quant tier](engineering.md#quant-tier)).
 - Tests: an oracle for every new statistic; a future-poison guard for every new read of time.

@@ -8,7 +8,7 @@ from typing import Any, cast
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_snapshot_files, crypto_data_cmds
+from alpha_cli import _crypto_fetch_coingecko, _crypto_snapshot_files, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_core import DataError
 from alpha_data.crypto.contracts import FAMILY_AUTHORITIES
@@ -196,7 +196,7 @@ def test_cross_provider_asset_master_freezes_verifies_and_binds_snapshot(
         lambda: datetime.fromisoformat("2026-08-15T00:00:00+00:00"),
     )
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_coingecko,
         "fetch_coingecko_demo",
         lambda *_args: json.dumps(
             [

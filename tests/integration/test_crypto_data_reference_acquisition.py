@@ -12,7 +12,7 @@ from urllib.request import Request
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_fetch_coingecko, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.adapters.ccxt_adapter import CCXTAdapter, parse_ccxt_ohlcv
 from alpha_data.crypto.storage import Capacity, CryptoBulkStore
@@ -93,7 +93,7 @@ def test_crypto_data_acquires_each_non_bybit_authority_offline(
             coingecko_detail_payload if "/coins/bitcoin?" in request.full_url else coingecko_payload
         )
 
-    monkeypatch.setattr(crypto_data_cmds, "fetch_coingecko_demo", fetch_coingecko)
+    monkeypatch.setattr(_crypto_fetch_coingecko, "fetch_coingecko_demo", fetch_coingecko)
 
     def fetch_geckoterminal(url: str) -> bytes:
         page = int(url.split("page=")[1].split("&", 1)[0])
@@ -356,7 +356,7 @@ def test_public_reference_catalogs_freeze_every_ordered_page(
             rows = [moved_asset, market_row(250)]
         return json.dumps(rows).encode()
 
-    monkeypatch.setattr(crypto_data_cmds, "fetch_coingecko_demo", fetch_coingecko)
+    monkeypatch.setattr(_crypto_fetch_coingecko, "fetch_coingecko_demo", fetch_coingecko)
     coingecko = runner.invoke(
         app,
         [

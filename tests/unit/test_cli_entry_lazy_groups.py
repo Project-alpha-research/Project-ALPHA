@@ -159,6 +159,25 @@ def test_research_command_group_modules_are_gone(module: str) -> None:
     assert importlib.util.find_spec(f"alpha_cli.{module}") is None
 
 
+@pytest.mark.parametrize(
+    "module",
+    [
+        "control_store",
+        "_control_schema",
+        "_control_json",
+        "_ml_observation_store",
+        "ml_native_plan",
+        "_structural_digest",
+        "paper_resources",
+        "research_readiness",
+    ],
+)
+def test_old_control_store_modules_are_gone(module: str) -> None:
+    import importlib.util
+
+    assert importlib.util.find_spec(f"alpha_cli.{module}") is None
+
+
 def test_ledger_summary_keeps_query_engine_lazy(tmp_path: Path) -> None:
     script = _RUN.replace('"alpha_cli.backtest_cmds",', '"duckdb", "alpha_cli.backtest_cmds",')
     result = _run(script, ["ledger", "summary", "--json"], tmp_path)

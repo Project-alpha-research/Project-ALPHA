@@ -164,8 +164,7 @@ network, persistence or authority; `alpha_cli` and `alpha_study` use it.
 
 - Code: `packages/alpha-research/src/alpha_research/` (for example `topology.py` and `boundary.py`
   for phase allocation, `event_study.py`, `gate_packet.py`, `confirmation.py`, `figures/`). The CLI's
-  packet projections are gone; `apps/alpha-cli/src/alpha_cli/research_readiness.py` keeps the readiness
-  derivation (outside the implementation hash, but the dossier summary shape is hash-pinned: see cli-research).
+  packet projections and the readiness derivation (`research_readiness.py`) are gone.
 - Tests: `tests/unit/test_research_*.py` (many also cover the CLI side), `tests/unit/test_figure_*.py`;
   bias guards `tests/bias_guards/test_research_*.py`; oracles `tests/oracles/test_metamorphic_panel.py`,
   `test_research_diagnostic.py`.

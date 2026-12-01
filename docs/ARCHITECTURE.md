@@ -135,8 +135,8 @@ another package is named.
 | `forecast/` | `forecast_cmds` (`RUN_DIRS`) | Kronos forecast-evaluation run directories. |
 | `forecasts/` | `_forecast_cache` | Content-keyed Kronos signal cache reused across runs (not a run directory). |
 | `figures/` | `figure_cache` (`FIGURE_ROOT`) | Rendered figure cache keyed by run, figure and format. |
-| `control/` | `control_store`, `_suite` | `workstation.sqlite3` control plane (projects, jobs, evidence, owner receipts) and `control/ml` worker exchanges. |
-| `research/` | `control_store` (the `alpha research` commands that wrote most of it are gone) | Research-case objects, literature worker extractions and per-project research files. |
+| `control/` | `home_db`, `job_store`, `reserved_slots`, `_suite` | `workstation.sqlite3` (durable jobs and the reserved-period slots; an old home also holds old research-case tables no code reads) and `control/ml` worker exchanges. |
+| `research/` | none (the `alpha research` commands and the store that wrote most of it are gone) | Old research-case objects, literature worker extractions and per-project research files. |
 | `research_executions/` | none (`research_execution` removed) | Old per-execution directories for governed research runs, keyed by execution digest; nothing writes them any more. |
 | `diagnostics/` | none (`alpha research diagnostic` removed) | Old digest-keyed research diagnostic outputs; nothing writes them any more. |
 | `scans/` | `scan_cmds` | Pattern/hypothesis scan outputs. |
@@ -487,7 +487,7 @@ Owner correction: [scientific research renderer and project-free browsing](https
 
 ## Bounded CLI persistence seams
 
-`alpha_cli._crypto_persistence` shares exact-byte immutable JSON writes; command wrappers retain paths and document identities. `alpha_cli._control_json` owns pure serialization and validation; `control_store` retains facade names, migrations, transactions and authority. See [development loop](operations/development-loop.md).
+`alpha_cli._crypto_persistence` shares exact-byte immutable JSON writes; command wrappers retain paths and document identities. See [development loop](operations/development-loop.md).
 
 ## Native upstream planning direction — 2026-11-06
 

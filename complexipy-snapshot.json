@@ -78,58 +78,12 @@
     ]
   },
   {
-    "path": "apps/alpha-cli/src/alpha_cli/_ml_observation_store.py",
-    "file_name": "_ml_observation_store.py",
-    "functions": [
-      {
-        "name": "validate_prefix",
-        "complexity": 82
-      }
-    ]
-  },
-  {
     "path": "apps/alpha-cli/src/alpha_cli/artifact_contract.py",
     "file_name": "artifact_contract.py",
     "functions": [
       {
         "name": "verify_manifest_artifacts",
         "complexity": 64
-      }
-    ]
-  },
-  {
-    "path": "apps/alpha-cli/src/alpha_cli/control_store.py",
-    "file_name": "control_store.py",
-    "functions": [
-      {
-        "name": "ControlStore::_pre_holdout_stage_evidence",
-        "complexity": 61
-      },
-      {
-        "name": "ControlStore::get_agent_brief_context",
-        "complexity": 74
-      },
-      {
-        "name": "ControlStore::_validate_research_contract_for_approval",
-        "complexity": 92
-      },
-      {
-        "name": "ControlStore::_link_stage_run",
-        "complexity": 93
-      },
-      {
-        "name": "ControlStore::record_research_attempt",
-        "complexity": 98
-      }
-    ]
-  },
-  {
-    "path": "apps/alpha-cli/src/alpha_cli/ml_native_plan.py",
-    "file_name": "ml_native_plan.py",
-    "functions": [
-      {
-        "name": "_completed_bindings",
-        "complexity": 114
       }
     ]
   },

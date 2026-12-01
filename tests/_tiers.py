@@ -19,7 +19,6 @@ PLATFORM_PREFIXES: dict[str, tuple[str, ...]] = {
         "test_ci_backend_bootstrap",
         "test_claude_",
         "test_cloud_setup",
-        "test_control_",
         "test_crypto_",
         "test_daily_",
         "test_documentation_truth",
@@ -99,7 +98,6 @@ SLOW_FILES: frozenset[str] = frozenset(
         "tests/integration/test_tearsheet_html.py",
         "tests/integration/test_validate_determinism.py",
         "tests/unit/test_cli_entry_lazy_groups.py",
-        "tests/unit/test_w09_durable_observations.py",
     }
 )
 

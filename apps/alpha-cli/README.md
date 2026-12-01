@@ -11,8 +11,7 @@ Where things are in the `alpha` command line, and how a change to it is checked.
 
 ## Code map
 
-The `alpha` CLI composes data, strategies, the engine, validation, research and models, and owns the SQLite control store (projects, jobs, evidence, owner
-receipts). It may import every package below it; nothing but the surfaces' public seams may import it, and the web app and MCP server call it as a subprocess
+The `alpha` CLI composes data, strategies, the engine, validation, research and models, and owns the SQLite file of the data home (durable jobs and the reserved-period slots). It may import every package below it; nothing but the surfaces' public seams may import it, and the web app and MCP server call it as a subprocess
 for actions. Their reads and job-lease reservation import named `alpha_cli` modules in process.
 It must never grant authority the owner did not give, and never route live capital.
 
@@ -51,7 +50,7 @@ do not add a private copy.
 - Owner approvals bind code structure, not bytes ([ADR-0045](../../docs/adr/0045-approvals-bind-code-structure.md)): editing
   `research_crypto_data.py` invalidates them only
   when behaviour changes (comments and formatting are free). No daily rule approval binds an `alpha_cli` file any more.
-  `_structural_digest.py` itself is guarded: any edit invalidates every approval.
+  The digest module (`_structural_digest.py`) is gone.
 
 ## Also read
 | Read | Section | When |

@@ -5,7 +5,6 @@ sources:
   - .semgrep/alpha.yml
   - scripts/gate.py
   - scripts/gate_components.py
-  - apps/alpha-cli/src/alpha_cli/_structural_digest.py
 ---
 
 # Engineering rules
@@ -71,8 +70,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   Raise or propagate typed `AlphaError` subclasses with context.
 - A test that cannot run is reported `UNVERIFIED:` with the reason; failing output is quoted
   exactly, never paraphrased into a pass.
-- Retry only inside a budget that already exists, then fail loud. Example: control-store WAL negotiation
-  retries `SQLITE_BUSY` only within the connection's `busy_timeout` (`control_store.py::_enable_wal`).
+- Retry only inside a budget that already exists, then fail loud. Example: data-home WAL negotiation
+  retries `SQLITE_BUSY` only within the connection's `busy_timeout` (`home_db.py::_enable_wal`).
   Never add a retry loop that hides a failure or extends a budget.
 
 ## Lint rules
@@ -90,16 +89,13 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   frozen in owner-approved research contracts (the alpha research code that computed and checked it
   is gone). No rule approval binds an `alpha_cli`
   file any more.
-- Approvals bind code structure ([ADR-0045](../../adr/0045-approvals-bind-code-structure.md),
-  `apps/alpha-cli/src/alpha_cli/_structural_digest.py`): an approval made since ADR-0045 (scheme 2)
-  survives comments, blank lines, formatting and unread docstrings, and is invalidated by any change
-  to what the code does. Lock files and non-Python files stay bound by bytes, as does a Python file
-  that reads source, line numbers or frames.
+- Approvals bind code structure ([ADR-0045](../../adr/0045-approvals-bind-code-structure.md)): an
+  approval made since ADR-0045 (scheme 2) survived comments, blank lines, formatting and unread
+  docstrings, and was invalidated by any change to what the code does. The digest module that
+  computed it (`_structural_digest.py`) is gone; the ADR is the dated record.
 - An approval made before ADR-0045 (scheme 1) stays bound to exact bytes until the owner re-approves.
   So while such an approval may be live, make no cosmetic edits in those files; change them only when
-  the behaviour must change, and say in the pull request that approvals will need renewing. Never
-  edit `_structural_digest.py` casually: any edit to it invalidates every scheme-2 approval, so a
-  change it only in a pull request that the owner has approved.
+  the behaviour must change, and say in the pull request that approvals will need renewing.
 - Run identity also fingerprints source bytes (`apps/alpha-cli/src/alpha_cli/_identity.py`), so
   edits to engine, strategy and CLI code change run ids. Details: `cli-runs.md` and `cli-native.md`
   in this folder.

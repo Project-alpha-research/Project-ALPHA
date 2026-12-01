@@ -1,7 +1,7 @@
 ---
 owner: research method
 sources:
-  - apps/alpha-cli/src/alpha_cli/control_store.py
+  - packages/alpha-research/src/alpha_research/topology.py
 ---
 
 # Research method

@@ -59,6 +59,7 @@ dev = [
     "httpx2>=0.1",
     "diff-cover==11.0.1",
     "complexipy==8.3.0",
+    "vulture==2.16",
 ]
 
 [tool.ruff]
@@ -244,6 +245,25 @@ include = ["packages/*/src/**/*.py", "apps/*/src/**/*.py"]
 paths = ["packages", "apps", "workers", "scripts"]
 exclude = ["**/tests/**", "**/_vendor/**", "apps/alpha-web/frontend/**"]
 max-complexity-allowed = 60
+
+[tool.vulture]
+# Dead code: at confidence 90 vulture finds unused arguments, variables and unreachable code, not
+# unused functions or classes. ignore_names holds today's findings and only shrinks. It works by
+# NAME: it also hides every later unused variable or argument of the same name in any file. The
+# rule: docs/reference/invariants/engineering.md (Dead code (vulture)).
+min_confidence = 90
+paths = ["packages", "apps", "workers", "scripts"]
+exclude = ["*/tests/*", "*/_vendor/*", "*/node_modules/*", "*/.venv/*"]
+ignore_names = [
+    "filtered_tag",  # workers/rdagent/native_fixture.py:42, workers/rdagent/stock_fixture.py:65
+    # msg and newurl: the urllib redirect_request overrides in alpha_data
+    # adapters/alpaca_adapter.py:63, adapters/tiingo_adapter.py:241, context/fred.py:72 and
+    # crypto/providers/_wire.py:95
+    "msg",
+    "newurl",
+    "retry_ordinal",  # alpha_data crypto/providers/_wire.py:221
+    "simple_background",  # workers/rdagent/native_fixture.py:43, workers/rdagent/stock_fixture.py:66
+]
 
 [tool.importlinter]
 root_packages = [

@@ -140,6 +140,16 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 - File and function line limits (1,500 and 150) and the readability limit (complexipy cognitive
   complexity 60, today's offenders in a shrink-only snapshot): [code-size.md](../code-size.md).
 
+## Dead code (vulture)
+
+- vulture runs at confidence 90 with `[tool.vulture]` in `pyproject.toml` over `packages`, `apps`,
+  `workers` and `scripts` (not tests). At 90 it finds unused arguments, variables and unreachable
+  code, not unused functions or classes; 90 is fixed.
+- Today's findings are listed in `ignore_names`, which only shrinks: a name vulture no longer
+  finds must leave it. The list is by name: an entry also hides every later unused variable or
+  argument with the same name in any file. Adding a name needs an owner yes.
+- Test: `tests/unit/test_vulture_ignore_names.py`.
+
 ## Working style
 
 - Think before coding: state assumptions, surface trade-offs and competing readings, push back when a

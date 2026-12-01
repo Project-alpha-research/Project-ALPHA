@@ -5372,13 +5372,25 @@ def test_semantic_assertion_rejects_tampered_artifact_binding(
         )
 
 
-def test_semantic_authorization_recovers_the_committed_outcome_only(
+def test_semantic_assertion_is_atomic_and_idempotently_recoverable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     store, credential_id, payload, challenge, binding = _semantic_authorization_fixture(
         tmp_path, monkeypatch
     )
     challenge_id = str(challenge["challenge_id"])
+    database = tmp_path / "control" / control_store_module.DATABASE_NAME
+    whitespace_binding = {
+        **binding,
+        "consequence_summary": f"  {binding['consequence_summary']}  ",
+        "reason": f"  {binding['reason']}  ",
+    }
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE owner_auth_challenges SET binding_json = ? WHERE challenge_id = ?",
+            (control_store_module._canonical_json(whitespace_binding, "binding"), challenge_id),
+        )
+        connection.commit()
     result = store.record_semantic_event_authorization(
         challenge_id=challenge_id,
         credential_id=credential_id,
@@ -5389,8 +5401,21 @@ def test_semantic_authorization_recovers_the_committed_outcome_only(
         now=_SEMANTIC_AUTH_NOW + timedelta(seconds=2),
         receipt_id="44444444-4444-4444-8444-444444444444",
     )
-    assert cast(dict[str, object], result["outcome"])["status"] == "semantic_event_recorded"
+    result_outcome = cast(dict[str, object], result["outcome"])
+    assert result_outcome["status"] == "semantic_event_recorded"
+    assert str(result_outcome["semantic_event_id"]).startswith("se_")
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT sign_count FROM owner_credentials WHERE credential_id = ?",
+            (credential_id,),
+        ).fetchone() == (2,)
+        assert connection.execute("SELECT COUNT(*) FROM research_semantic_events").fetchone() == (
+            1,
+        )
 
+    store.get_owner_action_challenge_snapshot(
+        challenge_id, now=_SEMANTIC_AUTH_NOW + timedelta(minutes=5)
+    )
     recovered = store.recover_semantic_event_authorization(
         challenge_id=challenge_id, payload=payload
     )
@@ -5498,6 +5523,91 @@ def test_semantic_assertion_rechecks_all_atomic_preconditions(
         assert connection.execute("SELECT COUNT(*) FROM research_semantic_events").fetchone() == (
             0,
         )
+
+
+def test_semantic_assertion_rolls_back_and_retries_after_append_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store, credential_id, payload, challenge, _binding = _semantic_authorization_fixture(
+        tmp_path, monkeypatch
+    )
+    original_append = ControlStore.append_semantic_event
+
+    def fail_append(*_args: object, **_kwargs: object) -> dict[str, object]:
+        raise DataError("injected semantic append failure")
+
+    def record(receipt_id: str, seconds: int) -> dict[str, object]:
+        return store.record_semantic_event_authorization(
+            challenge_id=str(challenge["challenge_id"]),
+            credential_id=credential_id,
+            previous_sign_count=1,
+            new_sign_count=2,
+            assertion_hash="a" * 64,
+            payload=payload,
+            now=_SEMANTIC_AUTH_NOW + timedelta(seconds=seconds),
+            receipt_id=receipt_id,
+        )
+
+    monkeypatch.setattr(ControlStore, "append_semantic_event", fail_append)
+    with pytest.raises(DataError, match="injected semantic append failure"):
+        record("55555555-5555-4555-8555-555555555555", 2)
+    with sqlite3.connect(tmp_path / "control" / control_store_module.DATABASE_NAME) as connection:
+        assert connection.execute(
+            "SELECT sign_count FROM owner_credentials WHERE credential_id = ?",
+            (credential_id,),
+        ).fetchone() == (1,)
+        assert connection.execute(
+            "SELECT used_at FROM owner_auth_challenges WHERE challenge_id = ?",
+            (challenge["challenge_id"],),
+        ).fetchone() == (None,)
+        assert connection.execute("SELECT COUNT(*) FROM owner_action_receipts").fetchone() == (0,)
+        assert connection.execute("SELECT COUNT(*) FROM research_semantic_events").fetchone() == (
+            0,
+        )
+
+    monkeypatch.setattr(ControlStore, "append_semantic_event", original_append)
+    result = record("66666666-6666-4666-8666-666666666666", 3)
+    assert cast(dict[str, object], result["outcome"])["status"] == "semantic_event_recorded"
+
+
+def test_local_semantic_confirmation_is_atomic_and_recovers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store, _, payload, _, binding = _semantic_authorization_fixture(tmp_path, monkeypatch)
+    token_bytes = b"t" * 32
+    token = token_bytes.hex()
+    envelope = store.create_owner_auth_challenge(
+        ceremony="action",
+        challenge=token_bytes,
+        binding={**binding, "authorization_method": "local_confirmation"},
+        now=_SEMANTIC_AUTH_NOW,
+        expires_at=_SEMANTIC_AUTH_NOW + timedelta(seconds=60),
+    )
+    challenge_id = str(envelope["challenge_id"])
+    first = store.record_semantic_event_authorization(
+        challenge_id=challenge_id,
+        credential_id=None,
+        previous_sign_count=0,
+        new_sign_count=0,
+        assertion_hash=hashlib.sha256(token.encode()).hexdigest(),
+        payload=payload,
+        now=_SEMANTIC_AUTH_NOW,
+        receipt_id="77777777-7777-4777-8777-777777777777",
+        confirmation_token=token,
+    )
+    store.get_owner_action_challenge_snapshot(challenge_id, now=_SEMANTIC_AUTH_NOW)
+    second = store.recover_semantic_event_authorization(challenge_id=challenge_id, payload=payload)
+    assert first["receipt_id"] == second["receipt_id"]
+    assert first["actor"] == "owner:local-confirmation"
+    assert isinstance(first["outcome"], dict)
+    assert first["outcome"]["status"] == "semantic_event_recorded"
+    with store._transaction(write=False) as connection:
+        assert (
+            connection.execute("SELECT COUNT(*) FROM research_semantic_events").fetchone()[0] == 1
+        )
+        receipt = connection.execute("SELECT * FROM owner_action_receipts").fetchone()
+        assert receipt["credential_id"] is None
+        assert receipt["authorization_method"] == "local_confirmation"
 
 
 def test_populated_v5_migration_preserves_semantic_receipt_and_backup(

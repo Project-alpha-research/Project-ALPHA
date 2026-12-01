@@ -504,6 +504,127 @@ def test_owner_store_rejects_symlink_database(tmp_path: Path) -> None:
         ControlStore(tmp_path).list_projects()
 
 
+def test_owner_registration_records_an_owner_actor(tmp_path: Path) -> None:
+    credential = _enroll(_store(tmp_path))
+    assert str(credential["actor"]).startswith("owner:")
+
+
+def test_one_valid_assertion_is_consumed_exactly_once(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    credential = _enroll(store)
+    challenge = store.create_owner_auth_challenge(
+        ceremony="action",
+        challenge=b"a" * 32,
+        binding=_binding(),
+        now=NOW,
+        expires_at=NOW + timedelta(seconds=60),
+    )
+    receipt = store.record_owner_action_authorization(
+        challenge_id=str(challenge["challenge_id"]),
+        credential_id=str(credential["credential_id"]),
+        previous_sign_count=1,
+        new_sign_count=2,
+        assertion_hash="d" * 64,
+        outcome={"status": "assertion_consumed"},
+        now=NOW + timedelta(seconds=2),
+    )
+    assert receipt["action_type"] == "approve_exploration"
+    assert receipt["outcome"] == {"status": "assertion_consumed"}
+    with pytest.raises(DataError, match="already used"):
+        store.get_owner_action_challenge_snapshot(
+            str(challenge["challenge_id"]), now=NOW + timedelta(seconds=3)
+        )
+
+
+def _local_challenge(store: ControlStore, monkeypatch: pytest.MonkeyPatch) -> tuple[str, str]:
+    """One unconsumed local-confirmation challenge; returns its id and its token."""
+    revision = str(_binding()["expected_case_revision"])
+    monkeypatch.setattr(ControlStore, "_research_case_revision_locked", lambda *_: revision)
+    token = b"t" * 32
+    challenge = store.create_owner_auth_challenge(
+        ceremony="action",
+        challenge=token,
+        binding={**_binding(), "authorization_method": "local_confirmation"},
+        now=NOW,
+        expires_at=NOW + timedelta(seconds=60),
+    )
+    return str(challenge["challenge_id"]), token.hex()
+
+
+def _confirm(
+    store: ControlStore, challenge_id: str, token: str, now: datetime = NOW
+) -> dict[str, object]:
+    return store.record_owner_action_authorization(
+        challenge_id=challenge_id,
+        credential_id=None,
+        previous_sign_count=0,
+        new_sign_count=0,
+        assertion_hash=hashlib.sha256(token.encode()).hexdigest(),
+        outcome={"status": "local_confirmation_consumed"},
+        now=now,
+        confirmation_token=token,
+    )
+
+
+def test_unenrolled_local_confirmation_is_honest_and_single_use(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = _store(tmp_path)
+    challenge_id, token = _local_challenge(store, monkeypatch)
+    result = _confirm(store, challenge_id, token)
+    assert result["actor"] == "owner:local-confirmation"
+    assert result["authorization_method"] == "local_confirmation"
+    assert not ControlStore(tmp_path).list_active_owner_credentials()
+    with pytest.raises(DataError):
+        _confirm(store, challenge_id, token)
+
+
+@pytest.mark.parametrize("failure", ["token", "expiry"])
+def test_local_confirmation_rejects_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    store = _store(tmp_path)
+    challenge_id, token = _local_challenge(store, monkeypatch)
+    now = NOW
+    if failure == "token":
+        token = "f" * 64
+    if failure == "expiry":
+        now += timedelta(seconds=61)
+    with pytest.raises(DataError):
+        _confirm(store, challenge_id, token, now)
+
+
+def test_simultaneous_local_confirmations_consume_only_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    challenge_id, token = _local_challenge(_store(tmp_path), monkeypatch)
+    barrier = threading.Barrier(2)
+
+    def confirm() -> str:
+        barrier.wait(timeout=5)
+        try:
+            _confirm(ControlStore(tmp_path), challenge_id, token)
+            return "consumed"
+        except DataError:
+            return "denied"
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        assert sorted(executor.map(lambda _: confirm(), range(2))) == ["consumed", "denied"]
+
+
+def test_revision_change_at_consumption_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = _store(tmp_path)
+    challenge_id, token = _local_challenge(store, monkeypatch)
+    monkeypatch.setattr(ControlStore, "_research_case_revision_locked", lambda *_: "f" * 64)
+    with pytest.raises(DataError, match="changed before confirmation"):
+        _confirm(store, challenge_id, token)
+
+
 def test_v6_schema_missing_method_fails_closed(tmp_path: Path) -> None:
     import alpha_cli.control_store as module
 

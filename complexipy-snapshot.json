@@ -154,16 +154,6 @@
     ]
   },
   {
-    "path": "apps/alpha-cli/src/alpha_cli/research_execution_digest.py",
-    "file_name": "research_execution_digest.py",
-    "functions": [
-      {
-        "name": "execution_digest",
-        "complexity": 74
-      }
-    ]
-  },
-  {
     "path": "apps/alpha-cli/src/alpha_cli/research_gate_packet.py",
     "file_name": "research_gate_packet.py",
     "functions": [

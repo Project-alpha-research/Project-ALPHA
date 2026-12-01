@@ -23,7 +23,6 @@ from alpha_cli.research_d1 import (
     run_deep_research,
     validate_d1_evidence_artifacts,
 )
-from alpha_cli.research_intake import draft_exploration_contract
 from alpha_core import DataError
 from alpha_research import (
     conditional_return_summary,
@@ -186,15 +185,6 @@ def test_analysis_plan_rejects_malformed_shapes() -> None:
         validate_analysis_plan(bad_multiplicity, max_grid_cells=64)
     with pytest.raises(DataError, match="positive integer horizon"):
         default_analysis_plan(horizon_bars=0)
-
-
-def test_intake_rejects_malformed_ideas_and_resolutions() -> None:
-    with pytest.raises(DataError, match="safe characters"):
-        draft_exploration_contract("   ")
-    with pytest.raises(DataError, match="unknown research intake resolution"):
-        draft_exploration_contract("real idea", resolutions={"bogus": "x"})
-    with pytest.raises(DataError, match="unsupported chart_construction"):
-        draft_exploration_contract("real idea", resolutions={"chart_construction": "nope"})
 
 
 # --- contract validation at the D1 boundary -----------------------------------------------

@@ -30,20 +30,20 @@ Use for an open research question, indicator investigation or model request. Thi
 3. Run one baseline before variants. For a single-symbol next-week-close classifier, `alpha research diagnostic weekly-classifier SYMBOL --snapshot ID --as-of YYYY-MM-DD` produces immutable discovery evidence with chronological partitions, majority/momentum benchmarks and separate next-open economic measurements. Inspect its assumptions and results; Qlib's fixed recipe is a different target. Missing sessions and inadequate labels fail rather than being filled silently.
 4. For fixed-rule/regime questions, use existing `alpha backtest run` and `alpha validate` with the same frozen snapshot/cutoff, supported strategy/rules, and public authority checks. Inspect `--help` before invoking. First measure the unfiltered baseline. A recurring-regime hypothesis needs a trailing, decision-time state and chronological evaluation; a hindsight good/bad label is not a filter. If the proposed filter is not representable, report that exact boundary and the baseline evidence rather than inventing performance.
 5. Only after baseline evidence, predeclare up to three candidate identities and their kill criteria. Count all inspected variants, including failed and abandoned ones. Do not interpret a single-run DSR as correcting an entire search. Stop when the budget is exhausted, a feasibility block persists, or evidence fails the frozen kill rule. Record the stop even when asked to keep trying; offer only a materially new, bounded hypothesis.
-6. Specialist review follows measurements. Data review checks availability and provenance; overfitting review checks temporal leakage, all attempted variants and dependence; economic/market-structure review checks fills, costs and missing implementation evidence. A research lead reconciles findings and cites artifacts. Use the typed `SpecialistReview` envelope; `alpha research diagnostic check-review FILE` verifies local JSON hashes/selectors and schema, not claim truth. These are advisory contracts, not autonomous agents or approval grants.
+6. Specialist review follows measurements. Data review checks availability and provenance; overfitting review checks temporal leakage, all attempted variants and dependence; economic/market-structure review checks fills, costs and missing implementation evidence. A research lead reconciles findings and cites artifacts. These reviews are advice, not autonomous agents or approval grants.
 7. Report empirical completion separately from conclusion: `completed_evidence`, `honest_block`, `method_failure`, or `infrastructure_invalid`. A completed null result is useful evidence. An honest block is not a performance test. Separate signal evidence, value of further research, and deployability. No model vote can replace deterministic gates.
 
-`ResearchWorkflowPlan` remains an advisory candidate/reviewer contract. The executable first slice is deliberately narrower: `BaselineExecutionPlan` in `alpha_cli.research_execution` runs a fixed `ts_momentum` or frozen `rules` baseline and validation, with zero model calls and zero variants. It does not execute the advisory plan or constitute an autonomous multi-agent system.
+The `ResearchWorkflowPlan` and `SpecialistReview` contracts and the `BaselineExecutionPlan` run-plan controller (`alpha_cli.research_execution`) are gone with the research-case helpers. The run-plan and execution-digest sections below record that removed lane; no command runs it.
 
 ## Executable bounded baseline
 
-Write a JSON plan (use your verified snapshot and symbol):
+The removed controller read a JSON plan such as:
 
 ```json
 {"symbol":"SPY","snapshot":"my-frozen-snapshot","as_of":"2025-12-31","seconds":900}
 ```
 
-Run `alpha research diagnostic run-plan plan.json`. The closed configuration supports the momentum lookback/skip/volatility/rebalance settings, costs, leverage up to one, starting cash, validation train/test/embargo and seed. It fixes CASH/long-only, 252 periods/year and one worker. Existing validation default null/resampling settings are retained. There are no arbitrary commands, extra flags, owner overrides or tuning loops. Strategies other than `ts_momentum` and `rules` require a separate operator; do not relabel this baseline as a regime study or a completed general research question.
+The closed configuration supported the momentum lookback/skip/volatility/rebalance settings, costs, leverage up to one, starting cash, validation train/test/embargo and seed. It fixes CASH/long-only, 252 periods/year and one worker. Existing validation default null/resampling settings are retained. There are no arbitrary commands, extra flags, owner overrides or tuning loops. Strategies other than `ts_momentum` and `rules` require a separate operator; do not relabel this baseline as a regime study or a completed general research question.
 
 JSON booleans are rejected for numeric plan fields and `schema_version` before the frozen plan is
 hashed; otherwise `true` could silently become `1` or `1.0`. Existing Pydantic numeric coercions
@@ -79,8 +79,8 @@ plan = {"symbol": "SPY", "snapshot": "my-frozen-snapshot", "as_of": "2025-12-31"
 Path("plan.json").write_text(json.dumps(plan))
 ```
 
-Then use the same `alpha research diagnostic run-plan plan.json` command. The parser validates
-and canonicalizes the embedded string before identity is calculated. Changing a saved name later
+The parser validated
+and canonicalized the embedded string before identity was calculated. Changing a saved name later
 has no effect. The controller publishes exact UTF-8 canonical bytes in its immutable `rules.json`;
 both children receive `--rules-file PATH --rules-sha256 SHA256`. These inputs are exclusive with
 `--rules NAME`, must be supplied together, and require `--strategy rules`. Each child reads once,

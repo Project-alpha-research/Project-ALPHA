@@ -115,7 +115,6 @@ here reaches the whole repository.
   `tests/unit/test_reserve_monte_carlo.py`
   `tests/unit/test_reserve_one_cutoff.py`
   `tests/unit/test_reserve_propfirm.py`
-  `tests/unit/test_reserve_research_case.py`
   `tests/unit/test_reserve_scan_and_archive.py`
   `tests/unit/test_universe_store.py`
 <!-- end generated -->

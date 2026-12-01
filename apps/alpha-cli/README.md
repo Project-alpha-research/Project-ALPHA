@@ -49,7 +49,7 @@ do not add a private copy.
 ## Approvals bind structure
 
 - Owner approvals bind code structure, not bytes ([ADR-0045](../../docs/adr/0045-approvals-bind-code-structure.md)): editing
-  `research_intake.py`, `research_runtime.py`, `research_crypto_data.py` or `research_crypto_runtime.py` invalidates them only
+  `research_runtime.py`, `research_crypto_data.py` or `research_crypto_runtime.py` invalidates them only
   when behaviour changes (comments and formatting are free). No daily rule approval binds an `alpha_cli` file any more.
   `_structural_digest.py` itself is guarded: any edit invalidates every approval.
 

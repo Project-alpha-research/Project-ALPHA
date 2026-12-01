@@ -374,10 +374,6 @@ source_modules = [
 ]
 forbidden_modules = [
     "alpha_cli._native_rule_environment",
-    "alpha_cli.research_intake", "alpha_cli.research_execution",
-    "alpha_cli.research_execution_digest",
-    "alpha_cli.research_dossier", "alpha_cli.research_suggestions",
-    "alpha_cli.research_study_status", "alpha_cli.research_workflow_contract",
     "alpha_cli.research_d1",
     "alpha_cli.research_d2", "alpha_cli.research_runtime", "alpha_cli.research_crypto_runtime",
     "alpha_cli.research_crypto_d2", "alpha_cli.research_crypto_binding",

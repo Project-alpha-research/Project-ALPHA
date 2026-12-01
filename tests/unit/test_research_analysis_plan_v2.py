@@ -105,39 +105,6 @@ def test_v2_fingerprint_distinct_and_stable_with_implicit_defaults() -> None:
     assert d1_execution_fingerprint(legacy) == legacy_fingerprint
 
 
-def test_resolved_operator_not_prose_selects_experiment() -> None:
-    from alpha_cli.research_intake import draft_exploration_contract
-
-    choices = {
-        "chart_construction": "tiingo_daily_fallback",
-        "event_availability": "second_trough_confirmable",
-        "primary_outcome": "next_regular_session_return_50bp",
-    }
-    first = draft_exploration_contract(
-        "Double bottom patterns bounce", resolutions=choices, operator_id="double_bottom.v1"
-    )
-    second = draft_exploration_contract(
-        "Support is revisited", resolutions=choices, operator_id="double_bottom.v1"
-    )
-    assert first["approval_ready"] is True
-    assert second["approval_ready"] is True
-    for key in ("event_definition", "analysis_plan", "primary_claim", "resolved_material_choices"):
-        assert first[key] == second[key]
-    assert second["raw_idea"] == "Support is revisited"
-    assert second["analysis_plan"]["schema"] == "ResearchAnalysisPlanV2"
-
-
-def test_operator_cannot_conflict_with_material_event_choice() -> None:
-    from alpha_cli.research_intake import draft_exploration_contract
-
-    with pytest.raises(DataError, match="operator.*conflict"):
-        draft_exploration_contract(
-            "Any wording",
-            resolutions={"event_availability": "bybit_funding_event_point_in_time"},
-            operator_id="double_bottom.v1",
-        )
-
-
 def test_new_approval_requires_resolved_v2_but_historical_validation_does_not() -> None:
     legacy = default_analysis_plan(horizon_bars=4)
     with pytest.raises(DataError, match="requires ResearchAnalysisPlanV2"):
@@ -242,28 +209,3 @@ def test_v2_catalog_roles_match_executable_descriptors() -> None:
     for name, descriptor in ANALYSIS_FAMILIES.items():
         assert catalog[name]["multiplicity"] == [descriptor.finding_role]
         assert catalog[name]["finding_role"] == descriptor.finding_role
-
-
-def test_explicit_material_choices_resolve_operator_without_prose_keyword() -> None:
-    from alpha_cli.research_intake import draft_exploration_contract
-
-    result = draft_exploration_contract(
-        "A generic owner research event may predict returns",
-        resolutions={
-            "chart_construction": "spy_rth_60m_four_hour_window",
-            "event_availability": "second_trough_confirmable",
-            "primary_outcome": "four_trading_hour_return_25bp",
-        },
-    )
-    assert result["approval_ready"] is True
-    assert result["event_definition"]["name"] == "double_bottom"
-
-
-def test_unresolved_explicit_operator_stays_draft_only() -> None:
-    from alpha_cli.research_intake import draft_exploration_contract
-
-    result = draft_exploration_contract("Revisit support", operator_id="double_bottom.v1")
-    assert result["approval_ready"] is False
-    assert result["blocking_questions"]
-    with pytest.raises(DataError, match="unknown research operator"):
-        draft_exploration_contract("Revisit support", operator_id="arbitrary.v1")

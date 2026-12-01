@@ -386,7 +386,6 @@ def _bound_files() -> list[Path]:
     modules = [
         cli / name
         for name in (
-            "research_intake.py",
             "research_runtime.py",
             "research_crypto_data.py",
             "research_crypto_runtime.py",

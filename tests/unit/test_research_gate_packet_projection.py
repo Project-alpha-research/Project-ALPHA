@@ -153,19 +153,132 @@ def _card_by_field(card: dict[str, object]) -> dict[str, dict[str, object]]:
     return by_id
 
 
-def test_hypothesis_card_renders_resolved_draft_complete() -> None:
-    from alpha_cli.research_gate_packet import research_hypothesis_card
-    from alpha_cli.research_intake import draft_exploration_contract
+def _double_bottom_4h_draft(*, resolved: bool) -> dict[str, object]:
+    """The material fields of the retired intake draft for one SPY 4h double-bottom idea.
 
-    payload = draft_exploration_contract(
-        "SPY bounces after double bottoms on the 4h chart",
-        resolutions={
+    ``resolved`` answers the three material questions with the synthetic SPY 60-minute bundle;
+    otherwise the three questions stay open and the chart, event timing and claim stay
+    UNRESOLVED, as the retired `alpha research draft` left them.
+    """
+    from alpha_cli.research_analysis_plan import default_analysis_plan_v2
+
+    draft: dict[str, object] = {
+        "schema": "ResearchContractV1",
+        "scope": "exploration",
+        "raw_idea": "SPY bounces after double bottoms on the 4h chart",
+        "thesis": {
+            "mechanism": "Provisional: revisited local support may concentrate demand or "
+            "reduce near-term selling pressure, producing conditional short-horizon mean "
+            "reversion.",
+            "prediction": "The point-in-time-valid event has a more positive forward return "
+            "than pre-event matched controls after declared costs.",
+            "interpretation": "point-in-time-valid predictive association; not a causal effect",
+        },
+        "required_falsifiers": [
+            "pseudo-pattern control",
+            "shuffled-event control",
+            "randomized-price null",
+            "single-trough control",
+            "weekday-only planted-confounder control",
+        ],
+        "confounders": [
+            "calendar and day of week",
+            "trend, volatility, drawdown, gap, and volume state",
+            "VIX and volatility term structure",
+            "breadth, rates, macro events, and market regime",
+            "session and chart construction",
+            "related-index behavior",
+        ],
+        "statistical_policy": {
+            "primary_claim_count": 1,
+            "familywise_alpha": 0.05,
+            "prospective_power": 0.9,
+        },
+        "stop_rules": [
+            "insufficient effective events for prospective power",
+            "required falsifier or negative control rejects the thesis",
+            "no registered continuation trigger fires",
+            "approved budget exhausted",
+            "approved contract must change",
+            "job fails after two safe retries",
+        ],
+    }
+    common_chart: dict[str, object] = {
+        "provider": "GATE4_QUALIFIED_RESEARCH_PROVIDER_REQUIRED",
+        "timezone": "America/New_York",
+        "timestamp_semantics": "bar_close_available",
+        "adjustment_basis": "point_in_time",
+    }
+    event: dict[str, object] = {
+        "name": "double_bottom",
+        "records_both_trough_times": True,
+        "fires_only_when_confirmable": True,
+        "right_pivot_moves_event_forward": True,
+        "neckline_is_separate_variant": True,
+        "overlapping_outcomes": "purge",
+    }
+    if not resolved:
+        return {
+            **draft,
+            "approval_ready": False,
+            "blocking_questions": [
+                {
+                    "id": "chart_construction",
+                    "prompt": "Which exact instrument and equal-duration chart defines the claim?",
+                },
+                {
+                    "id": "event_availability",
+                    "prompt": "When is the event knowable without future information?",
+                },
+                {
+                    "id": "primary_outcome",
+                    "prompt": "What single horizon and minimum useful move defines a bounce?",
+                },
+            ],
+            "resolved_material_choices": {},
+            "chart_fingerprint": {**common_chart, "status": "UNRESOLVED"},
+            "event_definition": {**event, "availability": "UNRESOLVED"},
+            "primary_claim": {"status": "UNRESOLVED"},
+            "analysis_plan": {"status": "UNRESOLVED"},
+        }
+    return {
+        **draft,
+        "approval_ready": True,
+        "blocking_questions": [],
+        "resolved_material_choices": {
             "chart_construction": "spy_rth_60m_four_hour_window",
             "event_availability": "second_trough_confirmable",
             "primary_outcome": "four_trading_hour_return_25bp",
         },
-    )
-    card = research_hypothesis_card(payload)
+        "chart_fingerprint": {
+            **common_chart,
+            "provider": "alpha_synthetic_fixture",
+            "instrument": "SYNTHETIC_SPY",
+            "venue": "SYNTHETIC",
+            "timezone": "UTC",
+            "session": "synthetic_equal_duration",
+            "bar_duration_minutes": 60,
+            "pattern_window_trading_minutes": 240,
+            "anchor": "SYNTHETIC_EPOCH",
+            "adjustment_basis": "synthetic_not_applicable",
+            "timestamp_semantics": "bar_end_available",
+        },
+        "event_definition": {**event, "availability": "second_trough_confirmable"},
+        "primary_claim": {
+            "estimand": "event_minus_matched_control_arithmetic_return",
+            "endpoint": "forward_arithmetic_return",
+            "horizon_trading_minutes": 240,
+            "direction": "positive",
+            "minimum_effect_return": 0.0025,
+        },
+        "analysis_plan": default_analysis_plan_v2(horizon_bars=4),
+    }
+
+
+def test_hypothesis_card_renders_resolved_draft_complete() -> None:
+    from alpha_cli.research_gate_packet import research_hypothesis_card
+
+    card = research_hypothesis_card(_double_bottom_4h_draft(resolved=True))
     assert card["card_schema"] == "HypothesisCardV1"
     assert card["total_fields"] == 14
     by_id = _card_by_field(card)
@@ -204,10 +317,8 @@ def test_hypothesis_card_renders_resolved_draft_complete() -> None:
 
 def test_hypothesis_card_reports_unresolved_material_fields_honestly() -> None:
     from alpha_cli.research_gate_packet import research_hypothesis_card
-    from alpha_cli.research_intake import draft_exploration_contract
 
-    payload = draft_exploration_contract("SPY bounces after double bottoms on the 4h chart")
-    card = research_hypothesis_card(payload)
+    card = research_hypothesis_card(_double_bottom_4h_draft(resolved=False))
     by_id = _card_by_field(card)
     assert by_id["population"]["status"] == "missing"
     assert by_id["condition_event"]["status"] == "partial"  # availability is UNRESOLVED
@@ -268,9 +379,8 @@ def test_scorecard_is_honest_for_a_fresh_unresolved_case() -> None:
         derive_research_scorecard,
         research_scorecard_inputs,
     )
-    from alpha_cli.research_intake import draft_exploration_contract
 
-    payload = draft_exploration_contract("SPY bounces after double bottoms on the 4h chart")
+    payload = _double_bottom_4h_draft(resolved=False)
     summary: dict[str, object] = {
         "project_id": "project-1",
         "phase": "triage",
@@ -450,42 +560,6 @@ def test_evidence_hub_partitions_closed_case_findings_for_and_against(
         }
 
 
-def test_scorecard_data_quality_reflects_registered_datasets_and_audits() -> None:
-    from alpha_cli.research_gate_packet import derive_research_scorecard
-    from tests.unit.test_research_control_store import _payload
-
-    base_summary: dict[str, object] = {
-        "project_id": "project-1",
-        "phase": "deep_research",
-        "execution_state": "idle",
-        "next_action": "Continue.",
-        "research_decision": None,
-        "d2_state": "sealed",
-        "attempt_count": 1,
-    }
-    payload = _payload("sp_" + "0" * 64)
-
-    def scorecard_with(datasets: list[dict[str, object]]) -> dict[str, str]:
-        from alpha_cli.research_gate_packet import research_scorecard_inputs
-
-        inputs = research_scorecard_inputs(base_summary, payload, packet=None, datasets=datasets)
-        return _dimension_states(derive_research_scorecard(inputs))
-
-    def dataset(blocking: int | None, limiting: int | None) -> dict[str, object]:
-        latest = (
-            None
-            if blocking is None
-            else {"summary": {"blocking_count": blocking, "limiting_count": limiting}}
-        )
-        return {"ref_id": "rd_" + "1" * 64, "latest_audit": latest}
-
-    assert scorecard_with([])["data_quality"] == "not_tested"
-    assert scorecard_with([dataset(None, None)])["data_quality"] == "adequate"
-    assert scorecard_with([dataset(2, 0)])["data_quality"] == "blocked"
-    assert scorecard_with([dataset(0, 1)])["data_quality"] == "weak"
-    assert scorecard_with([dataset(0, 0)])["data_quality"] == "strong"
-
-
 def test_evidence_hub_data_section_lists_registered_datasets_without_touching_effect_dimensions(
     tmp_path: Path,
 ) -> None:
@@ -493,18 +567,16 @@ def test_evidence_hub_data_section_lists_registered_datasets_without_touching_ef
 
     from alpha_cli.control_store import ControlStore as _Store
     from alpha_cli.research_gate_packet import research_evidence_hub_projection
-    from alpha_cli.research_intake import draft_exploration_contract
 
     store = _Store(tmp_path)
-    idea = "AAPL drifts after gap days"
     captured = store.capture_research_case(
-        name=idea,
-        hypothesis=idea,
+        name="AAPL drifts after gap days",
+        hypothesis="AAPL drifts after gap days",
         falsification_criterion="Reject when required negative controls or power fail.",
-        draft_payload=draft_exploration_contract(idea),
-        created_by="codex",
-        next_action="Define a bounded hypothesis and assess the missing research operator.",
-        responsibility="codex",
+        draft_payload=_double_bottom_4h_draft(resolved=False),
+        created_by="owner",
+        next_action="Owner answers the 3 material definition questions in one batch.",
+        responsibility="owner",
     )
     project_id = str(_cast(dict[str, object], captured["project"])["project_id"])
     # Bind the active contract's fingerprint to a registrable instrument for this test.
@@ -592,6 +664,42 @@ def test_evidence_hub_data_section_lists_registered_datasets_without_touching_ef
     assert states["falsification"] == "not_tested"
 
 
+def test_scorecard_data_quality_reflects_registered_datasets_and_audits() -> None:
+    from alpha_cli.research_gate_packet import derive_research_scorecard
+    from tests.unit.test_research_control_store import _payload
+
+    base_summary: dict[str, object] = {
+        "project_id": "project-1",
+        "phase": "deep_research",
+        "execution_state": "idle",
+        "next_action": "Continue.",
+        "research_decision": None,
+        "d2_state": "sealed",
+        "attempt_count": 1,
+    }
+    payload = _payload("sp_" + "0" * 64)
+
+    def scorecard_with(datasets: list[dict[str, object]]) -> dict[str, str]:
+        from alpha_cli.research_gate_packet import research_scorecard_inputs
+
+        inputs = research_scorecard_inputs(base_summary, payload, packet=None, datasets=datasets)
+        return _dimension_states(derive_research_scorecard(inputs))
+
+    def dataset(blocking: int | None, limiting: int | None) -> dict[str, object]:
+        latest = (
+            None
+            if blocking is None
+            else {"summary": {"blocking_count": blocking, "limiting_count": limiting}}
+        )
+        return {"ref_id": "rd_" + "1" * 64, "latest_audit": latest}
+
+    assert scorecard_with([])["data_quality"] == "not_tested"
+    assert scorecard_with([dataset(None, None)])["data_quality"] == "adequate"
+    assert scorecard_with([dataset(2, 0)])["data_quality"] == "blocked"
+    assert scorecard_with([dataset(0, 1)])["data_quality"] == "weak"
+    assert scorecard_with([dataset(0, 0)])["data_quality"] == "strong"
+
+
 _CHECKLIST_QUESTION_IDS = [
     "effect_exists",
     "practical_magnitude",
@@ -630,9 +738,8 @@ def test_checklist_binds_all_fourteen_questions_for_a_fresh_case() -> None:
         derive_research_checklist,
         research_scorecard_inputs,
     )
-    from alpha_cli.research_intake import draft_exploration_contract
 
-    payload = draft_exploration_contract("SPY bounces after double bottoms on the 4h chart")
+    payload = _double_bottom_4h_draft(resolved=False)
     summary: dict[str, object] = {
         "project_id": "project-1",
         "phase": "triage",

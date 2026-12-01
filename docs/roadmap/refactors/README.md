@@ -58,7 +58,7 @@ The critical path: `control_store.py` goes when no kept file imports it.
 | Order | Removes the import from |
 |---|---|
 | research-commands-gone (done) | `research_cmds.py`, `_research_cmd_parts.py`, `local_pdf_cmds.py`; deletes `research_stage_completion.py` (only `research_cmds.py` imports it) |
-| research-helpers-gone | `research_study_status.py` |
+| research-helpers-gone (done) | `research_study_status.py` |
 | jobs-without-projects, job-tests-use-job-store | `jobs_cmds.py`, `literature_call.py`, the kept job tests |
 | control-store-gone | the store, its schema, `_ml_observation_store.py` |
 

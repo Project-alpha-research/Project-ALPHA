@@ -137,7 +137,7 @@ another package is named.
 | `figures/` | `figure_cache` (`FIGURE_ROOT`) | Rendered figure cache keyed by run, figure and format. |
 | `control/` | `control_store`, `_suite` | `workstation.sqlite3` control plane (projects, jobs, evidence, owner receipts) and `control/ml` worker exchanges. |
 | `research/` | `control_store` (the `alpha research` commands that wrote most of it are gone) | Research-case objects, literature worker extractions and per-project research files. |
-| `research_executions/` | `research_execution` | Per-execution directories for governed research runs, keyed by execution digest. |
+| `research_executions/` | none (`research_execution` removed) | Old per-execution directories for governed research runs, keyed by execution digest; nothing writes them any more. |
 | `diagnostics/` | none (`alpha research diagnostic` removed) | Old digest-keyed research diagnostic outputs; nothing writes them any more. |
 | `scans/` | `scan_cmds` | Pattern/hypothesis scan outputs. |
 | `labels/` | `labels_cmds` | Immutable `alpha labels` result folders (AFML worker labels and weights), keyed by input hash. |

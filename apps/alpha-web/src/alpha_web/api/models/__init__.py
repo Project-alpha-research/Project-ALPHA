@@ -11,7 +11,6 @@ data_sources: data sources, providers and kronos.
 system: command definitions.
 crypto_data: crypto data contracts.
 risk: risk reports and their nested contracts.
-research_hub: the research compare report shape.
 figures: figure catalogue and metadata.
 market: the stored-bars Market overview.
 follow: the Today screen's reads of followed ideas.

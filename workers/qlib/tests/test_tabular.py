@@ -22,11 +22,8 @@ from alpha_qlib_worker.contract import (
 )
 from alpha_qlib_worker.diagnostics import _diagnostic_signal_analysis
 from alpha_qlib_worker.fold_inputs import _normalize_features
-from alpha_qlib_worker.real import (
-    _MemoryDataset,
-    _qlib_frame,
-    run_real,
-)
+from alpha_qlib_worker.qlib_runtime import _MemoryDataset, _qlib_frame
+from alpha_qlib_worker.real import run_real
 from alpha_qlib_worker.tabular import backend_capabilities, require_backend, resolve_parameters
 from alpha_qlib_worker.tabular_adapters import fit_tabular
 

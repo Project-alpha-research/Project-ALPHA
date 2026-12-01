@@ -324,7 +324,7 @@ def _plan_inputs(
             "fit_provenance.py",
         )
         + (("upstream_alpha158.py",) if upstream else ())
-        + (("diagnostics.py",) if split else ())
+        + (("diagnostics.py", "fold_inputs.py") if split else ())
     )
     for name in names:
         (source / name).write_text(f"# synthetic source {name}\n")

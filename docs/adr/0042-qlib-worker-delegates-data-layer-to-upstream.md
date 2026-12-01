@@ -25,9 +25,9 @@ What was hand-written is the data layer:
 - Recipe v2 (opt-in, `native_feature_corrections.py`) replaced 40 columns (8 families x 5
   windows) with real `qlib.data.ops` operators through an in-memory `Expression` leaf; 118
   columns stayed hand-written.
-- `real.py` re-implements normalisation (`_normalize_features`: train-median fill then z-score;
-  `_normalize_label`: per-target population z-score) and feeds models through an in-memory
-  dataset adapter.
+- `fold_inputs.py` re-implements normalisation (`_normalize_features`: train-median fill then
+  z-score; `_normalize_label`: per-target population z-score) and `real.py` feeds models through
+  an in-memory dataset adapter.
 - A separate demo, `apps/alpha-cli/src/alpha_cli/native_qlib_pipeline.py`, runs upstream `qrun`
   on fabricated data; it is not a production path.
 

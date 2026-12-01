@@ -15,7 +15,7 @@ import pytest
 
 from alpha_qlib_worker.feature_recipes import build_features, feature_recipe_diagnostics
 from alpha_qlib_worker.features import alpha158_features
-from alpha_qlib_worker.real import _normalize_features, _normalize_label
+from alpha_qlib_worker.fold_inputs import _normalize_features, _normalize_label
 
 FAMILIES = ("MA", "STD", "VSTD", "RANK", "IMAX", "IMIN", "IMXD", "WVMA")
 WINDOWS = (5, 10, 20, 30, 60)

@@ -31,7 +31,7 @@ _FEATURE_CORRECTION_SOURCES = ("feature_recipes.py", "native_feature_corrections
 # Feature recipe v3 (upstream Alpha158) adds one module on top of the nine-file inventory.
 _UPSTREAM_FEATURE_SOURCES = ("upstream_alpha158.py",)
 # Modules split out of real.py; later split orders add their modules here.
-_SPLIT_WORKER_SOURCES = ("diagnostics.py",)
+_SPLIT_WORKER_SOURCES = ("diagnostics.py", "fold_inputs.py")
 
 
 def _worker_source_names(worker: Path) -> tuple[str, ...]:

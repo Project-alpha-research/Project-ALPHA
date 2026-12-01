@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from alpha_qlib_worker.fit_provenance import FitTrace, row_digest, value_digest
-from alpha_qlib_worker.real import _normalize_features, _normalize_label
+from alpha_qlib_worker.fold_inputs import _normalize_features, _normalize_label
 
 
 def _frame() -> pd.DataFrame:

@@ -31,11 +31,12 @@ Project-wide coding rules. Area files add their own detail and link here. The re
   `alpha_cli` may import all of them.
 - `alpha_web` and `alpha_mcp` sit on top; nothing imports them, and they import only `alpha_core`
   and public `alpha_cli` seams.
-- Contracts: `[tool.importlinter]` in `pyproject.toml`; run `uv run lint-imports`. Sibling modules
-  form no import cycles; an underscore module is imported only inside its parent package (three old
-  exceptions). Never add an `ignore_imports` line without an ADR; recorded old edges only shrink
-  (ADR-0057). A contract keeps the kept features (final check, `alpha test`, `alpha setup`, the
-  ledger, jobs) off the old research-case modules, so those can be deleted without touching them.
+- Contracts: `[tool.importlinter]` in `pyproject.toml` (`uv run lint-imports`). No sibling import
+  cycles; underscore modules stay in their parent package. `alpha_cli` layers, top first: `*_cmds`,
+  `spine`, `toolbox`+`figures`, `_*` and stores; none imports up, even indirectly. No
+  `ignore_imports` line without an ADR; recorded old edges only shrink (ADR-0057). The kept
+  features (final check, `alpha test`, `alpha setup`, ledger, jobs) import no old research-case
+  module, so those can go without touching them.
 - Workers (`workers/*`) are separate uv projects; no root package imports them.
 
 ## Subprocess boundary

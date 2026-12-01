@@ -203,6 +203,8 @@ filterwarnings = [
 ]
 
 [tool.coverage.run]
+# sys.monitoring tracer: ~31% faster than ctrace on a sixth of the tests, same changed lines.
+core = "sysmon"
 source = [
     "alpha_core",
     "alpha_data",

@@ -3,8 +3,7 @@
     "apps/alpha-cli/src/alpha_cli/control_store.py": 13512,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 3445,
     "apps/alpha-cli/src/alpha_cli/research_cmds.py": 3387,
-    "apps/alpha-cli/src/alpha_cli/research_gate_packet.py": 1568,
-    "workers/qlib/src/alpha_qlib_worker/real.py": 1578
+    "apps/alpha-cli/src/alpha_cli/research_gate_packet.py": 1568
   },
   "functions": {
     "apps/alpha-cli/src/alpha_cli/_artifacts.py::write_execution_trace": 325,
@@ -72,7 +71,7 @@
     "scripts/gate_preflight.py::freshness_index_alignment": 158,
     "scripts/harness_quant.py::mutate": 180,
     "scripts/mutation_sweep.py::aggregate": 158,
-    "workers/qlib/src/alpha_qlib_worker/real.py::_diagnostic_signal_analysis": 168,
+    "workers/qlib/src/alpha_qlib_worker/diagnostics.py::_diagnostic_signal_analysis": 168,
     "workers/qlib/src/alpha_qlib_worker/real.py::_fold_model": 394,
     "workers/qlib/src/alpha_qlib_worker/real.py::_run_real": 169,
     "workers/qlib/src/alpha_qlib_worker/tabular_adapters.py::fit_tabular": 329,

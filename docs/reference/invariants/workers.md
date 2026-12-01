@@ -53,7 +53,7 @@ On this page: [Shared rules](#shared-rules), [Qlib worker](#qlib-worker), [Liter
 - Feature recipe version 1 is the default. Version 3 (opt-in) computes all 158 Alpha158 columns and the fold normalisation with upstream Qlib
   (`upstream_alpha158.py`); the parity test against Qlib's own provider and handler must stay exact. Version 2 is a legacy 40-column correction. The recipe is
   part of `config_hash`, which prediction readers enforce: never reuse a model just because feature names match.
-- Versions 1 and 2 (`features.py`, `native_feature_corrections.py`, the v1 normalisation in `fold_inputs.py`) exist only to reproduce stored results: never change
+- Versions 1 and 2 (`features.py`, `native_feature_corrections.py`, the v1 normalisation in `fold_inputs.py`) only reproduce stored results: never change
   their formulas. Their golden values are compared by value (1e-9), not by byte digest: recomputation is bit-identical on one machine only.
 - `VWAP0` is a typical-price proxy in every recipe, never exchange VWAP, and every v3 result names it.
 - Version 3 does not become the default until its per-model processor choice is measured on real data

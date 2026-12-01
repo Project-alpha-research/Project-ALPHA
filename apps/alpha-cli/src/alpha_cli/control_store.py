@@ -7375,8 +7375,8 @@ class ControlStore:
         timestamp = _at(at)
         with self._transaction(write=True) as connection:
             contract = self._require_research_contract(connection, project_id, contract_id)
-            review = self._latest_research_review(connection, contract_id)
             phase = self._latest_research_phase(connection, project_id)
+            review = self._latest_research_review(connection, contract_id)
             d2 = self._latest_research_d2(connection, project_id)
             confirmation_path = contract["scope"] == "confirmation" and (
                 _research_review_state(review) == "approved"

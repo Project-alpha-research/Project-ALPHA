@@ -14,10 +14,10 @@ sources:
 
 Every automated check, the breakage it exists to catch, where it runs and how long it takes.
 Pull requests merge on the one required check, `ci-ok`. Times are wall time on GitHub's
-standard runners, measured on pull request #134 (run 43482233439, 2026-11-13) unless marked otherwise.
+standard runners, measured on PR #134 (run 43482233439, 2026-11-13) unless marked otherwise.
 `tests/unit/test_checks_reference.py` fails when a CI job or a pytest marker is missing here.
-A DRAFT pull request runs only `changes` and `static`, and its `ci-ok` fails on purpose with a message. The full run starts when the pull
-request is marked ready (`gh pr ready <number>`).
+A DRAFT pull request runs only `changes` and `static`; its `ci-ok` fails on purpose with a message. The full run starts when it
+is marked ready (`gh pr ready <number>`).
 
 Tiers: **PR** runs on every pull request and in the merge queue. **main** runs in the merge queue,
 on the commit that will land, and not on a pull request (owner decision 2026-11-22: a pull request runs
@@ -51,6 +51,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | code size (`tests/unit/test_code_size.py`, in `tests`) | a new file over 1,500 lines or function over 150, growth, a baseline entry added | PR | 3 s |
 | readability (`tests/unit/test_complexipy_snapshot.py`, in `tests`) | a new function over complexity 60, growth, a snapshot entry added | PR | ~1 s |
 | dead code (vulture, in `tests`) | unused arguments, variables, unreachable code | PR | ~20 s |
+| copied code (jscpd, in `tests`) | a new copied block | PR | ~1 s |
 | determinism, identity and golden tests (inside `tests`) | a result that is not byte-stable across fresh processes | PR | in `tests` |
 | `coverage` job: changed product lines (`packages/*/src`, `apps/*/src`) | new or changed code without tests (below 85% of changed lines) | main | 30 s |
 | `coverage`: whole-suite line coverage | nothing (reported in the job summary, never gated) | PR | in `coverage` |
@@ -77,7 +78,7 @@ is PR, but only when the job's files, workflow or gate changed.
 
 - `gh workflow run mutation-weekly.yml --ref <branch> -f module=<path>` runs one module's fragments
   and skips `aggregate` (a partial sweep is not a sweep).
-- On CI the doctor's machine-readiness section (setup state of a development machine) is listed, never enforced.
+- On CI the doctor's machine-readiness section is listed, never enforced.
 - Re-measure times from `gh run view <id> --json jobs` and update the column in the same change.
 - Shard balance comes from `scripts/gate_test_durations.json`; refresh it from the `test-durations`
   artifact of a recent run (`gate.py durations`). Stale times unbalance shards but never drop tests.

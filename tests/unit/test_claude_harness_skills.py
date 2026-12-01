@@ -10,7 +10,7 @@ stubbed. Skill wording is reviewed in the pull request, not pinned here.
 
 from __future__ import annotations
 
-import gate
+import gate_doctor
 import pytest
 
 from tests.unit._harness_support import REPO_ROOT
@@ -43,8 +43,8 @@ class TestStubRegistry:
 
     def test_stub_and_canonical_frontmatter_name_the_skill(self) -> None:
         for name in _stub_names():
-            stub = gate._frontmatter((STUB_DIR / name / "SKILL.md").read_text())
-            canonical = gate._frontmatter((CANONICAL_DIR / name / "SKILL.md").read_text())
+            stub = gate_doctor._frontmatter((STUB_DIR / name / "SKILL.md").read_text())
+            canonical = gate_doctor._frontmatter((CANONICAL_DIR / name / "SKILL.md").read_text())
             assert stub.get("name") == name, f"{name}: stub frontmatter name mismatch"
             assert canonical.get("name") == name, f"{name}: canonical frontmatter name mismatch"
             assert stub.get("description"), f"{name}: stub needs a description for discovery"
@@ -62,6 +62,6 @@ def test_every_skill_an_agent_preloads_exists() -> None:
     agents = sorted((REPO_ROOT / ".claude" / "agents").glob("*.md"))
     assert agents
     for agent in agents:
-        fields = gate._frontmatter(agent.read_text())
+        fields = gate_doctor._frontmatter(agent.read_text())
         for name in filter(None, (s.strip() for s in fields.get("skills", "").split(","))):
             assert (STUB_DIR / name / "SKILL.md").is_file(), f"{agent.name} preloads {name}"

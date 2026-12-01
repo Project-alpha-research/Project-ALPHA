@@ -23,7 +23,7 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
 |---|---|---|
 | File size | at most 800 lines | `tests/unit/test_code_size.py` (today 1,500; order code-size-strict-limits sets 800) |
 | Function size | at most 80 lines | the same test (today 150) |
-| Old offenders | recorded once; the list only shrinks | [size baseline](../../../.claude/code-size-baseline.json), `test_code_size_baseline_true_up.py` |
+| Old offenders | recorded once; the list only shrinks | [size baseline](../../../tests/fixtures/code-size-baseline.json), `test_code_size_baseline_true_up.py` |
 | Imports | one layered graph | `uv run lint-imports`; [§ Import layers](../../reference/invariants/engineering.md#import-layers) |
 | Helpers | one home each | semgrep; [§ One home per helper](../../reference/invariants/engineering.md#one-home-per-helper) |
 | File purpose | its first docstring or comment line says what it holds | `fs.py map` prints it |

@@ -1,10 +1,10 @@
 """Guard product files an agent cannot hold in its head.
 
 Files may have at most 1,500 lines and functions at most 150 lines. Today's offenders are capped
-at their current size in ``.claude/code-size-baseline.json``, which only shrinks as oversized code
-is split or shortened: every entry must equal the current size, and compared with the baseline on
-``origin/main`` no entry may be added or raised, except that an entry may follow a pure move of
-identical code to a new key. Tests are not measured. The rule:
+at their current size in ``tests/fixtures/code-size-baseline.json``, which only shrinks as
+oversized code is split or shortened: every entry must equal the current size, and compared with
+the baseline on ``origin/main`` no entry may be added or raised, except that an entry may follow a
+pure move of identical code to a new key. Tests are not measured. The rule:
 docs/reference/invariants/engineering.md (Code size).
 """
 
@@ -19,7 +19,7 @@ from typing import TypedDict, cast
 import pytest
 
 ROOT = Path(__file__).parents[2]
-BASELINE_REL = ".claude/code-size-baseline.json"
+BASELINE_REL = "tests/fixtures/code-size-baseline.json"
 BASELINE = ROOT / BASELINE_REL
 MAIN_REF = "origin/main"
 FILE_LIMIT = 1500

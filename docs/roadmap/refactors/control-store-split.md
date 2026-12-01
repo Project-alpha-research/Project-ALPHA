@@ -8,7 +8,7 @@
 main at `89c7706c`). One class, `ControlStore` (lines 2014-13976, 11,963 lines, 221 methods, 95
 public), 64 module-level functions, 84 module constants and 19 type aliases. Schema version 7;
 DDL lives in `_control_schema.py`. 18 of its methods are over the 150-line limit
-(`.claude/code-size-baseline.json`). Ten commits touched it between 2026-10-15 and 2026-11-14.
+(`tests/fixtures/code-size-baseline.json`). Ten commits touched it between 2026-10-15 and 2026-11-14.
 
 | Section | Lines | What |
 |---|---|---|

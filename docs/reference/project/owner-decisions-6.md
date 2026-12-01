@@ -129,7 +129,7 @@ entries are in the first. New entries are appended at the end of this file.
 - **Said:** the answers "Strict" and "Yes, record and switch on" (question prompt).
 - **Decided:** a function has at most 80 lines, complexity 15 and 8 parameters; a file has at most 800 lines;
   `tests/unit/test_code_size.py` moves to 800 and 80; today's longer files and functions are recorded once in
-  `.claude/code-size-baseline.json` and only such items may be added; the list only shrinks; code over the old limits (1,500 and 150)
-  still may not grow.
+  `.claude/code-size-baseline.json` (moved to tests/fixtures/code-size-baseline.json on 2026-12-02) and only such items
+  may be added; the list only shrinks; code over the old limits (1,500 and 150) still may not grow.
 - **Context:** an AI builder cannot hold a long file or function in its head.
 - **Governs:** [engineering § Code size](../invariants/engineering.md#code-size) and order code-size-strict-limits.

@@ -14,7 +14,7 @@ from types import ModuleType
 from typing import cast
 
 ROOT = Path(__file__).parents[2]
-BASELINE = ROOT / ".claude" / "code-size-baseline.json"
+BASELINE = ROOT / "tests" / "fixtures" / "code-size-baseline.json"
 GATE = ROOT / "tests" / "unit" / "test_code_size.py"
 
 

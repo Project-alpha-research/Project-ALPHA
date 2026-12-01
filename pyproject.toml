@@ -58,6 +58,7 @@ dev = [
     "pytest-xdist>=3.6",
     "httpx2>=0.1",
     "diff-cover==11.0.1",
+    "complexipy==8.3.0",
 ]
 
 [tool.ruff]
@@ -234,6 +235,13 @@ skip_covered = true
 # is guarded by `gate.py lint-harness` against .claude/harness-baseline.json.
 fail_under = 85
 include = ["packages/*/src/**/*.py", "apps/*/src/**/*.py"]
+
+[tool.complexipy]
+# Cognitive complexity per function; today's offenders are in complexipy-snapshot.json, which only
+# shrinks. The rule: docs/reference/code-size.md (Readability (complexipy)).
+paths = ["packages", "apps", "workers", "scripts"]
+exclude = ["**/tests/**", "**/_vendor/**", "apps/alpha-web/frontend/**"]
+max-complexity-allowed = 60
 
 [tool.importlinter]
 root_packages = [

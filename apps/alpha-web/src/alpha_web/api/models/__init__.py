@@ -1,6 +1,6 @@
 """Strict response contracts for the workstation API.
 
-_base: shared strict bases, regexes and validators.
+_base: the shared strict base model.
 errors: api error responses.
 runs: run contexts, listings, details and job status.
 rules: rules and daily rule evidence.
@@ -20,12 +20,7 @@ series: the stored series of one run for the interactive tear sheet.
 
 from __future__ import annotations
 
-from ._base import _LOWER_HEX_16 as _LOWER_HEX_16
-from ._base import _LOWER_HEX_64 as _LOWER_HEX_64
 from ._base import StrictModel as StrictModel
-from ._base import _canonical_point_id as _canonical_point_id
-from ._base import _canonical_utc_z as _canonical_utc_z
-from ._base import _FrozenSemanticModel as _FrozenSemanticModel
 from .charts import ArchiveChartDataset as ArchiveChartDataset
 from .charts import ArchiveChartDatasets as ArchiveChartDatasets
 from .charts import Candle as Candle

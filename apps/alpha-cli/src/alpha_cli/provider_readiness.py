@@ -222,7 +222,7 @@ def _alpaca_check() -> tuple[tuple[str, ...], dict[str, object]]:
 def _coingecko_check() -> tuple[tuple[str, ...], dict[str, object]]:
     import os
 
-    api_key = os.environ.get("ALPHA_COINGECKO_API_KEY", "")
+    api_key = os.environ.get("ALPHA_COINGECKO_API_KEY", "")  # noqa: TID251
     payload = fetch_coingecko_demo(coingecko_demo_request("ping", {}, api_key=api_key))
     try:
         raw = json.loads(payload)

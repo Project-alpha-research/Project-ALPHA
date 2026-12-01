@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from alpha_cli import _artifacts, _forecast
+from alpha_cli import _artifacts, _forecast, _run_sidecars
 from alpha_forecast import FakeForecaster
 from tests.fixtures.forecast_fixtures import daily_bars
 
@@ -31,10 +31,10 @@ def test_run_sidecar_failure_never_publishes_manifest(
             raise OSError("disk full")
         original(path, writer)
 
-    monkeypatch.setattr(_artifacts, "publish_artifact", fail_second)
+    monkeypatch.setattr(_run_sidecars, "publish_artifact", fail_second)
     rdir = tmp_path / "runs" / "0123456789abcdef"
     with pytest.raises(OSError, match="disk full"):
-        _artifacts.write_run(
+        _run_sidecars.write_run(
             rdir,
             manifest={"run_id": "0123456789abcdef"},
             equity=[(datetime(2026, 1, 1, tzinfo=UTC), 1.0)],
@@ -57,7 +57,7 @@ def test_concurrent_identical_run_writers_publish_one_complete_set(tmp_path: Pat
     }
 
     def write() -> None:
-        _artifacts.write_run(
+        _run_sidecars.write_run(
             rdir,
             manifest=manifest,
             equity=[(datetime(2026, 1, 1, tzinfo=UTC), 1.0)],

@@ -41,8 +41,7 @@ mutants/
 # macOS
 .DS_Store
 
-# Node / frontend build (the BUILT assets under src/alpha_web/static/app ARE committed;
-# node_modules + TS build info are not)
+# Node / frontend build: node_modules and TS build info are not committed
 node_modules/
 coverage/
 apps/alpha-web/frontend/playwright-report/

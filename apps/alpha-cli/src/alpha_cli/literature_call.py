@@ -53,7 +53,7 @@ def _run_literature_worker(argv: list[str], *, timeout_seconds: int = 180) -> di
         "UV_OFFLINE": "1",
     }
     with ExitStack() as cleanup:
-        configured_cache = os.environ.get("UV_CACHE_DIR")
+        configured_cache = os.environ.get("UV_CACHE_DIR")  # noqa: TID251
         if configured_cache is None:
             cache_dir = cleanup.enter_context(
                 tempfile.TemporaryDirectory(prefix="alpha-literature-uv-cache-")

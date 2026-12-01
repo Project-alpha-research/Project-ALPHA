@@ -176,7 +176,7 @@ def _resolve_port() -> int:
     :class:`alpha_core.AlphaError` naming the variable and value — never a silent fallback.
     """
     for name in ("ALPHA_WEB_PORT", "PORT"):
-        raw = os.environ.get(name)
+        raw = os.environ.get(name)  # noqa: TID251
         if raw is None:
             continue
         try:

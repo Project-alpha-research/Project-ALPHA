@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, model_validator
 
 
-class Bar(BaseModel):
+class Bar(BaseModel):  # type: ignore[explicit-any]
     """A single OHLCV bar for one instrument.
 
     ``ts`` is the tz-aware bar timestamp; daily bars are date-keyed and stamped at the session
@@ -45,7 +45,7 @@ class Bar(BaseModel):
         return self
 
 
-class DecisionTrace(BaseModel):
+class DecisionTrace(BaseModel):  # type: ignore[explicit-any]
     """One observed strategy decision at the close-time event that produced a target."""
 
     model_config = ConfigDict(frozen=True)
@@ -67,7 +67,7 @@ class DecisionTrace(BaseModel):
         return self
 
 
-class ExecutionRejectionTrace(BaseModel):
+class ExecutionRejectionTrace(BaseModel):  # type: ignore[explicit-any]
     """A causal opening-quote affordability rejection for an otherwise valid target order."""
 
     model_config = ConfigDict(frozen=True)
@@ -107,7 +107,7 @@ class ExecutionRejectionTrace(BaseModel):
         return self
 
 
-class IndicatorTrace(BaseModel):
+class IndicatorTrace(BaseModel):  # type: ignore[explicit-any]
     """One causal indicator value emitted from the prefix available at a decision timestamp."""
 
     model_config = ConfigDict(frozen=True)
@@ -127,7 +127,7 @@ class IndicatorTrace(BaseModel):
         return self
 
 
-class ChartAnchor(BaseModel):
+class ChartAnchor(BaseModel):  # type: ignore[explicit-any]
     """One causal point in a deterministic vector chart annotation."""
 
     model_config = ConfigDict(frozen=True)
@@ -142,7 +142,7 @@ class ChartAnchor(BaseModel):
         return self
 
 
-class ChartAnnotationTrace(BaseModel):
+class ChartAnnotationTrace(BaseModel):  # type: ignore[explicit-any]
     """A vector annotation emitted by strategy code at decision time, never reconstructed."""
 
     model_config = ConfigDict(frozen=True)
@@ -168,7 +168,7 @@ class ChartAnnotationTrace(BaseModel):
         return self
 
 
-class ValidationOutcome(BaseModel):
+class ValidationOutcome(BaseModel):  # type: ignore[explicit-any]
     """The result of a single validation gate."""
 
     model_config = ConfigDict(frozen=True)

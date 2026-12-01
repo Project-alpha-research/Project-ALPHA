@@ -106,8 +106,8 @@ def test_loop_environment_is_exact_and_names_alpha_classes(tmp_path: Path) -> No
         home=str(tmp_path),
     )
     assert env["QLIB_FACTOR_RUNNER"] == "alpha_factor_runner.AlphaFactorRunner"
-    assert env["QLIB_FACTOR_SUMMARIZER"] == "alpha_factor_judge.AlphaFactorFeedback"
-    assert env["QLIB_FACTOR_SCEN"] == "alpha_factor_judge.AlphaFactorScenario"
+    assert env["QLIB_FACTOR_SUMMARIZER"] == "alpha_factor_feedback.AlphaFactorFeedback"
+    assert env["QLIB_FACTOR_SCEN"] == "alpha_factor_scenario.AlphaFactorScenario"
     assert env["QLIB_FACTOR_CODER"] == "alpha_factor_coder.AlphaFactorCoSTEER"
     assert env["QLIB_FACTOR_HYPOTHESIS_GEN"] == "alpha_factor_judge.AlphaFactorHypothesisGen"
     assert env["FACTOR_CoSTEER_max_loop"] == "2"

@@ -22,9 +22,9 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 from alpha_core import DataError
+from alpha_patterns import FloatArray
 from alpha_strategies.rules import (
     Condition,
-    FloatArray,
     Operand,
     RuleSpec,
     no_value_message,

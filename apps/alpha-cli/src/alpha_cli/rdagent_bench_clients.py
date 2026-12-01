@@ -51,8 +51,8 @@ class GatewayClient:
         ALPHA_BENCH_TOKEN_<MODEL>, the model name in capitals with other characters as `_`.
         With one gateway only, ALPHA_BENCH_GATEWAY_TOKEN also works."""
         name = "ALPHA_BENCH_TOKEN_" + re.sub(r"[^A-Z0-9]", "_", model.upper())
-        token = os.environ.get(name) or (
-            os.environ.get(TOKEN_VARIABLE, "") if len(self.urls) == 1 else ""
+        token = os.environ.get(name) or (  # noqa: TID251
+            os.environ.get(TOKEN_VARIABLE, "") if len(self.urls) == 1 else ""  # noqa: TID251
         )
         if not token:
             raise BenchError(f"Set {name} to the token of the gateway for '{model}'.")

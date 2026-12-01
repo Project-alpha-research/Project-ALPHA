@@ -88,7 +88,7 @@ vol-target sizing, owner-authored rule specs, and the shared Nautilus lifecycle 
 
 ## Source identity
 
-- `strategy_fingerprint` hashes `base.py`, `signals.py`, `sizing.py` plus the selected strategy module
+- `strategy_fingerprint` hashes `base.py`, `order_limits.py`, `signals.py`, `sizing.py` plus the selected strategy module
   (`apps/alpha-cli/src/alpha_cli/_identity.py`); the whole package also feeds `execution_fingerprint`
   and the RD-Agent rule profiles ([rdagent § Install and runtimes](rdagent.md#install-and-runtimes)). Any byte change
   makes new run identities. [engineering § Hash-bound source bytes](engineering.md#hash-bound-source-bytes).
@@ -101,7 +101,7 @@ volatility-target sizing, plain all-in sizing, rule specs and the shared paper-s
 and patterns"); only `alpha_cli` composes it. A strategy decides on the close of a bar and fills at
 the next open, never earlier.
 
-- Code: `packages/alpha-strategies/src/alpha_strategies/` (`base.py`, `signals.py`, `sizing.py`,
+- Code: `packages/alpha-strategies/src/alpha_strategies/` (`base.py`, `order_limits.py`, `signals.py`, `sizing.py`,
   one module per strategy, `rule_strategy.py` for rule specs, `rule_paths.py` for whole-path rule signals).
 - Tests: `tests/unit/test_*strategy*.py`, `tests/unit/test_signals*.py`, `tests/unit/test_sizing*.py`,
   `tests/unit/test_rules_*.py`, `tests/unit/test_entry_gap_sizing.py`; bias guards `tests/bias_guards/test_momentum_signal_lookahead.py`,

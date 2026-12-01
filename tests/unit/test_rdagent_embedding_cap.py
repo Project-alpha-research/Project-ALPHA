@@ -17,7 +17,7 @@ import pytest
 
 from tests.unit._rdagent_support import coder_parts
 from tests.unit.test_rdagent_factor_launch import launch, loop_calls
-from workers.rdagent import gateway_budget, gateway_chat
+from workers.rdagent import gateway_budget, gateway_chat, gateway_provider
 from workers.rdagent import model_gateway as gw
 
 
@@ -28,12 +28,15 @@ def model(monkeypatch: pytest.MonkeyPatch) -> Iterator[gw.Gateway]:
 
     # This sandbox marks /tmp as a git tree too. Directory policy has its own tests;
     # this fixture isolates accounting and never opens a socket or a real provider.
+    # Its data dir is the system temp folder.
     def storage_only(settings: gw.Settings) -> None:
         settings.state_dir.mkdir(exist_ok=True)
 
     monkeypatch.setattr(gw.Settings, "validate", storage_only)
-    monkeypatch.setattr(gw, "post_json", local_post)
-    with tempfile.TemporaryDirectory(prefix="embedding-cap-", dir="/tmp") as directory:
+    monkeypatch.setattr(gateway_provider, "post_json", local_post)
+    with tempfile.TemporaryDirectory(
+        prefix="embedding-cap-", dir=tempfile.gettempdir()
+    ) as directory:
         yield gw.Gateway(gw.Settings(data_dir=Path(directory), run_id="test", chat_route="fake"))
 
 
@@ -151,7 +154,7 @@ def test_local_chunk_retry_uses_local_guard(
     def refuse(*args: Any, **kwargs: Any) -> dict[str, Any]:
         raise gw.GatewayError(400, "input_too_long", "input too long")
 
-    monkeypatch.setattr(gw, "post_json", refuse)
+    monkeypatch.setattr(gateway_provider, "post_json", refuse)
     model.budget.write(
         {
             "schema_version": 1,
@@ -326,7 +329,7 @@ def test_embedding_money_accounting_is_unchanged(
     model.settings.api_price_in_per_mtok = 1000.0
     model.embedding_backend = PaidLikeOllama(model.settings)
     embed(model)
-    monkeypatch.setattr(gw, "post_json", broken)
+    monkeypatch.setattr(gateway_provider, "post_json", broken)
     with pytest.raises(gw.GatewayError, match="no vectors"):
         embed(model)
     state = model.budget.status()["runs"]["test"]
@@ -375,7 +378,7 @@ def test_provider_batch_requests_stop_at_embedding_cap(
             "data": [{"index": i, "embedding": [1.0]} for i in range(len(body["input"]))],
         }
     )
-    monkeypatch.setattr(gw, "post_json", sent)
+    monkeypatch.setattr(gateway_provider, "post_json", sent)
     with pytest.raises(gw.GatewayError, match="EMBEDDING_CALLS_PER_RUN"):
         model.embeddings({"model": "alpha-embed", "input": [str(i) for i in range(33)]})
     assert sent.call_count == 1
@@ -399,7 +402,7 @@ def test_successful_batch_is_cached_even_when_later_batch_hits_cap(
             "data": [{"index": i, "embedding": [float(t)]} for i, t in enumerate(body["input"])],
         }
 
-    monkeypatch.setattr(gw, "post_json", post)
+    monkeypatch.setattr(gateway_provider, "post_json", post)
     with pytest.raises(gw.GatewayError, match="EMBEDDING_CALLS_PER_RUN"):
         model.embeddings({"model": "alpha-embed", "input": [str(i) for i in range(33)]})
     assert model.embeddings({"model": "alpha-embed", "input": "0"})["data"][0]["embedding"] == [0.0]

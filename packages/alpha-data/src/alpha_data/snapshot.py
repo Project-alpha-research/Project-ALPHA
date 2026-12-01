@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
@@ -14,12 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from alpha_core import DataError
+from alpha_core.fingerprint import sha256_file
 from alpha_data.store import ParquetStore
 from alpha_data.timeframe import parse_timeframe
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _verified_manifest_path(snapshot_dir: Path, value: object, *, label: str) -> Path:
@@ -48,7 +44,7 @@ def _verify_manifest_file(
     expected = entry.get(f"{kind}_sha256")
     if not isinstance(expected, str) or len(expected) != 64:
         raise DataError(f"invalid snapshot {kind} hash for {symbol}")
-    if not path.is_file() or path.is_symlink() or _sha256(path) != expected:
+    if not path.is_file() or path.is_symlink() or sha256_file(path) != expected:
         raise DataError(f"snapshot integrity failure for {symbol} {kind} ({path})")
 
 
@@ -131,7 +127,7 @@ def _copy_snapshot_files(
             bars_dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(bars_src, bars_dst)
             entry: dict[str, Any] = {
-                "bars_sha256": _sha256(bars_dst),
+                "bars_sha256": sha256_file(bars_dst),
                 "bars_file": f"bars/{bars_rel.as_posix()}",
             }
             actions_src = store._actions_path(sym)  # noqa: SLF001
@@ -140,7 +136,7 @@ def _copy_snapshot_files(
                 actions_dst = staging / "actions" / actions_rel
                 actions_dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(actions_src, actions_dst)
-                entry["actions_sha256"] = _sha256(actions_dst)
+                entry["actions_sha256"] = sha256_file(actions_dst)
                 entry["actions_file"] = f"actions/{actions_rel.as_posix()}"
             expected = {
                 "source": source,
@@ -163,7 +159,7 @@ def _copy_snapshot_files(
                 provenance_dst = staging / "provenance" / provenance_rel
                 provenance_dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(provenance_src, provenance_dst)
-                entry["provenance_sha256"] = _sha256(provenance_dst)
+                entry["provenance_sha256"] = sha256_file(provenance_dst)
                 entry["provenance_file"] = f"provenance/{provenance_rel.as_posix()}"
             sym_manifest[sym] = entry
     return sym_manifest
@@ -267,7 +263,7 @@ def snapshot_manifest_hash(snapshot_dir: Path, *, timeframe: str = "1D") -> str:
     snapshot contract while still failing loudly if any referenced content has been modified.
     """
     verify_snapshot(snapshot_dir, timeframe=timeframe)
-    return _sha256(snapshot_dir / "manifest.json")
+    return sha256_file(snapshot_dir / "manifest.json")
 
 
 def _manifest_timeframe(manifest: dict[str, Any]) -> str:

@@ -3,13 +3,7 @@
     "apps/alpha-cli/src/alpha_cli/control_store.py": 13512,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 3445,
     "apps/alpha-cli/src/alpha_cli/research_cmds.py": 3387,
-    "apps/alpha-cli/src/alpha_cli/research_gate_packet.py": 1568,
-<<<<<<< HEAD
-    "apps/alpha-web/src/alpha_web/_ml.py": 1739
-=======
-    "apps/alpha-web/src/alpha_web/_ml.py": 1720,
-    "workers/qlib/src/alpha_qlib_worker/real.py": 1578
->>>>>>> 694fcc96c18b5cc4e378f8c2f05f3f53017c388d
+    "apps/alpha-cli/src/alpha_cli/research_gate_packet.py": 1568
   },
   "functions": {
     "apps/alpha-cli/src/alpha_cli/_artifacts.py::write_execution_trace": 325,

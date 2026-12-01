@@ -33,7 +33,7 @@ import numpy as np
 
 from alpha_core import DataError
 from alpha_patterns.indicators import rolling_mean
-from alpha_patterns.series import OHLCV, FloatArray, IntArray
+from alpha_patterns.series import OHLCV, BoolArray, FloatArray, IntArray
 from alpha_patterns.swings import Swing, find_swings
 from alpha_patterns.trendline import Scale
 
@@ -329,7 +329,7 @@ class WedgePanel:
     the structure a trader would be watching.
     """
 
-    active: np.ndarray  # bool
+    active: BoolArray
     kind_code: IntArray  # 0 = none, else KIND_CODES
     bars_past_apex: IntArray  # negative before the apex, positive after; 0 when inactive
     width: FloatArray  # current (upper - lower) / lower, NaN when inactive

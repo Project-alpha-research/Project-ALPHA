@@ -20,8 +20,13 @@ from tests.fixtures.cli_fixtures import seed_store
 # Pin change (2026-11-22): the identity payload no longer holds the health verdict, a whole-file
 # fingerprint or the held-back count, so the run id and test id moved; the idea id did not.
 # Pin change (2026-11-22, #393): a spec without costs takes its class cost; all ids moved.
-PINNED_RUN_ID = "c38137c941f86f0f"
-PINNED_TEST_ID = "97ce8384b281b0b4"
+# Pin change (2026-12-01): type-only edits to alpha_strategies base.py and rules.py move the
+# strategy fingerprint, so the run id and test id moved; the idea id and verdict did not.
+# Pin change (2026-12-01): PaperRiskLimits and normalize_order_quantity moved unchanged from
+# base.py to order_limits.py, which the strategy fingerprint now also hashes; the run id and
+# test id moved; the idea id and verdict did not.
+PINNED_RUN_ID = "506ac60e96526078"
+PINNED_TEST_ID = "01998483de85f206"
 PINNED_IDEA_ID = "9d09feec665da1c6"
 PINNED_VERDICT = "C"
 FORBIDDEN_WORDS = re.compile(r"\b(supported|rejected|pass|fail|profit)\b", re.IGNORECASE)

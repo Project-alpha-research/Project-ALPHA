@@ -12,7 +12,16 @@ import pytest
 from fastapi import HTTPException
 
 from alpha_mcp import _control
-from alpha_web import _ml
+from alpha_web import (
+    _ml,
+    _ml_exchanges,
+    _ml_experiment_list,
+    _ml_experiment_preflight,
+    _ml_job_process,
+    _ml_job_runner,
+    _ml_json,
+    _ml_service_status,
+)
 from alpha_web.api import ml as ml_api
 
 
@@ -42,18 +51,16 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
 
         return inner
 
+    for name in ("readiness", "service_status"):
+        monkeypatch.setattr(_ml_service_status, name, record(name))
+    for name in ("list_exchanges", "exchange_detail", "exchange_result", "evaluate_exchange"):
+        monkeypatch.setattr(_ml_exchanges, name, record(name))
+    monkeypatch.setattr(_ml_experiment_list, "list_experiments", record("list_experiments"))
     for name in (
-        "readiness",
-        "service_status",
         "list_input_bundles",
         "input_bundle",
         "launch_input_generation",
-        "list_exchanges",
-        "list_experiments",
         "launch_experiment_generation",
-        "exchange_detail",
-        "exchange_result",
-        "evaluate_exchange",
         "exchange_tearsheet",
         "replay_tearsheet",
         "launch_action",
@@ -61,7 +68,9 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
         monkeypatch.setattr(_ml, name, record(name))
     monkeypatch.setattr(_ml, "new_input_id", lambda: input_id)
     monkeypatch.setattr(_ml, "new_exchange_id", lambda: exchange_id)
-    monkeypatch.setattr(_ml, "experiment_preflight", lambda **_: {"ready": True})
+    monkeypatch.setattr(
+        _ml_experiment_preflight, "experiment_preflight", lambda **_: {"ready": True}
+    )
 
     assert ml_api.get_readiness()["name"] == "readiness"
     assert ml_api.get_service_status()["name"] == "service_status"
@@ -101,9 +110,9 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
     )
     assert len(calls) == 18
 
-    assert ml_api._http_error(_ml.MlNotFoundError("missing")).status_code == 404
-    assert ml_api._http_error(_ml.MlBusyError("busy")).status_code == 409
-    assert ml_api._http_error(_ml.MlError("invalid")).status_code == 422
+    assert ml_api._http_error(_ml_json.MlNotFoundError("missing")).status_code == 404
+    assert ml_api._http_error(_ml_json.MlBusyError("busy")).status_code == 409
+    assert ml_api._http_error(_ml_json.MlError("invalid")).status_code == 422
 
     monkeypatch.setattr(_ml, "input_bundle", _boom)
     _expect_http(422, lambda: ml_api.get_input(input_id))
@@ -115,35 +124,35 @@ def test_ml_api_wrappers_cover_happy_paths_and_typed_error_mapping(
 
 
 def test_ml_projection_parsers_and_safe_resource_pages(tmp_path: Path) -> None:
-    with pytest.raises(_ml.MlNotFoundError, match="invalid exchange_id"):
-        _ml.exchange_result("../escape", data_dir=tmp_path)
-    with pytest.raises(_ml.MlError, match="invalid immutable"):
-        _ml._json_object(tmp_path / "missing.json", "record")
+    with pytest.raises(_ml_json.MlNotFoundError, match="invalid exchange_id"):
+        _ml_exchanges.exchange_result("../escape", data_dir=tmp_path)
+    with pytest.raises(_ml_json.MlError, match="invalid immutable"):
+        _ml_json._json_object(tmp_path / "missing.json", "record")
 
     invalid = tmp_path / "invalid.json"
     invalid.write_text("{not-json", encoding="utf-8")
-    with pytest.raises(_ml.MlError, match="invalid immutable"):
-        _ml._json_object(invalid, "record")
+    with pytest.raises(_ml_json.MlError, match="invalid immutable"):
+        _ml_json._json_object(invalid, "record")
     duplicate = tmp_path / "duplicate.json"
     duplicate.write_text('{"value":1,"value":2}', encoding="utf-8")
-    with pytest.raises(_ml.MlError, match="duplicate key"):
-        _ml._json_object(duplicate, "record")
+    with pytest.raises(_ml_json.MlError, match="duplicate key"):
+        _ml_json._json_object(duplicate, "record")
     constant = tmp_path / "constant.json"
     constant.write_text('{"value":NaN}', encoding="utf-8")
-    with pytest.raises(_ml.MlError, match="non-finite"):
-        _ml._json_object(constant, "record")
+    with pytest.raises(_ml_json.MlError, match="non-finite"):
+        _ml_json._json_object(constant, "record")
 
-    with pytest.raises(_ml.MlError, match="invalid object projection"):
-        _ml._object([], "object")
-    with pytest.raises(_ml.MlError, match="invalid objects projection"):
-        _ml._objects({}, "objects")
-    with pytest.raises(_ml.MlError, match="must be finite"):
-        _ml._finite(True, "metric")
-    with pytest.raises(_ml.MlError, match="must be finite"):
-        _ml._finite(float("inf"), "metric")
-    assert _ml._optional_finite(None, "metric") is None
+    with pytest.raises(_ml_json.MlError, match="invalid object projection"):
+        _ml_json._object([], "object")
+    with pytest.raises(_ml_json.MlError, match="invalid objects projection"):
+        _ml_json._objects({}, "objects")
+    with pytest.raises(_ml_json.MlError, match="must be finite"):
+        _ml_json._finite(True, "metric")
+    with pytest.raises(_ml_json.MlError, match="must be finite"):
+        _ml_json._finite(float("inf"), "metric")
+    assert _ml_json._optional_finite(None, "metric") is None
     assert _ml._bounded_series([1.0, 2.0, 3.0], 1) == [3.0]
-    with pytest.raises(_ml.MlError, match="arrays"):
+    with pytest.raises(_ml_json.MlError, match="arrays"):
         _ml._bounded_series({}, 2)
 
     inputs = tmp_path / "control" / "ml" / "inputs"
@@ -160,7 +169,7 @@ def test_ml_projection_parsers_and_safe_resource_pages(tmp_path: Path) -> None:
     exchanges = tmp_path / "control" / "ml" / "exchanges"
     empty = exchanges / ("2" * 32)
     empty.mkdir(parents=True)
-    exchange_page = _ml.list_exchanges(data_dir=tmp_path, limit=10, offset=0)
+    exchange_page = _ml_exchanges.list_exchanges(data_dir=tmp_path, limit=10, offset=0)
     assert exchange_page["items"][0]["status"] == "empty"
     prepared = exchanges / ("3" * 32)
     prepared.mkdir()
@@ -168,8 +177,8 @@ def test_ml_projection_parsers_and_safe_resource_pages(tmp_path: Path) -> None:
         '{"panel":{"sha256":"abc","rows":1},"universe":[]}',
         encoding="utf-8",
     )
-    with pytest.raises(_ml.MlNotFoundError, match="result is not available"):
-        _ml.exchange_result("3" * 32, data_dir=tmp_path)
+    with pytest.raises(_ml_json.MlNotFoundError, match="result is not available"):
+        _ml_exchanges.exchange_result("3" * 32, data_dir=tmp_path)
     tear = _ml.exchange_tearsheet(
         "3" * 32,
         data_dir=tmp_path,
@@ -189,25 +198,25 @@ def test_ml_readiness_status_and_diagnostic_fallbacks(
     (worker / "pyproject.toml").write_text("[project]\nname='worker'\n", encoding="utf-8")
     (worker / "uv.lock").write_text("lock", encoding="utf-8")
     (worker / ".venv" / "pyvenv.cfg").write_text("home=x", encoding="utf-8")
-    monkeypatch.setattr(_ml, "_worker_project", lambda: worker)
+    monkeypatch.setattr(_ml_service_status, "_worker_project", lambda: worker)
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
     monkeypatch.setattr(
-        _ml,
+        _ml_service_status,
         "_heavy_capacity",
         lambda **kwargs: {"busy": False, "active_jobs": [], "limit": 1},
     )
-    ready = _ml.readiness(data_dir=tmp_path)
+    ready = _ml_service_status.readiness(data_dir=tmp_path)
     assert ready["isolation_ready"] is True
     assert ready["worker_environment_present"] is True
 
-    monkeypatch.setattr(_ml, "_has_input_producer", lambda **kwargs: False)
-    status = _ml.service_status(data_dir=tmp_path)
+    monkeypatch.setattr(_ml_service_status, "_has_input_producer", lambda **kwargs: False)
+    status = _ml_service_status.service_status(data_dir=tmp_path)
     assert status["worker_ready"] is False
     assert "producer" in cast(str, status["message"])
 
-    monkeypatch.setattr(_ml, "_has_input_producer", lambda **kwargs: True)
+    monkeypatch.setattr(_ml_service_status, "_has_input_producer", lambda **kwargs: True)
     monkeypatch.setattr(
-        _ml,
+        _ml_service_status,
         "_heavy_capacity",
         lambda **kwargs: {
             "busy": True,
@@ -215,20 +224,25 @@ def test_ml_readiness_status_and_diagnostic_fallbacks(
             "limit": 1,
         },
     )
-    status = _ml.service_status(data_dir=tmp_path)
+    status = _ml_service_status.service_status(data_dir=tmp_path)
     assert status["active_job_id"] == "job-1"
     assert "active" in cast(str, status["message"])
 
-    assert _ml._job_exchange({"request": "invalid"}) is None
-    assert _ml._job_exchange({"request": {"exchange_id": "bad"}}) is None
-    assert _ml._diagnostic_metrics(None) == {
+    assert _ml_experiment_list._job_exchange({"request": "invalid"}) is None
+    assert _ml_experiment_list._job_exchange({"request": {"exchange_id": "bad"}}) is None
+    assert _ml_experiment_list._diagnostic_metrics(None) == {
         "ic": None,
         "rank_ic": None,
         "turnover": None,
         "costed_return": None,
     }
-    assert _ml._diagnostic_metrics({"diagnostics": "invalid"})["ic"] is None
-    assert _ml._diagnostic_metrics({"diagnostics": {"signal_analysis": "invalid"}})["ic"] is None
+    assert _ml_experiment_list._diagnostic_metrics({"diagnostics": "invalid"})["ic"] is None
+    assert (
+        _ml_experiment_list._diagnostic_metrics({"diagnostics": {"signal_analysis": "invalid"}})[
+            "ic"
+        ]
+        is None
+    )
 
 
 def test_ml_durable_job_execution_journals_success_failure_and_timeout(
@@ -241,18 +255,20 @@ def test_ml_durable_job_execution_journals_success_failure_and_timeout(
         journal.append(args)
         return {"status": "ok"}
 
-    monkeypatch.setattr(_ml, "_journal", journal_call)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal_call)
     monkeypatch.setattr(
-        _ml,
+        _ml_job_runner,
         "_run_process",
         lambda *args, **kwargs: (2, "", f"{tmp_path}/secret failure"),
     )
-    _ml._execute_job("job-fail", "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60)
+    _ml_job_runner._execute_job(
+        "job-fail", "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60
+    )
     assert journal[-1][3] == "failed"
     assert str(tmp_path) not in " ".join(journal[-1])
 
     monkeypatch.setattr(
-        _ml,
+        _ml_job_runner,
         "_run_process",
         lambda *args, **kwargs: (
             0,
@@ -260,7 +276,7 @@ def test_ml_durable_job_execution_journals_success_failure_and_timeout(
             "",
         ),
     )
-    _ml._execute_job(
+    _ml_job_runner._execute_job(
         "job-success", "replay", ["ml", "replay"], data_dir=tmp_path, timeout_seconds=60
     )
     assert "--result-run-id" in journal[-1]
@@ -270,12 +286,14 @@ def test_ml_durable_job_execution_journals_success_failure_and_timeout(
         del args, kwargs
         raise subprocess.TimeoutExpired(["alpha"], 60)
 
-    monkeypatch.setattr(_ml, "_run_process", timeout)
-    _ml._execute_job("job-timeout", "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60)
+    monkeypatch.setattr(_ml_job_runner, "_run_process", timeout)
+    _ml_job_runner._execute_job(
+        "job-timeout", "train", ["ml", "train"], data_dir=tmp_path, timeout_seconds=60
+    )
     assert "exceeded 60 seconds" in " ".join(journal[-1])
 
-    monkeypatch.setattr(_ml, "_run_process", lambda *args, **kwargs: (0, "not-json", ""))
-    _ml._execute_job(
+    monkeypatch.setattr(_ml_job_runner, "_run_process", lambda *args, **kwargs: (0, "not-json", ""))
+    _ml_job_runner._execute_job(
         "job-invalid", "import", ["ml", "import"], data_dir=tmp_path, timeout_seconds=60
     )
     assert journal[-1][3] == "failed"
@@ -291,29 +309,31 @@ def test_ml_pipeline_journals_each_terminal_branch(
         journal.append(args)
         return {"status": "ok"}
 
-    monkeypatch.setattr(_ml, "_journal", journal_call)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal_call)
     monkeypatch.setattr(
-        _ml,
+        _ml_job_runner,
         "_run_process",
         lambda *args, **kwargs: (0, '{"status":"prepared","rows":20}', ""),
     )
-    _ml._execute_pipeline("job-success", [("prepare", ["ml", "prepare"], 60)], data_dir=tmp_path)
+    _ml_job_runner._execute_pipeline(
+        "job-success", [("prepare", ["ml", "prepare"], 60)], data_dir=tmp_path
+    )
     assert journal[-1][3] == "succeeded"
 
-    monkeypatch.setattr(_ml, "_run_process", lambda *args, **kwargs: (2, "", "failed"))
-    _ml._execute_pipeline("job-fail", [("prepare", ["ml"], 60)], data_dir=tmp_path)
+    monkeypatch.setattr(_ml_job_runner, "_run_process", lambda *args, **kwargs: (2, "", "failed"))
+    _ml_job_runner._execute_pipeline("job-fail", [("prepare", ["ml"], 60)], data_dir=tmp_path)
     assert journal[-1][3] == "failed"
 
     def timeout(*args: object, **kwargs: object) -> NoReturn:
         del args, kwargs
         raise subprocess.TimeoutExpired(["alpha"], 60)
 
-    monkeypatch.setattr(_ml, "_run_process", timeout)
-    _ml._execute_pipeline("job-timeout", [("prepare", ["ml"], 60)], data_dir=tmp_path)
+    monkeypatch.setattr(_ml_job_runner, "_run_process", timeout)
+    _ml_job_runner._execute_pipeline("job-timeout", [("prepare", ["ml"], 60)], data_dir=tmp_path)
     assert "exceeded 60 seconds" in " ".join(journal[-1])
 
-    monkeypatch.setattr(_ml, "_run_process", lambda *args, **kwargs: (0, "invalid", ""))
-    _ml._execute_pipeline("job-invalid", [("prepare", ["ml"], 60)], data_dir=tmp_path)
+    monkeypatch.setattr(_ml_job_runner, "_run_process", lambda *args, **kwargs: (0, "invalid", ""))
+    _ml_job_runner._execute_pipeline("job-invalid", [("prepare", ["ml"], 60)], data_dir=tmp_path)
     assert journal[-1][3] == "failed"
 
 
@@ -333,7 +353,7 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
 
     def start_job(
         job_id: str,
-        action: _ml.MlAction,
+        action: _ml_job_runner.MlAction,
         args: list[str],
         *,
         data_dir: Path,
@@ -343,7 +363,7 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
         started.append((action, args, timeout_seconds))
         assert job_id == "job-1"
 
-    monkeypatch.setattr(_ml, "_journal", journal_call)
+    monkeypatch.setattr(_ml_job_runner, "_journal", journal_call)
     monkeypatch.setattr(_ml, "_start_job", start_job)
     for action in ("train", "import", "prepare-replay", "replay"):
         result = _ml.launch_action(
@@ -371,8 +391,8 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
             raise RuntimeError("heavyweight job capacity is occupied by suite:kronos job x")
         return {"job_id": "job-1"}
 
-    monkeypatch.setattr(_ml, "_journal", busy_journal)
-    with pytest.raises(_ml.MlBusyError, match="heavyweight"):
+    monkeypatch.setattr(_ml_job_runner, "_journal", busy_journal)
+    with pytest.raises(_ml_json.MlBusyError, match="heavyweight"):
         _ml.launch_action(
             "train",
             data_dir=tmp_path,
@@ -381,7 +401,7 @@ def test_ml_action_builder_is_allowlisted_and_records_only_opaque_ids(
             experiment_id=None,
         )
 
-    with pytest.raises(_ml.MlError, match="requires input_bundle_id"):
+    with pytest.raises(_ml_json.MlError, match="requires input_bundle_id"):
         _ml.launch_action(
             "prepare",
             data_dir=tmp_path,
@@ -405,12 +425,12 @@ def test_mcp_control_validates_bounds_and_json() -> None:
 def test_ml_process_helpers_parse_sanitize_and_propagate_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert _ml._parse_process_output('noise\n{"status":"ok"}') == {"status": "ok"}
-    with pytest.raises(_ml.MlError, match="machine-readable"):
-        _ml._parse_process_output("noise only")
-    with pytest.raises(_ml.MlError, match="finite JSON"):
-        _ml._canonical_json({"bad": float("nan")})
-    sanitized = _ml._sanitize_message(f"failed at {tmp_path}/secret", data_dir=tmp_path)
+    assert _ml_job_process._parse_process_output('noise\n{"status":"ok"}') == {"status": "ok"}
+    with pytest.raises(_ml_json.MlError, match="machine-readable"):
+        _ml_job_process._parse_process_output("noise only")
+    with pytest.raises(_ml_json.MlError, match="finite JSON"):
+        _ml_json._canonical_json({"bad": float("nan")})
+    sanitized = _ml_job_process._sanitize_message(f"failed at {tmp_path}/secret", data_dir=tmp_path)
     assert str(tmp_path) not in sanitized
 
     captured: dict[str, object] = {}
@@ -421,7 +441,7 @@ def test_ml_process_helpers_parse_sanitize_and_propagate_environment(
         return subprocess.CompletedProcess(args, 0, "out", "err")
 
     monkeypatch.setattr(subprocess, "run", run)
-    result = _ml._run_process(["ml", "import"], data_dir=tmp_path, timeout_seconds=60)
+    result = _ml_job_process._run_process(["ml", "import"], data_dir=tmp_path, timeout_seconds=60)
     assert result == (0, "out", "err")
     environment = cast(dict[str, str], cast(dict[str, object], captured["kwargs"])["env"])
     assert environment["ALPHA_DATA_DIR"] == str(tmp_path)

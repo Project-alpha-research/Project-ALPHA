@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const MARKER = 'Live job console'
+const OPENING = 'Run detail'
 const KEPT = 'Strategy Lab / forms'
 const srcDir = fileURLToPath(new URL('.', import.meta.url))
 const indexPath = fileURLToPath(new URL('./index.css', import.meta.url))
@@ -54,11 +55,20 @@ describe('index.css run detail tail stylesheet split', () => {
     }
   })
 
-  it('keeps the Strategy Lab section in index.css, ending the file', () => {
+  it('opens runDetail.css with the Run detail and Strategy Lab sections, before Live job console', () => {
     const index = read(indexPath)
-    expect(index).toContain(KEPT)
+    expect(index).not.toContain(OPENING)
+    expect(index).not.toContain(KEPT)
     expect(index.trimEnd().endsWith('}')).toBe(true)
-    expect(read(tailPath)).not.toContain(KEPT)
+    const tail = read(tailPath)
+    const lines = tail.split('\n')
+    expect(lines[1]).toMatch(/^\/\* =+$/)
+    expect(lines[2].trim()).toBe(OPENING)
+    const opening = tail.indexOf(OPENING)
+    const kept = tail.indexOf(KEPT)
+    expect(opening).toBeGreaterThan(0)
+    expect(kept).toBeGreaterThan(opening)
+    expect(tail.indexOf(MARKER)).toBeGreaterThan(kept)
   })
 
   it('main.tsx loads runDetail.css directly after index.css', () => {

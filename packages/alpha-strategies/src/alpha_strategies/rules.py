@@ -42,6 +42,7 @@ import numpy as np
 from alpha_core import DataError
 from alpha_patterns import (
     OHLCV,
+    FloatArray,
     atr,
     cmma,
     ema,
@@ -97,8 +98,6 @@ RULE_ARITY: Mapping[str, int] = {**INDICATOR_ARITY, "highest": 1, "lowest": 1}
 RULE_FIELDS: Mapping[str, tuple[str, ...]] = {**INDICATOR_FIELDS, **CHANNEL_FIELDS}
 #: indicators whose first parameter is a positive decay rate rather than a window of bars
 FLOAT_FIRST: frozenset[str] = frozenset({"hawkes"})
-
-FloatArray = np.ndarray
 
 
 def _fmt(value: float) -> str:

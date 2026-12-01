@@ -15,19 +15,23 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 
 | Task | Read (file and section) | Then |
 |---|---|---|
-| Add an `alpha` command | [alpha-cli README.md § Code map][c1], [§ Change loop][c2] | |
-| | [invariants README.md § Command line][c3]: the owning `cli-*.md` page | Test it through the real command; [claim it][c4] |
+| Add an `alpha` command | [alpha-cli README.md § Code map][c1] | |
+| | [invariants README.md § Command line][c3]: the owning `cli-*.md` page | |
+| | [alpha-cli README.md § Change loop][c2] | Test it through the real command; claim it in [capabilities.toml][c4] (read its header comment only) |
 | Change how a run result is stored | [cli-runs.md § Artifacts and run directories][r1], [§ Run identity][r2] | |
 | | [research-integrity.md § Immutable, hash-bound artefacts][r3] | |
 | | [ARCHITECTURE.md § Runtime data-directory layout][r4] | Never rewrite an old run |
-| Change a Workstation screen | [web-frontend.md § Adding a panel][w1], [web-api.md § Adding a route][w2] | |
-| | [web-run-detail-binding.md § Run detail binding][w3] | |
+| | [web-api-reads.md § Reads and writes][r5] | |
+| | [mcp.md § Allowed alpha_cli imports][r6] | Keep a reader for every stored format (`run_projection.py`, `artifact_contract.py`) |
+| Change a Workstation screen | [alpha-web README.md § Code map][w5] | |
+| | [web-frontend.md § Adding a panel][w1], [web-api.md § Adding a route][w2] | |
+| | [web-run-detail-binding.md § Run detail binding][w3] | Only for run detail, journey or Setup Lab panels |
 | | [alpha-web README.md § Change loop][w4] | Run the change loop; never commit the static bundle |
 | Change a statistic (quant tier) | [engineering.md § Quant tier][q1], [§ Hash-bound source bytes][q2] | |
 | | [validation.md § Oracles and tolerances][q3] | Oracle first; no cosmetic edits |
 | The reserved period | [reserved-period.md § Where the code defines the date][p1] | |
 | | [reserved-period.md § What locks it, what labels it, what holds nothing back][p2] | |
-| | [reserved-period.md § The owner's confirmation][p3] | Only the owner moves the date |
+| | [§ The owner's confirmation][p3] | Only the owner moves the date; the holdout (`tests/holdout/`, `alpha backtest holdout`) is a different thing |
 | RD-Agent | [rdagent.md § Boundary and authority][d1], [§ Factor loop and judging][d2] | |
 | | [cli-native.md § Starting a factor loop][d3] | |
 | | [cli-trial-count.md § Screen tries][d4] | Count every try |
@@ -35,6 +39,7 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 | | The part's page in [overview.md § Components][x2]: § Why it exists, § Never | Ask the owner; do not decide |
 | Build and land a change | [delivery-and-agent-tooling.md § What is real today][b1] | |
 | | [engineering.md § Working style][b2], [§ Checks and commits][b3] | `uv run python scripts/gate.py check` |
+| | [refactors README.md § Rules for every refactor change][b4] | A refactor step: [§ How to find your next step][b5] |
 
 ## Where each link goes
 
@@ -46,6 +51,9 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 [r2]: ../invariants/cli-runs.md#run-identity
 [r3]: ../invariants/research-integrity.md#immutable-hash-bound-artefacts
 [r4]: ../../ARCHITECTURE.md#runtime-data-directory-layout
+[r5]: ../invariants/web-api-reads.md#reads-and-writes
+[r6]: ../invariants/mcp.md#allowed-alpha_cli-imports
+[w5]: ../../../apps/alpha-web/README.md#code-map
 [w1]: ../invariants/web-frontend.md#adding-a-panel
 [w2]: ../invariants/web-api.md#adding-a-route
 [w3]: ../invariants/web-run-detail-binding.md#run-detail-binding
@@ -65,3 +73,5 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 [b1]: components/delivery-and-agent-tooling.md#what-is-real-today
 [b2]: ../invariants/engineering.md#working-style
 [b3]: ../invariants/engineering.md#checks-and-commits
+[b4]: ../../roadmap/refactors/README.md#rules-for-every-refactor-change
+[b5]: ../../roadmap/refactors/README.md#how-to-find-your-next-step

@@ -50,7 +50,7 @@ DEFAULT_RDAGENT_LEDGER = Path("runs/rdagent-trial-ledger/rdagent-factor-trials.j
 
 def _default_rdagent_ledger(home: Path) -> Path:
     """The Workstation's rule: `ALPHA_RDAGENT_RUNS_DIR`, else `runs/` beside the data home."""
-    runs = os.environ.get("ALPHA_RDAGENT_RUNS_DIR")
+    runs = os.environ.get("ALPHA_RDAGENT_RUNS_DIR")  # noqa: TID251
     if runs:
         return Path(runs) / DEFAULT_RDAGENT_LEDGER.relative_to("runs")
     return home.resolve().parent / DEFAULT_RDAGENT_LEDGER

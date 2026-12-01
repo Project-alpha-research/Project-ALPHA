@@ -382,7 +382,7 @@ def test_cost_writer_reconciles_scored_fills(tmp_path: Path) -> None:
 
     import numpy as np
 
-    from alpha_cli import _artifacts, _runner
+    from alpha_cli import _run_sidecars, _runner
     from alpha_cli.spine.run import assemble_run_spec
     from alpha_cli.spine.spec import load_spec
     from alpha_cli.validate_cmds import scored_bar_returns
@@ -405,7 +405,7 @@ def test_cost_writer_reconciles_scored_fills(tmp_path: Path) -> None:
     equity = result.equity_curve
     net = np.diff([v for _, v in equity]) / np.array([v for _, v in equity[:-1]])
     gross, costs = scored_bar_returns(bars, spec, result, net)
-    _artifacts.write_run_sidecars(
+    _run_sidecars.write_run_sidecars(
         tmp_path, equity=equity, trades=result.trades, bar_returns=(gross, costs)
     )
     frame = pl.read_parquet(tmp_path / "equity_curve.parquet")
@@ -422,12 +422,12 @@ def test_cost_writer_reconciles_scored_fills(tmp_path: Path) -> None:
         [0, *net], rel=0, abs=1e-12
     )
     old = tmp_path / "old"
-    _artifacts.write_run_sidecars(old, equity=equity, trades=result.trades)
+    _run_sidecars.write_run_sidecars(old, equity=equity, trades=result.trades)
     projected = tmp_path / "projected.parquet"
     frame.drop("gross_return", "cost_return").write_parquet(projected)
     assert projected.read_bytes() == (old / "equity_curve.parquet").read_bytes()
     with pytest.raises(DataError, match="gross_return"):
-        _artifacts.write_run_sidecars(
+        _run_sidecars.write_run_sidecars(
             tmp_path / "bad", equity=equity, trades=[], bar_returns=(gross + 0.01, costs)
         )
 

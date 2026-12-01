@@ -54,7 +54,7 @@ class SecClient:
         self.documents_cached = 0
 
     def get(self, url: str, *, data_dir: Path) -> bytes:
-        agent = os.environ.get("ALPHA_SEC_USER_AGENT", "").strip()
+        agent = os.environ.get("ALPHA_SEC_USER_AGENT", "").strip()  # noqa: TID251
         if " " not in agent or "@" not in agent or any(ord(c) < 32 for c in agent):
             raise DataError(
                 "EDGAR requires ALPHA_SEC_USER_AGENT, e.g. 'Firstname Lastname name@example.com'"
@@ -119,7 +119,7 @@ class SecClient:
             raise DataError("SEC JSON must be an object")
         self._check_body(
             json.dumps(body, ensure_ascii=False).encode(),
-            os.environ["ALPHA_SEC_USER_AGENT"].strip(),
+            os.environ["ALPHA_SEC_USER_AGENT"].strip(),  # noqa: TID251
         )
         return body
 

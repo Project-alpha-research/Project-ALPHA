@@ -6,7 +6,6 @@ it to reject tampered artifacts without importing the CLI composer, engine, or v
 
 from __future__ import annotations
 
-import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
@@ -15,6 +14,7 @@ from typing import Any, Final
 import polars as pl
 
 from alpha_core import DataError
+from alpha_core.fingerprint import sha256_file
 
 MANIFEST_SCHEMA_VERSION: Final = 3
 ARTIFACT_CONTRACT_VERSION: Final = 3
@@ -27,15 +27,6 @@ RESEARCH_PILOT_REQUIRED_ARTIFACTS: Final = (
     "report.md",
     "d0_acceptance.json",
 )
-
-
-def sha256_file(path: Path) -> str:
-    """Return the streaming SHA-256 digest for one artifact."""
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def artifact_metadata(path: Path) -> dict[str, Any]:

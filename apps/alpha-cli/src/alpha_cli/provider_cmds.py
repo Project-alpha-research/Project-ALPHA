@@ -20,7 +20,7 @@ def check(
     json_out: bool = typer.Option(False, "--json", help="emit the redacted receipt as JSON"),
 ) -> None:
     """Run one bounded check. Merely listing or refreshing providers never calls this command."""
-    missing = provider_readiness.missing_key_variables(provider_id, os.environ)
+    missing = provider_readiness.missing_key_variables(provider_id, os.environ)  # noqa: TID251
     if missing:
         typer.echo(
             f"{provider_id.strip().lower()}: no key set. Set {' and '.join(missing)} "

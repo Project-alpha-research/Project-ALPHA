@@ -43,9 +43,9 @@ as JSON and SSE (server-sent events, a one-way live stream) and serves the built
 - The live job registry is in memory. The durable record of finished work is the run store; a restart loses job handles.
 - Cancelling a durable job first records it through `alpha project job-cancel` (actor and reason), then signals the
   process group. Lease rules: [cli-control-store § Jobs, leases and capacity](cli-control-store.md#jobs-leases-and-capacity).
-- A timed-out terminal journal write may have committed. `_ml.py` reads the job back through `alpha project job-show`
-  before one bounded retry. If the outcome stays unverified it logs an operator error and keeps the capacity reserved;
-  never release capacity or report a terminal state that was not verified.
+- A timed-out terminal journal write may have committed. `_ml_job_process.py` reads the job back through
+  `alpha project job-show` before one bounded retry. If the outcome stays unverified it logs an operator error and keeps
+  capacity reserved; never release capacity or report an unverified terminal state.
 - Job ETA is honest: the median duration of finished jobs with the same command path in this web process. With no such
   sample progress is `indeterminate` (no ETA); an estimate never shows more than 95 % before the job ends.
 - The generic launcher `POST /api/jobs` classifies argv with `alpha_cli.catalog.classify_generic_command`:

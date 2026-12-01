@@ -6,7 +6,7 @@ import math
 import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import Literal, cast
+from typing import Literal, Protocol, cast
 from uuid import UUID
 
 from alpha_core import DataError
@@ -130,6 +130,22 @@ def _canonical_value(value: object) -> object:
 def canonical_study_sha256(value: object) -> str:
     """Use the existing alpha-research canonical JSON/hash convention."""
     return canonical_sha256(_canonical_value(value))
+
+
+class _ContentHashed(Protocol):
+    @property
+    def content_sha256(self) -> str | None: ...
+
+    def _semantic_dict(self) -> dict[str, object]: ...
+
+
+class ContentHashedRecord:
+    """Base of the study records that carry their own content hash in `to_dict`."""
+
+    __slots__ = ()
+
+    def to_dict(self: _ContentHashed) -> dict[str, object]:
+        return {**self._semantic_dict(), "content_sha256": self.content_sha256}
 
 
 def _artifact_from_dict(value: object) -> ResearchArtifactRef:

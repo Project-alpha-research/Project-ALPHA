@@ -59,7 +59,6 @@ not a criterion for any project ([ADR-0052](../../adr/0052-licence-is-not-a-crit
 | ccxt | Prices from crypto exchanges | Imported in `alpha-data` | In use | One client for many exchanges |
 | pydantic, pydantic-settings | Checked settings and records | Imported in `alpha-core` and above | In use | Catches malformed data early |
 | Typer | Builds the `alpha` command | Imported in `alpha-cli` | In use | Small and standard |
-| webauthn | Checks the owner is present (fingerprint) | Imported in `alpha-cli` | In use | Standard for that check |
 | FastAPI, Uvicorn, Starlette, sse-starlette, AnyIO | The web server behind the Workstation | Imported in `alpha-web` | In use | Standard web stack |
 | MCP SDK (`mcp`) | Lets AI clients call ALPHA's tools | Imported in `alpha-mcp` | In use | The standard for that link |
 | React, TanStack Table and Virtual, cmdk | The Workstation's screens | Browser code in `alpha-web/frontend` | In use | Standard building blocks |

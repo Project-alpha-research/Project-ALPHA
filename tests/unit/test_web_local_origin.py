@@ -20,16 +20,6 @@ def test_owner_auth_routes_and_enrollment_page_are_gone() -> None:
     assert not [path for path in paths if "owner-auth" in path]
 
 
-def test_generic_jobs_cannot_reach_owner_auth_cli() -> None:
-    with TestClient(create_app(), base_url=ORIGIN, headers={"Origin": ORIGIN}) as client:
-        response = client.post(
-            "/api/jobs",
-            json={"command": "owner-auth", "args": "enroll --reason generic-console-bypass"},
-        )
-    assert response.status_code == 422
-    assert "trusted-local CLI" in response.json()["message"]
-
-
 @pytest.mark.parametrize("origin", [None, "null", "https://evil.example", "http://localhost:8802"])
 def test_assistant_writes_reject_wrong_origin(
     origin: str | None, monkeypatch: pytest.MonkeyPatch

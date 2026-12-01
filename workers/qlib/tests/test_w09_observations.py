@@ -16,7 +16,7 @@ import polars as pl
 import pytest
 from numpy.typing import NDArray
 
-from alpha_qlib_worker import real
+from alpha_qlib_worker import fold_inputs, real
 from alpha_qlib_worker.contract import (
     WorkerRequest,
     canonical_json_bytes,
@@ -117,6 +117,7 @@ def fold_case(monkeypatch: pytest.MonkeyPatch) -> Any:
 
     monkeypatch.setattr(importlib, "import_module", import_model)
     monkeypatch.setattr(real, "alpha158_feature_names", lambda: ["a", "b"])
+    monkeypatch.setattr(fold_inputs, "alpha158_feature_names", lambda: ["a", "b"])
     monkeypatch.setattr(
         real,
         "_ensure_qlib_runtime",

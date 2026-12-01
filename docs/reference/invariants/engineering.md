@@ -22,19 +22,20 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 ## Import layers
 
 - The packages form a layered import graph (a DAG): a package may import only the layers below it.
-  The picture and the rule are in [ARCHITECTURE § 2](../../ARCHITECTURE.md#2-the-layered-dag).
-  [ADR-0001](../../adr/0001-strict-layered-dag.md)
-- `alpha_core` imports nothing internal. `alpha_data` and `alpha_patterns` import only core.
-  `alpha_strategies` imports core and patterns. `alpha_validation`, `alpha_research` and
-  `alpha_forecast` import only core. `alpha_backtest` imports core and data. `alpha_study` imports
-  core, data, patterns and research. `alpha_cli` may import all of them.
+  Picture and rule: [ARCHITECTURE § 2](../../ARCHITECTURE.md#2-the-layered-dag),
+  [ADR-0001](../../adr/0001-strict-layered-dag.md).
+- `alpha_core` imports nothing internal. `alpha_data`, `alpha_patterns`, `alpha_validation`,
+  `alpha_research` and `alpha_forecast` import only core. `alpha_strategies` imports core and
+  patterns. `alpha_backtest` imports core and data. `alpha_study` imports core and research.
+  `alpha_cli` may import all of them.
 - `alpha_web` and `alpha_mcp` sit on top; nothing imports them, and they import only `alpha_core`
-  and public `alpha_cli` seams. Only `alpha_cli` may import `alpha_forecast`.
-- The contracts are the `[tool.importlinter]` section of `pyproject.toml`; check with
-  `uv run lint-imports`. Sibling modules form no import cycles. Never add an `ignore_imports`
-  line without an ADR; old cycle edges only shrink (ADR-0057).
-  A contract keeps the kept features (final check, `alpha test`, `alpha setup`, the ledger, jobs) off the old
-  research-case modules, so those can be deleted without touching them.
+  and public `alpha_cli` seams.
+- Contracts: `[tool.importlinter]` in `pyproject.toml` (`uv run lint-imports`). No sibling import
+  cycles; underscore modules stay in their parent package. `alpha_cli` layers, top first: `*_cmds`,
+  `spine`, `toolbox`+`figures`, `_*` and stores; none imports up, even indirectly. No
+  `ignore_imports` line without an ADR; recorded old edges only shrink (ADR-0057). The kept
+  features (final check, `alpha test`, `alpha setup`, ledger, jobs) import no old research-case
+  module, so those can go without touching them.
 - Workers (`workers/*`) are separate uv projects; no root package imports them.
 
 ## Subprocess boundary
@@ -136,17 +137,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 ## Code size
 
-- No product source file (`packages`, `apps`, `workers`, `tools`, `scripts`; tests are not
-  measured) over 1,500 lines, and no function over 150 lines (`def` line to last line), so an
-  agent can hold any file or function in its head.
-- The files and functions over a cap on 2026-11-14 are the entries in `.claude/code-size-baseline.json`.
-  Each entry caps its code at its size on that date. Each entry is a ceiling: code may shrink below it
-  with no edit. A sweep change lowers or removes entries later (owner decision, 2026-11-22). Code that
-  grows past its entry fails. An entry added or raised since `origin/main` fails; split the
-  code instead; only a pure move may take an entry to a new key of its kind: the old key goes in
-  the same change, the code is identical (equal `ast.dump`; a file may change only its imports)
-  and the size does not grow. Same-name definitions
-  (a property setter) are measured separately as `name#2`. Enforced by `tests/unit/test_code_size.py`.
+- File and function line limits (1,500 and 150) and the readability limit (complexipy cognitive
+  complexity 60, today's offenders in a shrink-only snapshot): [code-size.md](../code-size.md).
 
 ## Working style
 

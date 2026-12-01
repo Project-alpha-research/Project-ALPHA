@@ -20,12 +20,8 @@ from alpha_qlib_worker.contract import (
 )
 from alpha_qlib_worker.features import alpha158_features
 from alpha_qlib_worker.fit_provenance import FitInvocation, FitTrace, row_digest, value_digest
-from alpha_qlib_worker.real import (
-    _normalize_features,
-    _normalize_label,
-    _sample_table,
-    _select_split,
-)
+from alpha_qlib_worker.fold_inputs import _normalize_features, _normalize_label, _select_split
+from alpha_qlib_worker.real import _sample_table
 
 from . import refit_harness as harness
 from .test_fit_provenance_native import _ridge_graph

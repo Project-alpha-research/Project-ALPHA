@@ -144,7 +144,7 @@ def test_requested_sink_rejects_v3_before_model_dependencies(
 def test_preprocessing_completion_ack_failure_preserves_original_error(component: str) -> None:
     import pandas as pd
 
-    from alpha_qlib_worker import real
+    from alpha_qlib_worker import fold_inputs
     from alpha_qlib_worker.fit_provenance import FitTrace
 
     original = OSError("lost completed preprocessing acknowledgement")
@@ -157,9 +157,9 @@ def test_preprocessing_completion_ack_failure_preserves_original_error(component
     values = pd.Series([1.0, 2.0])
     with pytest.raises(OSError) as caught:
         if component == "features":
-            real._normalize_features(values.to_frame(), [], recorder=trace)
+            fold_inputs._normalize_features(values.to_frame(), [], recorder=trace)
         else:
             targets = pd.Series(pd.to_datetime(["2020-01-01", "2020-01-01"], utc=True))
-            real._normalize_label(values, targets, recorder=trace)
+            fold_inputs._normalize_label(values, targets, recorder=trace)
     assert caught.value is original
     assert trace.seal()["events"][0]["status"] == "completed"

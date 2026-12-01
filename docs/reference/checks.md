@@ -34,7 +34,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | `changes` job: picks the conditional jobs | a path-filtered job silently skipped (unknown history selects all) | PR | 8 s |
 | `static` job: `uv lock --check`, `uv sync --locked` | a dependency change without its lock file | PR | 7 s (job 1.4 min) |
 | `static`: ruff lint and format | style and simple bug patterns (unused names, bad comparisons) | PR | 1 s |
-| `static`: import contracts (`lint-imports`) | import-linter 2.17: DAG breach (forbidden), sibling import cycle (acyclic_siblings) | PR | 0.4 s |
+| `static`: import contracts (`lint-imports`) | DAG or `alpha_cli` layer breach, sibling cycle, outside import of an underscore module | PR | 0.4 s |
 | `static`: context coupling (also last in `gate.py check`) | a deleted or renamed file still named by an unchanged context page | PR | not measured here |
 | `static`: mypy, one strict run over packages, apps, tests and harness scripts | type errors | PR | 45 s |
 | `static`: harness lint and doctor | a removed deny rule, unwired hook, lowered coverage floor or `-x` in CI | PR | 0.2 s |
@@ -49,6 +49,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | `smoke` marker (inside `tests`) | the installed `alpha` and `alpha-web` programs break end to end (crypto: offline recorded provider) | PR | in `tests` |
 | `platform` marker (inside `tests`) | nothing extra: it only moves files out of the fast local check | PR | in `tests` |
 | code size (`tests/unit/test_code_size.py`, in `tests`) | a new file over 1,500 lines or function over 150, growth, a baseline entry added | PR | 3 s |
+| readability (`tests/unit/test_complexipy_snapshot.py`, in `tests`) | a new function over complexity 60, growth, a snapshot entry added | PR | ~1 s |
 | determinism, identity and golden tests (inside `tests`) | a result that is not byte-stable across fresh processes | PR | in `tests` |
 | `coverage` job: changed product lines (`packages/*/src`, `apps/*/src`) | new or changed code without tests (below 85% of changed lines) | main | 30 s |
 | `coverage`: whole-suite line coverage | nothing (reported in the job summary, never gated) | PR | in `coverage` |
@@ -87,26 +88,5 @@ is PR, but only when the job's files, workflow or gate changed.
 
 ## Scripts code map
 
-The developer and CI tooling: the gate (`gate.py`: the fast local check, CI job steps, quant
-sweeps), test selection, the file-system tools (`fs.py orient|search|map|see|pack`), generators for
-committed documents, OpenAPI checks and the agent hooks. Scripts are top-level modules on the
-mypy and pytest path, not a package; the harness scripts are standard library only. They never
-read owner data, credentials or hidden tests.
-
-- Protected files (change only in a reviewed pull request that lists them): `scripts/gate*.py`,
-  `scripts/git_guard.py`, `scripts/harness_*.py`.
-- Where things are: `gate.py` + `gate_components.py` (CI job steps) + `gate_select.py` (tests that
-  import a changed file through the grimp import graph, nearest first within `SELECTION_BUDGET_SECONDS`;
-  a text search for scripts and test helpers); `fs.py` with `fs_orient.py`, `fs_search.py`; printers made on demand
-  (nothing stored): `roadmap_index.py`, `status.py`, `commands_reference.py`; generators `generate_web_openapi.py`, `check_openapi_operations.py`;
-  machine setup: `setup.sh` (wraps `setup_rdagent.sh`) and the machine section of `gate.py doctor`
-  ([development loop](../operations/development-loop.md#set-up-a-fresh-machine)).
-- Tests: `tests/unit/test_gate_*.py` (the doctor's machine section is `test_gate_machine_doctor.py`),
-  `test_setup_script.py`, `test_git_guard.py`, `test_fs_*.py`, `test_roadmap_index.py`,
-  `test_commands_reference.py`, `test_claude_harness_*.py`, `test_mutation_*.py`, `test_code_size.py` (the size limit,
-  [engineering § Code size](invariants/engineering.md#code-size)) (all in `tests/unit/`).
-- Check: `uv run python scripts/gate.py check` (its mypy step covers the harness scripts listed in
-  `gate.HARNESS_SCRIPTS`; a new script is type-checked through its test's import).
-- A stored generated file has a `--check` mode and a freshness test. Prefer a printer that stores nothing.
-- A unit test for every new script or subcommand, with throwaway git repositories where it reads git.
-- Stored generated outputs are committed with the change (the capability matrix, the OpenAPI classification).
+The developer and CI tooling, where each script and its tests are, and the protected files:
+[scripts-code-map.md](scripts-code-map.md).

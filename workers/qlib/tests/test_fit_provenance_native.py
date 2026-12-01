@@ -17,10 +17,9 @@ from alpha_qlib_worker.fit_provenance import (
     validate_reference_graph,
     value_digest,
 )
-from alpha_qlib_worker.real import (
+from alpha_qlib_worker.fold_inputs import _normalize_features, _normalize_label
+from alpha_qlib_worker.qlib_runtime import (
     _MemoryDataset,
-    _normalize_features,
-    _normalize_label,
     _qlib_frame,
 )
 from alpha_qlib_worker.tabular_adapters import _observed_linear_class, _ordered_double_class

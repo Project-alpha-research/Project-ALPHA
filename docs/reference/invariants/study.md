@@ -14,7 +14,7 @@ registry, and the blind semantic-read contract. The package is a projection laye
 
 ## Package boundary
 
-- Import only `alpha_core`, `alpha_data`, `alpha_patterns` and `alpha_research`. Never import strategy,
+- Import only `alpha_core` and `alpha_research`. Never import strategy,
   backtest, validation, forecast, CLI, MCP or web code. Enforced by the import-linter contract
   `alpha_study composes only research-plane primitives` in `pyproject.toml`; declared dependencies are
   pinned by `tests/unit/study/test_package_boundary.py`.
@@ -95,7 +95,7 @@ registry, and the blind semantic-read contract. The package is a projection laye
 
 An additive research-plane seam: strict immutable feature, event and factor contracts, one closed
 operator registry, and derived finding and workspace projections that reference existing
-research records exactly. It may import `alpha_core`, `alpha_data`, `alpha_patterns` and
+research records exactly. It may import `alpha_core` and
 `alpha_research` (import-linter contract "alpha_study composes only research-plane primitives").
 It owns no persistence, commands, approvals, evidence or trading authority.
 [ADR-0035](../../adr/0035-generic-study-composition-and-external-capability-adapters.md)

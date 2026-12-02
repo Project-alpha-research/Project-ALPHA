@@ -160,9 +160,8 @@ fingerprinting is distinct from the source/binaries actually used by a past invo
 runtime identity remains `UNVERIFIED`. The older W11 source fingerprint has a different
 domain and is not treated as the W09 dependency identity. Binding reports keep fitted-state
 verification, durable accounting, execution, reuse and promotion false, with no approved
-resource units or independent-trial count. ControlStore remains the durable authority;
-there is no native registration, resource-policy change, retry/refund/reuse authorization
-or research dispatch here. V3/W11 computation and reference graph classification stay
+resource units or independent-trial count. No durable store holds these records; there is no native registration,
+resource-policy change, retry/refund/reuse authorization or research dispatch here. V3/W11 computation and reference graph classification stay
 unchanged. See the [bounded observation plan](https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-02-w09-component-observations.md).
 
 ## Durable diagnostic associations
@@ -175,8 +174,8 @@ call. A lost completion acknowledgement preserves the completed observation and
 stops continuation. Checkpoint delivery for unsupported/unbound invocations,
 including v3, fails before fitted calls; ordinary v3 behavior remains unchanged.
 
-`ControlStore.record_w09_diagnostic` associates these diagnostics with an existing
-inert D1 reservation in the existing job journal. It rejects rule/native-owner jobs,
+The removed `record_w09_diagnostic` associated these diagnostics with an existing
+inert D1 reservation in the existing job journal. It rejected rule/native-owner jobs,
 cross-scope records and conflicting or regressive deliveries. Exact duplicates are
 idempotent. Delta writes and the job cursor commit together. `read_w09_diagnostic`
 can recover the declared manifest from the initial journal entry without worker

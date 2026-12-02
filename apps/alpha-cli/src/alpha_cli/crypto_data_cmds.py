@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import math
 import re
 from collections.abc import Callable, Mapping
@@ -11,7 +9,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from pathlib import Path
-from typing import Annotated, Final, Literal, TypedDict, cast
+from typing import Annotated, Final, cast
 
 import polars as pl
 import typer
@@ -40,6 +38,9 @@ from alpha_cli._crypto_asset_master_sources import (
 from alpha_cli._crypto_bulk_access import BulkVolumeUnconfigured, _asset_master_root, _snapshot_root
 from alpha_cli._crypto_bulk_access import _bulk_store as _bulk_store
 from alpha_cli._crypto_cli_io import _emit, _family, _now
+from alpha_cli._crypto_fetch_binance import _fetch_binance
+from alpha_cli._crypto_fetch_bybit import _BybitHttpOptions, _fetch_bybit_pages
+from alpha_cli._crypto_fetch_coinbase import _fetch_coinbase_comparison
 from alpha_cli._crypto_fetch_coingecko import _fetch_coingecko
 from alpha_cli._crypto_fetch_coinmetrics import _fetch_coinmetrics
 from alpha_cli._crypto_fetch_defillama_chain import _fetch_defillama_chain_tvl
@@ -48,7 +49,6 @@ from alpha_cli._crypto_fetch_result import (
     _acquisition_correction_lineage,
     _FetchedAcquisition,
     _FetchedPagedAcquisition,
-    _require_observations_in_range,
 )
 from alpha_cli._crypto_snapshot_files import (
     _SHA256,
@@ -65,7 +65,6 @@ from alpha_cli._crypto_snapshot_members import (
 )
 from alpha_core import DataError
 from alpha_core.config import AlphaSettings
-from alpha_data.adapters.ccxt_adapter import CCXTAdapter, parse_ccxt_ohlcv
 from alpha_data.crypto.asset_master import (
     REVIEWED_NATIVE_LABELS,
     REVIEWED_NATIVE_V1,
@@ -77,29 +76,11 @@ from alpha_data.crypto.contracts import (
     FAMILY_AUTHORITIES,
     CryptoDatasetIdentityV1,
     CryptoFamily,
-    CryptoMarketType,
     CryptoQualityReportV1,
     CryptoSnapshotV1,
 )
 from alpha_data.crypto.ingestion import ingest_provider_pages, ingest_provider_payload
 from alpha_data.crypto.providers._wire import CompleteHttpResponse, HttpAttemptHook, RequestBudget
-from alpha_data.crypto.providers.binance import (
-    archive_checksum_sha256,
-    archive_url,
-    binance_public_api_url,
-    fetch_binance_public_api,
-    parse_binance_archive_zip,
-    parse_binance_book_snapshot,
-    parse_binance_exchange_info,
-    parse_binance_klines,
-    reconcile_archive_tail,
-    verify_archive_checksum,
-)
-from alpha_data.crypto.providers.binance_archive_download import (
-    fetch_binance_archive,
-    fetch_binance_checksum,
-)
-from alpha_data.crypto.providers.bybit import fetch_bybit_public
 from alpha_data.crypto.providers.defillama import (
     defillama_url,
     fetch_defillama_public,
@@ -174,60 +155,6 @@ _OBSERVATIONS_PER_DAY: Final = {
     "tick": 100_000,
 }
 _NATIVE_NETWORKS: Final = {"BTC": "bitcoin", "ETH": "ethereum", "XRP": "xrp", "SOL": "solana"}
-
-
-def _binance_book_parser_at(
-    completed_at: datetime,
-    *,
-    symbol: str,
-    category: Literal["spot", "linear", "inverse"],
-) -> Callable[[bytes], pl.DataFrame]:
-    return partial(
-        parse_binance_book_snapshot,
-        symbol=symbol,
-        category=category,
-        fetched_at=completed_at,
-    )
-
-
-def _binance_membership_parser_at(
-    completed_at: datetime,
-    *,
-    category: Literal["spot", "linear", "inverse"],
-) -> Callable[[bytes], pl.DataFrame]:
-    return partial(parse_binance_exchange_info, category=category, fetched_at=completed_at)
-
-
-def _ccxt_comparison_payload(frame: pl.DataFrame) -> bytes:
-    required = ("ts", "open", "high", "low", "close", "volume")
-    if any(column not in frame.columns for column in required) or frame.is_empty():
-        raise DataError("CCXT comparison output is empty or malformed")
-    rows: list[list[float | int]] = []
-    for row in frame.select(required).iter_rows(named=True):
-        timestamp = row["ts"]
-        if not isinstance(timestamp, datetime):
-            raise DataError("CCXT comparison timestamp is invalid")
-        rows.append(
-            [
-                int(timestamp.timestamp() * 1_000),
-                float(cast(float, row["open"])),
-                float(cast(float, row["high"])),
-                float(cast(float, row["low"])),
-                float(cast(float, row["close"])),
-                float(cast(float, row["volume"])),
-            ]
-        )
-    return json.dumps(rows, separators=(",", ":"), allow_nan=False).encode()
-
-
-def _parse_ccxt_comparison(payload: bytes, *, symbol: str) -> pl.DataFrame:
-    try:
-        raw = json.loads(payload)
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise DataError("CCXT comparison payload is invalid") from exc
-    if not isinstance(raw, list) or any(not isinstance(row, list) for row in raw):
-        raise DataError("CCXT comparison payload is invalid")
-    return parse_ccxt_ohlcv(raw, symbol).bars.rename({"ts": "timestamp"})
 
 
 @crypto_data_app.command("catalog")
@@ -688,275 +615,6 @@ def cache_clean(
     )
 
 
-class _BybitHttpOptions(TypedDict, total=False):
-    http_attempt_hook: HttpAttemptHook
-    http_response_evidence: Callable[[CompleteHttpResponse], None]
-    http_error_response_evidence: Callable[[CompleteHttpResponse], None]
-    http_retry_429: bool
-
-
-def _fetch_bybit_pages(
-    plan: _AcquisitionPlan,
-    *,
-    follow_cursors: bool,
-    http_attempt_hook: HttpAttemptHook | None = None,
-    http_response_evidence: Callable[[CompleteHttpResponse], None] | None = None,
-    http_error_response_evidence: Callable[[CompleteHttpResponse], None] | None = None,
-    http_retry_429: bool = False,
-) -> tuple[tuple[bytes, tuple[tuple[str, str], ...], tuple[str, ...]], ...]:
-    pages: list[tuple[bytes, tuple[tuple[str, str], ...], tuple[str, ...]]] = []
-    params = dict(plan.params)
-    seen_cursors: set[str] = set()
-    for page_number in range(1, 101):
-        payload = (
-            fetch_bybit_public(plan.endpoint, params)
-            if http_attempt_hook is None and http_response_evidence is None
-            else fetch_bybit_public(
-                plan.endpoint,
-                params,
-                attempt_hook=http_attempt_hook,
-                response_evidence=http_response_evidence,
-                error_response_evidence=http_error_response_evidence,
-                retry_429=http_retry_429,
-            )
-        )
-        frame = plan.parser(payload)
-        range_start = params.get("startTime", params.get("start"))
-        range_end = params.get("endTime", params.get("end"))
-        if isinstance(range_start, int) and isinstance(range_end, int):
-            _require_observations_in_range(
-                frame,
-                column=plan.observed_column,
-                start_ms=range_start,
-                end_ms=range_end,
-                provider="Bybit",
-            )
-        next_cursor = plan.next_cursor(payload) if plan.next_cursor is not None else None
-        request = tuple((key, str(value)) for key, value in sorted(params.items()))
-        pagination = (f"page={page_number}", f"next_cursor={next_cursor or 'terminal'}")
-        pages.append((payload, request, pagination))
-        if next_cursor is None or not follow_cursors:
-            if (
-                plan.page_limit is not None
-                and {"startTime", "start"} & params.keys()
-                and frame.height >= plan.page_limit
-            ):
-                raise DataError(
-                    "Bybit bounded window fills one provider page; narrow the range to avoid "
-                    "silently truncated evidence"
-                )
-            return tuple(pages)
-        if next_cursor in seen_cursors:
-            raise DataError("Bybit pagination cursor repeated")
-        seen_cursors.add(next_cursor)
-        params["cursor"] = next_cursor
-    raise DataError("Bybit acquisition exceeded the 100-page safety limit")
-
-
-def _binance_range(
-    start: str | None, end: str | None, *, fetched_at: datetime
-) -> tuple[int, int] | None:
-    if (start is None) != (end is None):
-        raise DataError("Binance --start and --end must be supplied together")
-    if start is None or end is None:
-        return None
-    try:
-        start_at = datetime.fromisoformat(start.replace("Z", "+00:00"))
-        end_at = datetime.fromisoformat(end.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise DataError("Binance start and end must be ISO-8601 timestamps") from exc
-    if (
-        start_at.tzinfo is None
-        or start_at.utcoffset() is None
-        or end_at.tzinfo is None
-        or end_at.utcoffset() is None
-    ):
-        raise DataError("Binance start and end must include a timezone")
-    start_ms = int(start_at.astimezone(UTC).timestamp() * 1_000)
-    end_ms = int(end_at.astimezone(UTC).timestamp() * 1_000)
-    if end_ms <= start_ms:
-        raise DataError("Binance end must be later than start")
-    if end_ms > int(fetched_at.timestamp() * 1_000):
-        raise DataError("Binance end exceeds the acquisition knowledge time")
-    return start_ms, end_ms
-
-
-def _fetch_binance_tail_pages(
-    *,
-    category: Literal["spot", "linear", "inverse"],
-    symbol: str,
-    frequency: str,
-    start_ms: int,
-    end_ms: int,
-    budget: RequestBudget | None = None,
-) -> tuple[tuple[bytes, tuple[tuple[str, str], ...], tuple[str, ...]], ...]:
-    cadence_ms = {
-        "1d": 86_400_000,
-        "3d": 259_200_000,
-        "1w": 604_800_000,
-        "12h": 43_200_000,
-        "8h": 28_800_000,
-        "6h": 21_600_000,
-        "4h": 14_400_000,
-        "2h": 7_200_000,
-        "1h": 3_600_000,
-        "30m": 1_800_000,
-        "15m": 900_000,
-        "5m": 300_000,
-        "1m": 60_000,
-    }.get(frequency)
-    if cadence_ms is None:
-        raise DataError("Binance REST-tail frequency is unsupported")
-    pages: list[tuple[bytes, tuple[tuple[str, str], ...], tuple[str, ...]]] = []
-    next_start = start_ms
-    for page_number in range(1, 101):
-        params: dict[str, str | int] = {
-            "symbol": symbol,
-            "interval": frequency,
-            "limit": 1_000,
-            "startTime": next_start,
-            "endTime": end_ms,
-        }
-        url = binance_public_api_url(category, "klines", params)
-        payload = (
-            fetch_binance_public_api(url)
-            if budget is None
-            else fetch_binance_public_api(url, budget=budget)
-        )
-        frame = parse_binance_klines(payload, source="rest_json")
-        _require_observations_in_range(
-            frame,
-            column="open_time",
-            start_ms=next_start,
-            end_ms=end_ms,
-            provider="Binance REST tail",
-        )
-        last_open = frame["open_time"][-1]
-        assert isinstance(last_open, datetime)  # noqa: S101
-        last_ms = int(last_open.timestamp() * 1_000)
-        if last_ms < next_start:
-            raise DataError("Binance REST tail did not advance its requested range")
-        following = last_ms + cadence_ms
-        terminal = frame.height < 1_000 or following > end_ms
-        request = tuple((key, str(value)) for key, value in sorted(params.items()))
-        pages.append(
-            (
-                payload,
-                request,
-                (f"page={page_number}", f"next_start={following if not terminal else 'terminal'}"),
-            )
-        )
-        if terminal:
-            return tuple(pages)
-        if following <= next_start:
-            raise DataError("Binance REST-tail pagination did not advance")
-        next_start = following
-    raise DataError("Binance REST-tail acquisition exceeded the 100-page safety limit")
-
-
-def _combine_binance_archive_tail(frames: tuple[pl.DataFrame, ...]) -> pl.DataFrame:
-    if not frames:
-        raise DataError("Binance archive/tail combination is empty")
-    combined = frames[0]
-    for tail in frames[1:]:
-        combined = reconcile_archive_tail(combined, tail)
-    return combined
-
-
-def _fetch_coinbase_comparison(
-    family: CryptoFamily,
-    instrument: str,
-    *,
-    base: str,
-    quote: str,
-    category: str,
-    frequency: str,
-    period: str | None,
-    network: str | None,
-    pool_address: str | None,
-    metrics: str | None,
-    start: str | None,
-    end: str | None,
-    fetched_at: datetime,
-) -> _FetchedAcquisition:
-    if family != "comparison_bars":
-        raise DataError("ccxt:coinbase is diagnostic authority only for comparison_bars")
-    cadence_seconds = {"1m": 60, "5m": 300, "1h": 3_600, "1d": 86_400}.get(frequency)
-    if category != "spot" or cadence_seconds is None:
-        raise DataError("ccxt:coinbase comparison supports exact 1m, 5m, 1h, or 1d spot bars")
-    if any(value is not None for value in (period, network, pool_address, metrics)):
-        raise DataError("ccxt:coinbase comparison received an unsupported provider option")
-    if start is None or end is None:
-        raise DataError("ccxt:coinbase comparison requires --start and --end")
-    base_value, quote_value = base.strip().upper(), quote.strip().upper()
-    symbol = instrument.strip().upper()
-    if symbol != f"{base_value}/{quote_value}":
-        raise DataError("ccxt:coinbase instrument must exactly match BASE/QUOTE")
-    try:
-        start_at = datetime.fromisoformat(start.replace("Z", "+00:00"))
-        end_at = datetime.fromisoformat(end.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise DataError("ccxt:coinbase start and end must be ISO-8601 timestamps") from exc
-    if start_at.tzinfo is None and len(start) == 10:
-        start_at = start_at.replace(tzinfo=UTC)
-    if end_at.tzinfo is None and len(end) == 10:
-        end_at = end_at.replace(tzinfo=UTC)
-    if (
-        start_at.tzinfo is None
-        or start_at.utcoffset() is None
-        or end_at.tzinfo is None
-        or end_at.utcoffset() is None
-    ):
-        raise DataError("ccxt:coinbase intraday bounds must include a timezone")
-    start_at = start_at.astimezone(UTC)
-    end_at = end_at.astimezone(UTC)
-    current_interval = int(fetched_at.timestamp()) // cadence_seconds * cadence_seconds
-    if end_at < start_at or int(end_at.timestamp()) >= current_interval:
-        raise DataError("ccxt:coinbase range must end before the current incomplete UTC interval")
-    result = CCXTAdapter(exchange="coinbase").fetch_timeframe(
-        symbol, start_at, end_at, timeframe=frequency
-    )
-    timestamps = result.bars["ts"].to_list() if "ts" in result.bars.columns else []
-    if not timestamps or any(
-        not isinstance(value, datetime) or not start_at <= value <= end_at for value in timestamps
-    ):
-        raise DataError("ccxt:coinbase returned bars outside the exact requested range")
-    payload = _ccxt_comparison_payload(result.bars)
-    params: dict[str, str | int] = {
-        "symbol": symbol,
-        "timeframe": frequency,
-        "start": start,
-        "end": end,
-    }
-    return _FetchedAcquisition(
-        plan=_AcquisitionPlan(
-            endpoint="ccxt_fetch_ohlcv",
-            params=params,
-            dataset=CryptoDatasetIdentityV1(
-                provider="ccxt:coinbase",
-                venue="coinbase",
-                market_type="spot",
-                family="comparison_bars",
-                instrument=symbol,
-                base_asset=base_value,
-                quote_asset=quote_value,
-                frequency=frequency,
-                units="quote_per_base_and_base_volume",
-                timestamp_convention="interval_start_utc",
-            ),
-            parser=partial(_parse_ccxt_comparison, symbol=symbol),
-            observed_column="timestamp",
-            key_columns=("timestamp",),
-        ),
-        payload=payload,
-        provider_schema="ccxt-unified-ohlcv-v1",
-        parser_version="ccxt-adapter-v2-parser-v1",
-        logical_name="comparison_bars.json",
-        expected_cadence_seconds=cadence_seconds,
-        period_start_timestamps=True,
-    )
-
-
 def _fetch_defillama(
     family: CryptoFamily,
     instrument: str,
@@ -1039,280 +697,6 @@ def _defillama_parser_at(
     if parser is None:
         raise DataError(f"DefiLlama is not authoritative for {family}")
     return partial(parser, fetched_at=fetched_at)
-
-
-def _fetch_binance(
-    family: CryptoFamily,
-    instrument: str,
-    staging_root: Path,
-    *,
-    base: str,
-    quote: str,
-    category: str,
-    frequency: str,
-    period: str | None,
-    start: str | None,
-    end: str | None,
-    fetched_at: datetime,
-    budget: RequestBudget | None = None,
-) -> _FetchedAcquisition | _FetchedPagedAcquisition:
-    base_value = base.strip().upper()
-    quote_value = quote.strip().upper()
-    instrument_value = instrument.strip()
-    keys: tuple[str, ...]
-    if category not in {"spot", "linear", "inverse"}:
-        raise DataError("Binance category must be spot, linear, or inverse")
-    category_value = cast(Literal["spot", "linear", "inverse"], category)
-    symbol = instrument_value.upper()
-    if family == "market_membership":
-        if any(value is not None for value in (period, start, end)):
-            raise DataError("Binance market membership does not accept a time range")
-        membership_params: dict[str, str | int] = {}
-        url = binance_public_api_url(category_value, "exchangeInfo", membership_params)
-        payload = fetch_binance_public_api(url)
-        plan = _AcquisitionPlan(
-            endpoint="exchangeInfo",
-            params=membership_params,
-            dataset=CryptoDatasetIdentityV1(
-                provider="binance",
-                venue="binance",
-                market_type=category_value,
-                family="market_membership",
-                instrument=category_value,
-                base_asset=None,
-                quote_asset=None,
-                frequency="catalog_snapshot",
-                units="provider_native_market_identity",
-                timestamp_convention="provider_observation_utc",
-            ),
-            parser=partial(
-                parse_binance_exchange_info,
-                category=category_value,
-                fetched_at=fetched_at,
-            ),
-            observed_column="fetched_at",
-            key_columns=("category", "symbol"),
-            availability_column="fetched_at",
-            parser_at=partial(_binance_membership_parser_at, category=category_value),
-        )
-        return _FetchedAcquisition(
-            plan=plan,
-            payload=payload,
-            provider_schema="binance-public-exchange-info-v1",
-            parser_version="binance-market-membership-v1",
-            logical_name="market_membership.json",
-        )
-    if family == "book_snapshots":
-        if period is not None or start is not None or end is not None:
-            raise DataError("Binance book snapshots do not accept period or time ranges")
-        depth_params: dict[str, str | int] = {"symbol": symbol, "limit": 1_000}
-        url = binance_public_api_url(category_value, "depth", depth_params)
-        payload = fetch_binance_public_api(url)
-        plan = _AcquisitionPlan(
-            endpoint="depth",
-            params=depth_params,
-            dataset=CryptoDatasetIdentityV1(
-                provider="binance",
-                venue="binance",
-                market_type=category_value,
-                family="book_snapshots",
-                instrument=symbol,
-                base_asset=base_value,
-                quote_asset=quote_value,
-                frequency="point_in_time_book",
-                units="provider_native_price_quantity",
-                timestamp_convention="fetch_knowledge_utc",
-            ),
-            parser=partial(
-                parse_binance_book_snapshot,
-                symbol=symbol,
-                category=category_value,
-                fetched_at=fetched_at,
-            ),
-            observed_column="observed_at",
-            key_columns=("observed_at", "side", "level"),
-            availability_column="observed_at",
-            parser_at=partial(
-                _binance_book_parser_at,
-                symbol=symbol,
-                category=category_value,
-            ),
-        )
-        return _FetchedAcquisition(
-            plan=plan,
-            payload=payload,
-            provider_schema="binance-public-depth-v1",
-            parser_version="binance-book-v1",
-            logical_name="book_snapshots.json",
-        )
-    archive_family_by_dataset: dict[CryptoFamily, Literal["klines", "trades", "aggTrades"]] = {
-        "market_bars": "klines",
-        "trades": "trades",
-        "aggregate_trades": "aggTrades",
-    }
-    archive_family = archive_family_by_dataset.get(family)
-    if archive_family is None:
-        raise DataError(
-            "this Binance archive acquisition accepts market_bars, trades, or aggregate_trades"
-        )
-    bounded_range = _binance_range(start, end, fetched_at=fetched_at)
-    if family != "market_bars" and bounded_range is not None:
-        raise DataError("Binance trade archives do not accept --start or --end")
-    if period is not None and re.fullmatch(r"\d{4}-(?:0[1-9]|1[0-2])", period) is None:
-        raise DataError("Binance archive acquisition requires --period YYYY-MM")
-    if period is None and (family != "market_bars" or bounded_range is None):
-        raise DataError(
-            "Binance archives require --period YYYY-MM; market_bars may instead use "
-            "a bounded --start/--end REST tail"
-        )
-    market = {"spot": "spot", "linear": "um", "inverse": "cm"}[category]
-    interval = frequency if archive_family == "klines" else ""
-    archive_payload: bytes | None = None
-    archive_params: dict[str, str | int] | None = None
-    if period is not None:
-        url = archive_url(
-            cast(Literal["spot", "um", "cm"], market),
-            archive_family,
-            symbol,
-            interval,
-            period,
-        )
-        checksum = fetch_binance_checksum(f"{url}.CHECKSUM")
-        expected_checksum = archive_checksum_sha256(checksum)
-        archive_payload = fetch_binance_archive(url, staging_root, expected_checksum)
-        verify_archive_checksum(archive_payload, checksum)
-        archive_params = {
-            "market": market,
-            "family": archive_family,
-            "symbol": symbol,
-            "period": period,
-            **({"interval": interval} if interval else {}),
-        }
-    if family == "market_bars":
-        cadence_seconds = {
-            "1d": 86_400,
-            "1w": 604_800,
-            "3d": 259_200,
-            "12h": 43_200,
-            "8h": 28_800,
-            "6h": 21_600,
-            "4h": 14_400,
-            "2h": 7_200,
-            "1h": 3_600,
-            "30m": 1_800,
-            "15m": 900,
-            "5m": 300,
-            "1m": 60,
-        }.get(frequency)
-        if cadence_seconds is None:
-            raise DataError("Binance kline frequency is unsupported")
-        parser = parse_binance_archive_zip
-        observed_column = "open_time"
-        keys = ("open_time",)
-        frequency_value = frequency
-        units = "provider_native_ohlcv"
-        timestamp_convention = "interval_start_utc"
-    elif family == "trades":
-        cadence_seconds = None
-        parser = partial(parse_binance_archive_zip, family="trades")
-        observed_column = "timestamp"
-        keys = ("trade_id",)
-        frequency_value = "trade_events"
-        units = "provider_native_trade"
-        timestamp_convention = "provider_event_utc"
-    else:
-        cadence_seconds = None
-        parser = partial(parse_binance_archive_zip, family="aggTrades")
-        observed_column = "timestamp"
-        keys = ("aggregate_trade_id",)
-        frequency_value = "aggregate_trade_events"
-        units = "provider_native_aggregate_trade"
-        timestamp_convention = "provider_event_utc"
-    plan = _AcquisitionPlan(
-        endpoint=(
-            "monthly_archive_and_rest_tail"
-            if archive_payload is not None and bounded_range is not None
-            else "monthly_archive"
-            if archive_payload is not None
-            else "rest_tail"
-        ),
-        params=archive_params
-        or {
-            "symbol": symbol,
-            "interval": frequency,
-            "startTime": bounded_range[0] if bounded_range is not None else 0,
-            "endTime": bounded_range[1] if bounded_range is not None else 0,
-        },
-        dataset=CryptoDatasetIdentityV1(
-            provider="binance",
-            venue="binance",
-            market_type=cast(CryptoMarketType, category),
-            family=family,
-            instrument=symbol,
-            base_asset=base_value,
-            quote_asset=quote_value,
-            frequency=frequency_value,
-            units=units,
-            timestamp_convention=timestamp_convention,
-        ),
-        parser=parser,
-        observed_column=observed_column,
-        key_columns=keys,
-    )
-    if family == "market_bars" and bounded_range is not None:
-        tail_pages = _fetch_binance_tail_pages(
-            category=category_value,
-            symbol=symbol,
-            frequency=frequency,
-            start_ms=bounded_range[0],
-            end_ms=bounded_range[1],
-            budget=budget,
-        )
-        pages = tail_pages
-        page_parsers: tuple[Callable[[bytes], pl.DataFrame], ...] = tuple(
-            partial(parse_binance_klines, source="rest_json") for _ in tail_pages
-        )
-        upstream_checksums: tuple[str | None, ...] = tuple(None for _ in tail_pages)
-        if archive_payload is not None:
-            assert archive_params is not None  # noqa: S101
-            pages = (
-                (
-                    archive_payload,
-                    tuple((key, str(value)) for key, value in sorted(archive_params.items())),
-                    ("archive",),
-                ),
-                *tail_pages,
-            )
-            page_parsers = (parse_binance_archive_zip, *page_parsers)
-            upstream_checksums = (
-                hashlib.sha256(archive_payload).hexdigest(),
-                *upstream_checksums,
-            )
-        return _FetchedPagedAcquisition(
-            plan=plan,
-            pages=pages,
-            page_parsers=page_parsers,
-            upstream_checksums=upstream_checksums,
-            combine_frames=_combine_binance_archive_tail,
-            provider_schema="binance-public-archive-rest-v1"
-            if archive_payload is not None
-            else "binance-public-rest-v1",
-            parser_version="binance-archive-rest-v1",
-            logical_name="market_bars.bin",
-            expected_cadence_seconds=cadence_seconds,
-            period_start_timestamps=True,
-        )
-    assert archive_payload is not None  # noqa: S101
-    return _FetchedAcquisition(
-        plan=plan,
-        payload=archive_payload,
-        provider_schema="binance-public-archive-v1",
-        parser_version="binance-archive-v1",
-        logical_name=f"{family}.zip",
-        upstream_checksum=hashlib.sha256(archive_payload).hexdigest(),
-        expected_cadence_seconds=cadence_seconds,
-        period_start_timestamps=family == "market_bars",
-    )
 
 
 def _fetch_non_bybit(

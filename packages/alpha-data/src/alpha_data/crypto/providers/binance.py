@@ -16,7 +16,8 @@ import polars as pl
 
 from alpha_core import DataError
 
-from ._wire import RequestBudget, epoch_ms_to_utc, fetch_bounded, validate_book_sides
+from ._wire import RequestBudget as RequestBudget
+from ._wire import epoch_ms_to_utc, fetch_bounded, validate_book_sides
 
 type BinanceArchiveMarket = Literal["spot", "um", "cm"]
 type BinanceKlineSource = Literal["archive_csv", "rest_json"]

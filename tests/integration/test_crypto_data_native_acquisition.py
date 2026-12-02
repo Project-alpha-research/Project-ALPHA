@@ -12,7 +12,12 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import (
+    _crypto_binance_tail,
+    _crypto_fetch_binance,
+    _crypto_fetch_bybit,
+    crypto_data_cmds,
+)
 from alpha_cli.main import app
 from alpha_core import DataError
 from alpha_data.crypto.contracts import CryptoFamily
@@ -71,9 +76,11 @@ def test_binance_trade_archive_families_acquire_with_exact_native_identity(
     with zipfile.ZipFile(zipped, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(csv_name, csv_payload)
     archive_payload = zipped.getvalue()
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_archive", lambda *_args: archive_payload)
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_binance, "fetch_binance_archive", lambda *_args: archive_payload
+    )
+    monkeypatch.setattr(
+        _crypto_fetch_binance,
         "fetch_binance_checksum",
         lambda *_args: f"{hashlib.sha256(archive_payload).hexdigest()} file.zip\n".encode(),
     )
@@ -127,7 +134,7 @@ def test_binance_book_snapshot_acquires_as_point_in_time_non_execution_evidence(
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(crypto_data_cmds, "_now", lambda: fetched_at)
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_binance,
         "fetch_binance_public_api",
         lambda *_args: b'{"lastUpdateId":42,"bids":[["90000","1.5"]],"asks":[["90001","0.5"]]}',
     )
@@ -189,7 +196,7 @@ def test_binance_market_membership_acquires_active_venue_catalog(
     ).encode()
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(crypto_data_cmds, "_now", lambda: fetched_at)
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_public_api", lambda *_args: payload)
+    monkeypatch.setattr(_crypto_fetch_binance, "fetch_binance_public_api", lambda *_args: payload)
 
     result = runner.invoke(
         app,
@@ -275,13 +282,17 @@ def test_binance_archive_and_rest_tail_freeze_both_resources_and_reconcile(
             ],
         ]
     ).encode()
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_archive", lambda *_args: archive_payload)
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_binance, "fetch_binance_archive", lambda *_args: archive_payload
+    )
+    monkeypatch.setattr(
+        _crypto_fetch_binance,
         "fetch_binance_checksum",
         lambda *_args: f"{hashlib.sha256(archive_payload).hexdigest()} file.zip\n".encode(),
     )
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_public_api", lambda *_args: tail_payload)
+    monkeypatch.setattr(
+        _crypto_binance_tail, "fetch_binance_public_api", lambda *_args: tail_payload
+    )
 
     result = runner.invoke(
         app,
@@ -364,8 +375,8 @@ def test_changed_binance_archive_is_versioned_and_quarantined_as_unexplained(
         current[:] = [next(payloads)]
         return f"{hashlib.sha256(current[0]).hexdigest()} file.zip\n".encode()
 
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_archive", fetch_archive)
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_checksum", fetch_checksum)
+    monkeypatch.setattr(_crypto_fetch_binance, "fetch_binance_archive", fetch_archive)
+    monkeypatch.setattr(_crypto_fetch_binance, "fetch_binance_checksum", fetch_checksum)
     command = [
         "crypto-data",
         "acquire",
@@ -427,7 +438,7 @@ def test_bybit_bounded_open_interest_follows_cursors_and_freezes_each_page(
         return json.dumps({"retCode": 0, "time": 1_786_752_000_000, "result": body}).encode()
 
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
-    monkeypatch.setattr(crypto_data_cmds, "fetch_bybit_public", fetch)
+    monkeypatch.setattr(_crypto_fetch_bybit, "fetch_bybit_public", fetch)
     monkeypatch.setattr(
         crypto_data_cmds,
         "_now",
@@ -557,10 +568,10 @@ def test_bybit_bounded_pages_reject_observations_outside_requested_range(
             },
         }
     ).encode()
-    monkeypatch.setattr(crypto_data_cmds, "fetch_bybit_public", lambda *_args: payload)
+    monkeypatch.setattr(_crypto_fetch_bybit, "fetch_bybit_public", lambda *_args: payload)
 
     with pytest.raises(DataError, match="outside the exact requested range"):
-        crypto_data_cmds._fetch_bybit_pages(plan, follow_cursors=True)
+        _crypto_fetch_bybit._fetch_bybit_pages(plan, follow_cursors=True)
 
 
 def test_binance_tail_rejects_mixed_rows_outside_requested_range(
@@ -600,10 +611,10 @@ def test_binance_tail_rejects_mixed_rows_outside_requested_range(
             ],
         ]
     ).encode()
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_public_api", lambda *_args: payload)
+    monkeypatch.setattr(_crypto_binance_tail, "fetch_binance_public_api", lambda *_args: payload)
 
     with pytest.raises(DataError, match="outside the exact requested range"):
-        crypto_data_cmds._fetch_binance_tail_pages(
+        _crypto_binance_tail._fetch_binance_tail_pages(
             category="spot",
             symbol="BTCUSDT",
             frequency="1h",

@@ -107,10 +107,14 @@ def install_cli(root: Path) -> None:
         _crypto_fetch_bybit,
         crypto_catalog_cmds,
         crypto_data_cmds,
+        crypto_feature_cmds,
+        crypto_quality_cmds,
     )
 
     crypto_catalog_cmds._bulk_store = lambda: synthetic_store(root)  # type: ignore[attr-defined]
     crypto_data_cmds._bulk_store = lambda: synthetic_store(root)
+    crypto_quality_cmds._bulk_store = lambda: synthetic_store(root)  # type: ignore[attr-defined]
+    crypto_feature_cmds._bulk_store = lambda: synthetic_store(root)  # type: ignore[attr-defined]
 
     def denied(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("fixture quality must not fetch or acquire")

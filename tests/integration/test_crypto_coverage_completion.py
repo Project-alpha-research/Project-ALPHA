@@ -18,6 +18,7 @@ from alpha_cli import (
     crypto_data_cmds,
     crypto_feature_cmds,
     crypto_quality_cmds,
+    crypto_snapshot_cmds,
     crypto_storage_cmds,
 )
 from alpha_cli.main import app
@@ -347,6 +348,7 @@ def test_crypto_cli_surfaces_storage_and_artifact_failures_without_tracebacks(
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", blocked)
     monkeypatch.setattr(crypto_feature_cmds, "_bulk_store", blocked)
     monkeypatch.setattr(crypto_quality_cmds, "_bulk_store", blocked)
+    monkeypatch.setattr(crypto_snapshot_cmds, "_bulk_store", blocked)
     monkeypatch.setattr(crypto_storage_cmds, "_bulk_store", blocked)
     commands = (
         ["crypto-data", "capabilities", "--json"],
@@ -400,6 +402,7 @@ def test_crypto_cli_translates_immutable_control_artifact_failures(
             raise AssertionError(f"bulk store used before control artifact read: {name}")
 
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", UnusedStore)
+    monkeypatch.setattr(crypto_snapshot_cmds, "_bulk_store", UnusedStore)
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", UnusedStore)
     commands = (
         ["crypto-data", "asset-master-verify", "a" * 64, "--json"],

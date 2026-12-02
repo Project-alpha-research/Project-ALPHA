@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_asset_master_sources, crypto_data_cmds
+from alpha_cli import _crypto_asset_master_sources, crypto_snapshot_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.asset_master import REVIEWED_NATIVE_LABELS, AssetMaster
 from alpha_data.crypto.storage import Capacity, CryptoBulkStore
@@ -39,7 +39,7 @@ def test_asset_master_verify_accepts_reviewed_builtin(
     )
     store.bulk_root.mkdir()
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(crypto_snapshot_cmds, "_bulk_store", lambda: store)
     result = CliRunner().invoke(
         app, ["crypto-data", "asset-master-verify", "reviewed-native-v1", "--json"]
     )

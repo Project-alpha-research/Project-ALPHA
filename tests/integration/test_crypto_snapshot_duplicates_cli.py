@@ -18,6 +18,7 @@ from alpha_cli import (
     _crypto_fetch_binance,
     _crypto_snapshot_files,
     crypto_data_cmds,
+    crypto_snapshot_cmds,
     crypto_storage_cmds,
 )
 from alpha_cli.main import app
@@ -46,6 +47,7 @@ def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CryptoBulkStore:
     )
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: result)
+    monkeypatch.setattr(crypto_snapshot_cmds, "_bulk_store", lambda: result)
     monkeypatch.setattr(crypto_storage_cmds, "_bulk_store", lambda: result)
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: result)
     return result

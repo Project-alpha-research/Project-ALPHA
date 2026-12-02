@@ -23,6 +23,7 @@ from alpha_cli import (
     _crypto_bulk_access,
     _crypto_snapshot_files,
     crypto_data_cmds,
+    crypto_snapshot_cmds,
 )
 from alpha_cli.main import app
 from alpha_core import DataError
@@ -60,6 +61,7 @@ def forbid_external_io(monkeypatch: pytest.MonkeyPatch) -> None:
 def bulk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CryptoBulkStore:
     store = _store(tmp_path)
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(crypto_snapshot_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_bulk_access, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_snapshot_files, "_snapshot_root", lambda: tmp_path / "snapshots")

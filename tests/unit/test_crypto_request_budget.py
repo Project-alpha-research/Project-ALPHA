@@ -226,7 +226,7 @@ def klines(start: int, count: int) -> bytes:
 
 
 def test_pagination_budget_counts_failed_second_attempt(monkeypatch: pytest.MonkeyPatch) -> None:
-    from alpha_cli.crypto_data_cmds import _fetch_binance_tail_pages
+    from alpha_cli._crypto_binance_tail import _fetch_binance_tail_pages
 
     start = 1577836800000
     calls = transport(monkeypatch, [response(klines(start, 1000))])
@@ -244,7 +244,7 @@ def test_pagination_budget_counts_failed_second_attempt(monkeypatch: pytest.Monk
 
 
 def test_repeated_page_fails_without_third_attempt(monkeypatch: pytest.MonkeyPatch) -> None:
-    from alpha_cli.crypto_data_cmds import _fetch_binance_tail_pages
+    from alpha_cli._crypto_binance_tail import _fetch_binance_tail_pages
 
     start = 1577836800000
     calls = transport(monkeypatch, [response(klines(start, 1000)), response(klines(start, 1000))])
@@ -262,7 +262,7 @@ def test_repeated_page_fails_without_third_attempt(monkeypatch: pytest.MonkeyPat
 
 
 def test_short_partial_page_does_not_spend_another_request(monkeypatch: pytest.MonkeyPatch) -> None:
-    from alpha_cli.crypto_data_cmds import _fetch_binance_tail_pages
+    from alpha_cli._crypto_binance_tail import _fetch_binance_tail_pages
 
     start = 1577836800000
     calls = transport(monkeypatch, [response(klines(start, 1))])

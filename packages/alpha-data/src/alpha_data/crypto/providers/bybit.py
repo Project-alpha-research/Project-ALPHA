@@ -13,8 +13,12 @@ import polars as pl
 from alpha_core import DataError
 
 from ._wire import (
-    CompleteHttpResponse,
-    HttpAttemptHook,
+    CompleteHttpResponse as CompleteHttpResponse,
+)
+from ._wire import (
+    HttpAttemptHook as HttpAttemptHook,
+)
+from ._wire import (
     decode_json_object,
     epoch_ms_to_utc,
     fetch_bounded,

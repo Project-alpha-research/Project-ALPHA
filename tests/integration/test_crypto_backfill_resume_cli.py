@@ -14,7 +14,7 @@ from typing import Any, Literal, cast
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import _crypto_fetch_bybit, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 from alpha_data.crypto.storage import Capacity, CryptoBulkStore
@@ -67,7 +67,7 @@ def environment(
     def fetch(endpoint: str, params: dict[str, Any]) -> bytes:
         return _funding_response(endpoint, params, calls)
 
-    monkeypatch.setattr(crypto_data_cmds, "fetch_bybit_public", fetch)
+    monkeypatch.setattr(_crypto_fetch_bybit, "fetch_bybit_public", fetch)
     return store, root, calls
 
 
@@ -253,7 +253,7 @@ def test_cli_dry_run_never_opens_storage_or_writes_progress(
     monkeypatch.setenv("ALPHA_DATA_DIR", str(root))
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: pytest.fail("no storage probe"))
     monkeypatch.setattr(
-        crypto_data_cmds, "fetch_bybit_public", lambda *a: pytest.fail("no provider")
+        _crypto_fetch_bybit, "fetch_bybit_public", lambda *a: pytest.fail("no provider")
     )
     result = _invoke(dry_run="")
     assert result.exit_code == 0, result.output
@@ -274,7 +274,7 @@ def test_cli_cap_failure_publishes_no_completion_and_failed_window_can_retry(
         raise DataError("total request budget exhausted")
 
     with monkeypatch.context() as patched:
-        patched.setattr(crypto_data_cmds, "fetch_bybit_public", cap)
+        patched.setattr(_crypto_fetch_bybit, "fetch_bybit_public", cap)
         failed = _invoke()
     assert failed.exit_code != 0
     path, ledger, key, entry = _completion(root)
@@ -355,7 +355,7 @@ def test_cli_cancel_resume_verifies_prior_capture_and_fetches_only_unfinished(
         return _funding_response(endpoint, params, calls)
 
     with monkeypatch.context() as patched:
-        patched.setattr(crypto_data_cmds, "fetch_bybit_public", interrupt)
+        patched.setattr(_crypto_fetch_bybit, "fetch_bybit_public", interrupt)
         result = _invoke("ETHUSDT,BTCUSDT")
     assert result.exit_code != 0
     path, ledger, key, entry = _completion(root)

@@ -101,22 +101,23 @@ def fingerprint(root: Path) -> dict[str, str]:
 
 
 def install_cli(root: Path) -> None:
-    from alpha_cli import crypto_data_cmds
+    from alpha_cli import _crypto_binance_tail, _crypto_fetch_bybit, crypto_data_cmds
 
     crypto_data_cmds._bulk_store = lambda: synthetic_store(root)
 
     def denied(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("fixture quality must not fetch or acquire")
 
-    for name in (
-        "_acquire_result",
-        "_backfill_acquire",
-        "fetch_binance_archive",
-        "fetch_binance_checksum",
-        "fetch_binance_public_api",
-        "fetch_bybit_public",
+    for module, name in (
+        (crypto_data_cmds, "_acquire_result"),
+        (crypto_data_cmds, "_backfill_acquire"),
+        (crypto_data_cmds, "fetch_binance_archive"),
+        (crypto_data_cmds, "fetch_binance_checksum"),
+        (crypto_data_cmds, "fetch_binance_public_api"),
+        (_crypto_binance_tail, "fetch_binance_public_api"),
+        (_crypto_fetch_bybit, "fetch_bybit_public"),
     ):
-        setattr(crypto_data_cmds, name, denied)
+        setattr(module, name, denied)
 
 
 # All are existing read-only CLI operations. No provider check/acquire or mutator is allowed.

@@ -11,7 +11,7 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_cli_io, crypto_data_cmds
+from alpha_cli import _crypto_binance_tail, _crypto_cli_io, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 from alpha_data.crypto.ingestion import ingest_provider_payload
@@ -94,6 +94,7 @@ def _guard(monkeypatch: pytest.MonkeyPatch, store: Any) -> None:
 
     for name in ("fetch_binance_archive", "fetch_binance_checksum", "fetch_binance_public_api"):
         monkeypatch.setattr(crypto_data_cmds, name, fail)
+    monkeypatch.setattr(_crypto_binance_tail, "fetch_binance_public_api", fail)
 
 
 def test_quality_audit_finds_edge_gaps_hidden_by_stored_qualified_report(

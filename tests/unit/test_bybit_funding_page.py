@@ -151,13 +151,13 @@ def test_plan_binds_request_identity_and_cutoff() -> None:
 def test_full_bounded_page_still_refuses_and_short_page_makes_no_coverage_claim(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from alpha_cli import crypto_data_cmds
+    from alpha_cli import _crypto_fetch_bybit
 
     raw = payload(*(START + i for i in range(200)))
-    monkeypatch.setattr(crypto_data_cmds, "fetch_bybit_public", lambda *_a, **_k: raw)
+    monkeypatch.setattr(_crypto_fetch_bybit, "fetch_bybit_public", lambda *_a, **_k: raw)
     with pytest.raises(DataError, match="fills one provider page"):
-        crypto_data_cmds._fetch_bybit_pages(plan(), follow_cursors=True)
+        _crypto_fetch_bybit._fetch_bybit_pages(plan(), follow_cursors=True)
     raw = payload(START)
-    pages = crypto_data_cmds._fetch_bybit_pages(plan(), follow_cursors=True)
+    pages = _crypto_fetch_bybit._fetch_bybit_pages(plan(), follow_cursors=True)
     assert len(pages) == 1
     assert pages[0][0] == raw

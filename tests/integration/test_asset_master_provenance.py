@@ -13,7 +13,12 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_bulk_access, _crypto_snapshot_files, crypto_data_cmds
+from alpha_cli import (
+    _crypto_bulk_access,
+    _crypto_fetch_bybit,
+    _crypto_snapshot_files,
+    crypto_data_cmds,
+)
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 from alpha_data.crypto.ingestion import ingest_provider_payload
@@ -40,10 +45,11 @@ def evidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
-    for name in ["fetch_bybit_public", "_acquire_result"]:
-        monkeypatch.setattr(
-            crypto_data_cmds, name, lambda *a, **k: pytest.fail("no provider action")
-        )
+    for module, name in [
+        (_crypto_fetch_bybit, "fetch_bybit_public"),
+        (crypto_data_cmds, "_acquire_result"),
+    ]:
+        monkeypatch.setattr(module, name, lambda *a, **k: pytest.fail("no provider action"))
     cg = CryptoDatasetIdentityV1(
         provider="coingecko",
         venue="coingecko",

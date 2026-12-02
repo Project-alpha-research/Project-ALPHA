@@ -15,7 +15,8 @@ this item needs a new home before it can be built.
 
 ## What "done" looks like
 
-- A command (proposed: `alpha research draft-factor <trial-id>`) that reads one `CANDIDATE` line
+- A command (not yet named: the `alpha research` group first proposed for it is retired) that takes
+  a trial id, reads one `CANDIDATE` line
   of the trial ledger and writes a research case **draft** in the existing research-case
   workflow (`research/CONTEXT.md`, idea and data stages), never approved: the factor's `factor.py`
   bytes and sha256, the panel identity, the exploration-window result with its disclosures, the

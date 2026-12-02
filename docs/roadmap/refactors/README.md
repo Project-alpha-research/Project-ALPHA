@@ -39,7 +39,7 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
 | Phase | Goal | State |
 |---|---|---|
 | 0 Rails | size baseline, command registry test, layer fences, folder notes | done |
-| 1 Removal | `control_store.py` is gone; the rest of the research-case machinery deleted | in progress |
+| 1 Removal | control_store.py is gone; the rest of the research-case machinery deleted | done |
 | 2 Dead code, copies | unused code deleted; one home per helper | in progress |
 | 3 Splits | every file under 800 lines, then long functions | in progress |
 | 4 Folders and layers | `alpha_cli` by domain; a layers contract inside it | not started |
@@ -53,14 +53,7 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
    `_runner.py` waited for control-store-gone (done).
 4. Phase 4 starts with the folder ADR; control-store-gone, which it waited for, is done.
 
-The critical path ran through `control_store.py`, which is deleted. These orders cleared its imports:
-
-| Order | Removes the import from |
-|---|---|
-| research-commands-gone (done) | `research_cmds.py`, `_research_cmd_parts.py`, `local_pdf_cmds.py`; deletes `research_stage_completion.py` (only `research_cmds.py` imports it) |
-| research-helpers-gone (done) | `research_study_status.py` |
-| jobs-without-projects, job-tests-use-job-store | `jobs_cmds.py`, `literature_call.py`, the kept job tests |
-| control-store-gone (done) | the store, its schema, `_ml_observation_store.py` |
+Phase 1 is done ([owner decisions, 2026-11-23](../../reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first)).
 
 ## Current state
 

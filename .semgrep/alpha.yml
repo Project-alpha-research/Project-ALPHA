@@ -196,7 +196,6 @@ rules:
         - "/packages/alpha-data/src/alpha_data/pipeline.py"
         - "/packages/alpha-research/src/alpha_research/_canonical.py"
         - "/packages/alpha-research/src/alpha_research/crypto_crowding.py"
-        - "/packages/alpha-research/src/alpha_research/gate_packet.py"
         - "/packages/alpha-strategies/src/alpha_strategies/hedged_basis.py"
         - "/packages/alpha-strategies/src/alpha_strategies/rules.py"
         - "/packages/alpha-study/src/alpha_study/setup/spec.py"

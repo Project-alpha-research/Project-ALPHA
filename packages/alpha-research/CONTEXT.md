@@ -9,7 +9,7 @@ sources:
 
 ## Purpose
 
-Pure, deterministic research primitives: bars, the D0 to D3 phase split, event studies, multiplicity control and gate packets.
+Pure, deterministic research primitives: bars, the D0 to D3 phase split, event studies and multiplicity control.
 It imports only `alpha_core`; it has no network, persistence or authority.
 
 ## Read first
@@ -20,9 +20,8 @@ It imports only `alpha_core`; it has no network, persistence or authority.
 | [engineering rules](../../docs/reference/invariants/engineering.md) | Hash-bound source bytes | always |
 | [engineering rules](../../docs/reference/invariants/engineering.md) | Quant tier | always |
 | [research integrity](../../docs/reference/invariants/research-integrity.md) | Research before strategy | always |
-| [research invariants](../../docs/reference/invariants/research.md) | — | changing packets, phases, studies, bars or figures |
+| [research invariants](../../docs/reference/invariants/research.md) | — | changing phases, studies, bars or figures |
 | [research integrity](../../docs/reference/invariants/research-integrity.md) | Point-in-time reads | changing event studies, bars or phase boundaries |
-| [command line research](../../docs/reference/invariants/cli-research.md) | Projections and dossiers | a gate packet is assembled or shown differently |
 | [research integrity](../../docs/reference/invariants/research-integrity.md) | Statistical evidence | changing a statistic |
 | [what it is for (being removed)](../../docs/reference/project/components/research-cases-and-approval.md) | — | before you keep, shelve or remove it |
 | [research invariants](../../docs/reference/invariants/research.md) | Code map | finding a module or its tests |

@@ -28,7 +28,7 @@ this file holds the command-line specifics.
 - Gate 1 was the D0 gate: the contract-bound canonical `double_bottom` detector with `second_trough_confirmable`
   availability. Its engine is gone, so a case can no longer pass it.
 - The 60/20/20 group-atomic split of the evidence shares is owned by `alpha_research` and pinned by
-  `tests/unit/test_research_d2_boundary.py`.
+  `tests/unit/test_research_topology.py`.
 
 ## Contracts and approvals
 

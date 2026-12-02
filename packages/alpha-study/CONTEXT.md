@@ -9,7 +9,7 @@ sources:
 
 ## Purpose
 
-An additive research-plane seam: immutable feature, event and factor contracts, one operator registry and derived projections.
+An additive research-plane seam: Setup Lab's setup specs, immutable feature contracts, authority records and one operator registry.
 It owns no persistence, commands, approvals, evidence or trading authority.
 
 ## Read first

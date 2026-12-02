@@ -33,7 +33,7 @@ page in its byte budget.
   `pyproject.toml`. 60 is a first rung, not the end: lowering it is a separate owner-approved step,
   split by scan path because the snapshot grows (owner decision, 2026-11-28). Cognitive complexity
   is not ruff's cyclomatic C901.
-- The 30 functions over 60 on 2026-12-01 are in `complexipy-snapshot.json`. The tool passes them
+- The functions over 60 on 2026-12-01 that still exist are in `complexipy-snapshot.json`. The tool passes them
   while they get no worse and fails a new function over 60, a recorded one that got more complex,
   and one over 60 that moved or was renamed. Re-record (`complexipy --snapshot-create`) only with
   an owner yes; the config never sets `snapshot-create`.

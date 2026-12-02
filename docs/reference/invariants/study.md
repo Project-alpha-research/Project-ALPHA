@@ -3,14 +3,14 @@ owner: study projections
 sources:
   - packages/alpha-study/src/**
   - tests/unit/study/test_*.py
-  - tests/bias_guards/test_study_double_bottom_future_poison.py
 ---
 
 # Study invariants
 
-What must hold in `alpha_study` (`packages/alpha-study/src/alpha_study/`): strict, content-hashed
-feature, event and factor contracts, reference-only authority projections, the closed operator
-registry, and the blind semantic-read contract. The package is a projection layer, not an authority.
+What must hold in `alpha_study` (`packages/alpha-study/src/alpha_study/`): Setup Lab's causal setup
+specs, strict content-hashed feature contracts, reference-only authority records and the closed operator
+registry. The package is not an authority. The event and factor tables, the workspace projections, the
+double-bottom adapter and the blind semantic read are gone.
 
 ## Package boundary
 
@@ -27,24 +27,19 @@ registry, and the blind semantic-read contract. The package is a projection laye
 ## Projection only
 
 - Every serialised contract carries `authority: "none"` and `lineage_verification: "unverified_reference"`;
-  `from_dict` rejects any other claim. Keep projections derived, content-hashed references to existing
+  `from_dict` rejects any other claim. Keep records content-hashed references to existing
   authoritative records. [research integrity § Owner authority](research-integrity.md#owner-authority).
 - Only an existing-authority CLI verifier may upgrade a reference into usable point-in-time
   lineage. Map any new analytical or authority-linked code to that seam before adding it.
 - `authority.py` references (`OperatorRegistrationV1`, `DetectorValidationV1`, `ExplorationMandateV1`)
   are permanently `not_checked`. They perform no live lookup and create no D1 reservation, verdict or
   launch authority. `tests/unit/study/test_authority.py`.
-- The id checks (`_project_id` canonical UUID, `_content_id` prefix plus hash) live once in `_contracts.py`; `authority.py` and
-  `projections.py` import them, so the two cannot drift.
-- `projections.py` vocabularies (finding ids, statuses, relationship and action kinds) are closed sets;
-  advisor proposals are non-executable.
+- The id checks (`_project_id` canonical UUID, `_content_id` prefix plus hash) live once in `_contracts.py`.
 
 ## Clocks and canonical form
 
-- Event rows: `event_start <= event_end <= printed_at <= confirmed_at <= available_at`, and every feature
-  must be available by the event's `available_at`. Event tables hold no realized outcomes and no
-  operational timestamps. `tests/unit/study/test_tables.py`.
-- Factor rows: `cross_section_at <= observed_at <= available_at`, and `universe_available_at <= available_at`.
+- A feature value is never available before it was observed, before its vintage or before any of its
+  sources was. `tests/unit/study/test_values.py`.
 - Timestamps must be timezone-aware and serialise as UTC; floats must be finite; key sets must match
   exactly. Hash with `canonical_study_sha256`, the `alpha_research` canonical JSON convention.
   [research integrity § Immutable, hash-bound artefacts](research-integrity.md#immutable-hash-bound-artefacts).
@@ -72,18 +67,8 @@ registry, and the blind semantic-read contract. The package is a projection laye
 - `_operator_registry.py` is a closed, Git-owned registry. It holds only `double_bottom.v1`
   (`alpha_research.patterns.detect_double_bottom_events`), pinned by code, dependency-lock and environment
   hashes. An unregistered operator id raises `DataError`; mutable detector definitions never go to SQLite.
-- `adapters.py` is the one thin projection of that detector into `EventTableV1`. It duplicates no geometry,
-  requires the input artifact hash to equal the bar dataset hash, and uses the detector's full causal
-  `confirmed_at` as availability. Guarded by `tests/bias_guards/test_study_double_bottom_future_poison.py`.
-
-## Blind semantic read
-
-- `semantic.py` hashes the complete D0 acceptance, events and chart artifacts, requires exact one-event
-  identity and clock agreement, derives points only from the bound chart series, and emits only points
-  available by the cutoff plus an aggregate masked count. Tested by `tests/unit/study/test_semantic.py`; its
-  future-poison guard drove the read through alpha research and went with it (owner yes, 2026-11-26).
-- Its cutoff is an unverified acceptance-measurement reference; the CLI verifier that was to compose it
-  was removed with the research engines.
+- Its declared `output_schema`, `EventTableV1`, names a table that is gone; the declaration is
+  hash-pinned and unchanged (`tests/unit/study/test_study_contract_determinism.py`).
 
 ## External capabilities
 
@@ -94,9 +79,8 @@ registry, and the blind semantic-read contract. The package is a projection laye
 
 ## Code map
 
-An additive research-plane seam: strict immutable feature, event and factor contracts, one closed
-operator registry, and derived finding and workspace projections that reference existing
-research records exactly. It may import `alpha_core` and
+An additive research-plane seam: Setup Lab's setup specs, strict immutable feature contracts, one closed
+operator registry and `not_checked` references to existing research records. It may import `alpha_core` and
 `alpha_research` (import-linter contract "alpha_study composes only research-plane primitives").
 It owns no persistence, commands, approvals, evidence or trading authority.
 [ADR-0035](../../adr/0035-generic-study-composition-and-external-capability-adapters.md)
@@ -104,9 +88,8 @@ It owns no persistence, commands, approvals, evidence or trading authority.
 - Code: `packages/alpha-study/src/alpha_study/`.
 - `setup/`: frozen daily idea specs, causal expressions and candidate inspection; no exits simulated.
   `setup/context.py`: the `[context]` alias rules and the true-bar and spell counts; it reads no table.
-- Tests: `tests/unit/study/` (its own folder), `tests/unit/test_study_*.py`,
-  `tests/unit/test_setup_{spec,expr,evaluate,known_on,context_spec}.py`; bias guards
-  `tests/bias_guards/test_study_double_bottom_future_poison.py`,
+- Tests: `tests/unit/study/` (its own folder),
+  `tests/unit/test_setup_{spec,expr,evaluate,known_on,context_spec}.py`; bias guard
   `tests/bias_guards/test_setup_future_poison.py`.
 - Check: `uv run python scripts/gate.py check`; `uv run lint-imports` keeps the seam one-way.
 - Tests: a round-trip determinism test for every new contract and a future-poison guard for any

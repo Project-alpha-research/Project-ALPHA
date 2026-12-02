@@ -51,7 +51,7 @@ sealed_confirmation -> research_decision -> closed
 - A revision is a new exploration-contract lineage. It may reuse only a never-authorised sealed
   D2 boundary, never a consumed or contaminated one. The D2 hash binds the allocation rule, the
   D2/D3 shares, the chart fingerprint, the data hash and the event definition: do not approve or
-  run a contract whose boundary is missing or changed.
+  run a contract whose boundary is missing or changed. The code that built and read that boundary is gone.
 
 ## Capture and questions
 

@@ -10,12 +10,12 @@ to last line; `tests/unit/test_code_size.py` enforces it): 52 of 151-200 lines, 
 `alpha_qlib_worker/real.py::_fold_model` 394, `tabular_adapters.py::fit_tabular` 329,
 `research_intake.py::draft_exploration_contract` 325, `_artifacts.py::write_execution_trace` 325,
 `portfolio_replay.py::run_weight_replay` 321, `alpha_research/gate_packet.py::build_research_gate_packet`
-319.
+319 (since deleted).
 
 | Group | Functions | What a change costs |
 |---|---:|---|
 | `control_store.py` (since deleted) | 18 | none: nothing left to split |
-| other approval-bound files (`research_intake.py`, `alpha_research/gate_packet.py`, `_artifacts.py`, `artifact_contract.py`) | 6 | research or daily-rule approvals; `alpha_research` is also quant tier (mutation gate) |
+| other approval-bound files (`research_intake.py`, `alpha_research/gate_packet.py` (since deleted), `_artifacts.py`, `artifact_contract.py`) | 6 | research or daily-rule approvals; `alpha_research` is also quant tier (mutation gate) |
 | isolated workers (`workers/qlib`, `workers/rdagent`) | 5 | worker tests and CI jobs; no approval for Qlib |
 | harness scripts (`scripts/gate*.py`, `harness_quant.py`, `mutation_sweep.py`, browser lanes) | 5 | protected files: reviewed pull request |
 | `alpha_data` | 3 | owned by the data stream while it works there |

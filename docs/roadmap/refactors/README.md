@@ -39,7 +39,7 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
 | Phase | Goal | State |
 |---|---|---|
 | 0 Rails | size baseline, command registry test, layer fences, folder notes | done |
-| 1 Removal | `control_store.py` is gone; the rest of the research-case machinery deleted | in progress |
+| 1 Removal | control_store.py is gone; the rest of the research-case machinery deleted | done |
 | 2 Dead code, copies | unused code deleted; one home per helper | in progress |
 | 3 Splits | every file under 800 lines, then long functions | in progress |
 | 4 Folders and layers | `alpha_cli` by domain; a layers contract inside it | not started |
@@ -53,14 +53,7 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
    `_runner.py` waited for control-store-gone (done).
 4. Phase 4 starts with the folder ADR; control-store-gone, which it waited for, is done.
 
-The critical path ran through `control_store.py`, which is deleted. These orders cleared its imports:
-
-| Order | Removes the import from |
-|---|---|
-| research-commands-gone (done) | `research_cmds.py`, `_research_cmd_parts.py`, `local_pdf_cmds.py`; deletes `research_stage_completion.py` (only `research_cmds.py` imports it) |
-| research-helpers-gone (done) | `research_study_status.py` |
-| jobs-without-projects, job-tests-use-job-store | `jobs_cmds.py`, `literature_call.py`, the kept job tests |
-| control-store-gone (done) | the store, its schema, `_ml_observation_store.py` |
+Phase 1 is done ([owner decisions, 2026-11-23](../../reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first)).
 
 ## Current state
 
@@ -116,7 +109,7 @@ Of the 26: Phase 1 deletes 11; open split orders cover 12, but leave `model_gate
 
 1. Take an open order on the build team's board whose `after` orders have landed.
 2. Find the code: `uv run python scripts/fs.py map <workspace> --find <words>`.
-3. Read the plan for the topic. Plans hold dated numbers: measure again.
+3. Read the plan for the topic. Run the commands it names; a number in a plan is history.
    - The old control store (done, history only): [control-store-split.md](control-store-split.md).
    - Folders in `alpha_cli`: [alpha-cli-subpackages.md](alpha-cli-subpackages.md), Phase 4; waits for the folder ADR.
    - Long functions: [oversized-functions.md](oversized-functions.md), Phase 3.

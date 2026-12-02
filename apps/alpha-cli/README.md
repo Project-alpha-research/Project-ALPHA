@@ -53,6 +53,32 @@ do not add a private copy.
   - add its `*_cmds.py` to the front-matter `sources` of the owning page, and name `alpha <root>` above the first `##` heading of
     one routed `cli-*.md` page. The [invariants router](../../docs/reference/invariants/README.md) is full: add no row there.
 
+## Remove a module
+
+All of this goes in the same change as the deletion. The
+[rules for every refactor change](../../docs/roadmap/refactors/README.md#rules-for-every-refactor-change) hold too.
+
+- First: `git grep -n` the module name over the whole tree.
+- The import-linter lists in `pyproject.toml`: remove only the deleted names (owner yes, 2026-11-27: "Yes, for that edit only").
+- A removed root: `GROUPS` or `COMMANDS` in `src/alpha_cli/main.py`, the root sets in `src/alpha_cli/catalog.py` and `GROUP_MENU` in
+  `apps/alpha-web/frontend/src/shell/menuModel.ts`.
+- Its entries in `docs/roadmap/capabilities.toml` (`tests/unit/test_capabilities.py`).
+- Its entries in `tests/fixtures/code-size-baseline.json` (`tests/unit/test_code_size_baseline_true_up.py`); lowering or removing has a
+  standing owner yes.
+- Its one-home exclusion lines in `.semgrep/alpha.yml` (`tests/unit/test_semgrep_one_home.py` fails on a stale line).
+- A frontend file: its name in the file list of `apps/alpha-web/frontend/vitest.config.ts` (owner yes, 2026-11-28: remove or rename the
+  names of deleted or moved files, nothing else in that file).
+- A deleted quant module: its entry in `.claude/mutation-baseline.json`, only with an owner's yes named in the order.
+- Tests that list modules or commands by name (`git grep` finds them), such as `tests/unit/test_cli_entry_lazy_groups.py`,
+  `tests/unit/test_cli_registry.py` and `tests/unit/test_cards_name_real_commands.py`.
+- Delete the tests of removed code; keep the tests of kept code.
+- Pages: the owning `cli-*.md` page and its front-matter `sources`, the `docs/operations` pages and the refactor plans in
+  `docs/roadmap/refactors`. The names test (`tests/unit/test_context_names_exist.py`) and the coupling step of `gate.py check` catch only the
+  pages in their scope.
+
+What stays: `scripts/gate_test_durations.json` is guarded (`scripts/gate*`) and its stale keys only unbalance shards, so leave it
+(order #154 refreshes it).
+
 ## Approvals bind structure
 
 - Owner approvals bind code structure, not bytes ([ADR-0045](../../docs/adr/0045-approvals-bind-code-structure.md)): editing

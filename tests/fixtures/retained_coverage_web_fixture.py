@@ -101,7 +101,12 @@ def fingerprint(root: Path) -> dict[str, str]:
 
 
 def install_cli(root: Path) -> None:
-    from alpha_cli import _crypto_binance_tail, _crypto_fetch_bybit, crypto_data_cmds
+    from alpha_cli import (
+        _crypto_binance_tail,
+        _crypto_fetch_binance,
+        _crypto_fetch_bybit,
+        crypto_data_cmds,
+    )
 
     crypto_data_cmds._bulk_store = lambda: synthetic_store(root)
 
@@ -111,9 +116,9 @@ def install_cli(root: Path) -> None:
     for module, name in (
         (crypto_data_cmds, "_acquire_result"),
         (crypto_data_cmds, "_backfill_acquire"),
-        (crypto_data_cmds, "fetch_binance_archive"),
-        (crypto_data_cmds, "fetch_binance_checksum"),
-        (crypto_data_cmds, "fetch_binance_public_api"),
+        (_crypto_fetch_binance, "fetch_binance_archive"),
+        (_crypto_fetch_binance, "fetch_binance_checksum"),
+        (_crypto_fetch_binance, "fetch_binance_public_api"),
         (_crypto_binance_tail, "fetch_binance_public_api"),
         (_crypto_fetch_bybit, "fetch_bybit_public"),
     ):

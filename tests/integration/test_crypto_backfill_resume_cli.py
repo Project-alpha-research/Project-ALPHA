@@ -14,7 +14,7 @@ from typing import Any, Literal, cast
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_fetch_bybit, crypto_data_cmds
+from alpha_cli import _crypto_fetch_binance, _crypto_fetch_bybit, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 from alpha_data.crypto.storage import Capacity, CryptoBulkStore
@@ -387,9 +387,9 @@ def test_binance_archive_resume_verifies_native_period_without_new_fetch(
         archive_calls.append(url)
         return payload
 
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_archive", archive_fetch)
+    monkeypatch.setattr(_crypto_fetch_binance, "fetch_binance_archive", archive_fetch)
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_binance,
         "fetch_binance_checksum",
         lambda *args: (hashlib.sha256(payload).hexdigest() + " archive.zip\n").encode(),
     )

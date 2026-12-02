@@ -13,6 +13,7 @@ import pytest
 from typer.testing import CliRunner
 
 from alpha_cli import (
+    _crypto_fetch_binance,
     _crypto_fetch_coingecko,
     _crypto_fetch_coinmetrics,
     _crypto_fetch_geckoterminal,
@@ -58,9 +59,11 @@ def test_crypto_data_acquires_each_non_bybit_authority_offline(
     with zipfile.ZipFile(zipped, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("BTCUSDT-1d-2024-01.csv", csv)
     binance_payload = zipped.getvalue()
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_archive", lambda *_args: binance_payload)
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_binance, "fetch_binance_archive", lambda *_args: binance_payload
+    )
+    monkeypatch.setattr(
+        _crypto_fetch_binance,
         "fetch_binance_checksum",
         lambda *_args: f"{hashlib.sha256(binance_payload).hexdigest()} file.zip\n".encode(),
     )

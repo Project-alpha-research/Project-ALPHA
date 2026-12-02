@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable
-from datetime import datetime
 from functools import partial
+from typing import TYPE_CHECKING
 
 import polars as pl
 
@@ -23,6 +22,10 @@ from alpha_data.crypto.providers.coinmetrics import (
     parse_asset_metric_catalog,
     parse_asset_metrics,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from datetime import datetime
 
 
 def _coinmetrics_catalog_frame(payload: bytes, *, fetched_at: datetime) -> pl.DataFrame:

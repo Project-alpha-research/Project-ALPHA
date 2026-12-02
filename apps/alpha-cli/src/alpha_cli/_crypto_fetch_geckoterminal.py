@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
-from datetime import datetime
 from functools import partial
+from typing import TYPE_CHECKING
 
 import polars as pl
 
@@ -14,7 +13,7 @@ from alpha_cli._crypto_acquisition import (
 )
 from alpha_cli._crypto_fetch_result import _FetchedAcquisition, _FetchedPagedAcquisition
 from alpha_core import DataError
-from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoFamily
+from alpha_data.crypto.contracts import CryptoDatasetIdentityV1
 from alpha_data.crypto.providers.geckoterminal import (
     fetch_geckoterminal_public,
     geckoterminal_public_url,
@@ -22,6 +21,12 @@ from alpha_data.crypto.providers.geckoterminal import (
     parse_pool_trades,
     parse_top_pools,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from datetime import datetime
+
+    from alpha_data.crypto.contracts import CryptoFamily
 
 
 def _pause_geckoterminal_page() -> None:

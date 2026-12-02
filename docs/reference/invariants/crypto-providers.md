@@ -36,8 +36,7 @@ the commands that drive these modules are in [command line crypto data](cli-cryp
   data.binance.vision labels ZIPs and `.CHECKSUM` sidecars `binary/octet-stream` (seen live 2026-11-16); that MIME is accepted.
 - Kline parsing accepts millisecond and microsecond timestamps and keeps every native field. A REST tail joins
   an archive only when every overlapping provider value is identical (`reconcile_archive_tail`).
-- Provider symbols are preserved exactly, Unicode included. The liquid universe is chosen from the last fully
-  available session before `as_of` (`point_in_time_liquid_universe`), never the current one.
+- Provider symbols are preserved exactly, Unicode included.
 
 ## Bybit
 

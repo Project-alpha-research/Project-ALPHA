@@ -265,15 +265,13 @@ each successful normalized manifest, re-verifies all source manifests on executi
 retries only unfinished membership. A completed resume is offline and idempotent.
 The typed Workstation projects those profiles as filtered, human-readable cadence pages and launches
 only an explicitly confirmed page of at most 25 tasks. Failed checkpoints alone are resumable.
-Prior-day Binance liquidity membership and one-minute research selections use the same server
-contracts as the CLI; the latter is bound to a fresh research-case revision and paginated daily
-membership, while stale async pages are discarded.
+One-minute research selections use the same server contracts as the CLI; they are bound to a fresh
+research-case revision and paginated daily membership, while stale async pages are discarded.
 Binance daily tasks cover every active spot/perpetual identity and deterministically request only
 the previous complete UTC day. Dated, future-launched, inactive, and duplicate membership fails or
-is excluded before task construction; Unicode provider symbols retain exact identity. A
-`binance-liquidity-membership` derived artifact is available only when an exact category/quote scope
-has complete qualified prior-day observations. It commits to all universe inputs, ranks at most 250
-without mixing USD/USDT or contract units, and supplies the following profile's one-hour tasks.
+is excluded before task construction; Unicode provider symbols retain exact identity. A profile adds
+one-hour Binance tasks only for a ranked membership frame its caller supplies (at most 250 rows of
+one category and quote asset); no current code ranks one.
 An explicit `binance-research-selection` artifact separately binds at most 50 one-minute markets to
 one current research-case revision and reason. Only exact daily-profile identities are selectable;
 the case is checked before and after receipt publication. It is scheduling provenance, not evidence

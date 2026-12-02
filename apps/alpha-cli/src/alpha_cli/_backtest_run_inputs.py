@@ -9,7 +9,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from alpha_cli import _runner
+from alpha_cli import _run_bar_store, _run_options, _runner
 from alpha_core import Bar, CorporateAction, DataError
 from alpha_data.timeframe import BarTimeframe, parse_timeframe
 
@@ -85,7 +85,7 @@ def _load_run_bars(
     if target.is_daily and manifest_id is None and not resampled:
         return symbol, bars, snapshot_id, dividends, {}
     if manifest_id is None:
-        _, _, scope = _runner._bar_store(
+        _, _, scope = _run_bar_store._bar_store(
             symbol, data_dir=data_dir, snapshot_id=snapshot, stored=stored, session=session
         )
     fields: dict[str, str | None] = {
@@ -105,7 +105,7 @@ def _annualised(
     override: int | None,
 ) -> _runner.RunSpec:
     """Set bars per year from the bar size and session (daily: 252) unless the owner gave it."""
-    ppy = _runner.resolve_periods_per_year(
+    ppy = _run_options.resolve_periods_per_year(
         bars, timeframe=target, session=fields.get("session"), override=override
     )
     return replace(spec, periods_per_year=ppy)

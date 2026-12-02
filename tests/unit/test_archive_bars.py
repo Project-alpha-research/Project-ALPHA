@@ -199,7 +199,7 @@ def test_archive_cli_manifest_and_margin_rule(
 
 
 def test_intraday_annualisation_follows_bar_size_and_session() -> None:
-    from alpha_cli._runner import resolve_periods_per_year
+    from alpha_cli._run_options import resolve_periods_per_year
     from alpha_core import Bar
     from alpha_data.timeframe import DAILY, parse_timeframe
 

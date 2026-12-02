@@ -17,7 +17,7 @@ from typing import Any
 
 import polars as pl
 
-from alpha_cli import _runner
+from alpha_cli import _run_bar_store
 from alpha_cli.spine import reserve
 from alpha_cli.spine.pattern_context import PATTERN_SERIES, add_patterns
 from alpha_cli.spine.stores import ResolvedAsset
@@ -62,7 +62,7 @@ def check_series(spec: Any) -> None:
 
 def calendar_of(resolved: ResolvedAsset) -> str | None:
     store = resolved.daily_store()
-    return _runner._calendar_for(resolved.symbol, store.read_provenance(resolved.symbol))
+    return _run_bar_store._calendar_for(resolved.symbol, store.read_provenance(resolved.symbol))
 
 
 def attach_bindings(

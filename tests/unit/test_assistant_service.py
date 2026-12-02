@@ -341,7 +341,7 @@ def test_run_context_does_not_read_mutable_store_or_later_bars(
         return [Bar(symbol="ZZ", ts=cutoff, open=1, high=2, low=1, close=2, volume=1)], snapshot_id
 
     monkeypatch.setattr("alpha_cli._runner.load_bars", load)
-    monkeypatch.setattr("alpha_cli._runner.verified_snapshot_hash", lambda *args: "a" * 64)
+    monkeypatch.setattr("alpha_cli._run_bar_store.verified_snapshot_hash", lambda *args: "a" * 64)
     from alpha_cli.artifact_contract import artifact_contract
 
     manifest = {

@@ -9,7 +9,7 @@ from typing import Any
 
 import typer
 
-from alpha_cli import _artifacts, _run_sidecars, _runner
+from alpha_cli import _artifacts, _run_bar_store, _run_sidecars, _runner
 from alpha_cli._backtest_run_inputs import _RESEARCH_GATE_OVERRIDE_HELP
 from alpha_cli.spine import reserve
 from alpha_core import DataError
@@ -95,7 +95,7 @@ def cross_sectional(
             **_artifacts.research_gate_override_identity(research_gate_override),
         },
         source_fingerprint=result.source_fingerprint,
-        snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot),
+        snapshot_hash=_run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot),
     )
     run_id = identity.run_id
     rdir = settings.data_dir / "cross_sectional" / run_id

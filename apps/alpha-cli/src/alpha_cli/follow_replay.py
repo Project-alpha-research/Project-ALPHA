@@ -58,7 +58,8 @@ def engine_code_sha256() -> str:
         Path(alpha_backtest.__file__ or "").parent,
         Path(alpha_strategies.__file__ or "").parent,
     ]
-    files = [here / "_runner.py", here / "_strategies.py"]
+    glue = ("_runner.py", "_run_bar_store.py", "_run_options.py", "_strategies.py")
+    files = [here / name for name in glue]
     files += [p for root in roots for p in root.glob("*.py")]
     digest = hashlib.sha256()
     for path in sorted(files, key=lambda p: (p.parent.name, p.name)):

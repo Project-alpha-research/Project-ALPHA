@@ -26,8 +26,8 @@ from typing import TYPE_CHECKING, Any, Protocol
 import numpy as np
 
 from alpha_cli._identity import RunIdentity, execution_fingerprint, strategy_fingerprint
+from alpha_cli._run_bar_store import _bar_store
 from alpha_core import Bar, CorporateAction, DataError
-from alpha_data.snapshot import snapshot_manifest_hash
 from alpha_data.timeframe import DAILY, BarTimeframe, parse_timeframe
 from alpha_validation import (
     FloatArray,
@@ -40,7 +40,6 @@ from alpha_validation import (
 
 if TYPE_CHECKING:
     from alpha_backtest.results import BacktestResult
-    from alpha_data.store import ParquetStore
 
 
 class SignalFilter(Protocol):
@@ -108,43 +107,6 @@ class RunSpec:
         return _strategies.warmup_for(self)
 
 
-def resolve_allow_short(allow_short: bool | None, account_type: str) -> bool:
-    """Resolve the CLI's tri-state ``--allow-short`` default from the account type.
-
-    ``None`` (flag omitted) becomes ``True`` on MARGIN and ``False`` on CASH — the only
-    combination a CASH account can actually hold is long-flat. An explicit ``--allow-short`` on
-    CASH is passed through so ``run_full_backtest`` fails loud instead of silently coercing.
-    """
-    if allow_short is None:
-        return account_type.upper() == "MARGIN"
-    return allow_short
-
-
-def parse_strategy_params(
-    strategy_name: str, items: Sequence[str] | None
-) -> tuple[tuple[str, float], ...]:
-    """Parse repeatable ``name=value`` CLI options into the spec's sorted ``strategy_params`` shape.
-
-    Sorted by name so the same params in any CLI order produce the same ``RunSpec`` (and run id).
-    Fails loud (``DataError``) on a malformed item or a non-numeric value.
-    """
-    from alpha_cli._schemas import normalize_params
-
-    parsed: list[tuple[str, float]] = []
-    for item in items or ():
-        if "=" not in item:
-            raise DataError(f"strategy param must be name=value, got {item!r}")
-        name, _, raw = item.partition("=")
-        name = name.strip()
-        if not name:
-            raise DataError(f"strategy param has empty name: {item!r}")
-        try:
-            parsed.append((name, float(raw)))
-        except ValueError:
-            raise DataError(f"strategy param {name!r} must be numeric, got {raw!r}") from None
-    return normalize_params(strategy_name, tuple(parsed))
-
-
 def parse_as_of(value: str | None) -> datetime | None:
     """Parse an optional canonical daily research cutoff as an inclusive UTC instant."""
     if value is None:
@@ -156,68 +118,6 @@ def parse_as_of(value: str | None) -> datetime | None:
     if parsed.isoformat() != value:
         raise DataError(f"as_of must be canonical YYYY-MM-DD, got {value!r}")
     return datetime.combine(parsed, time(23, 59, 59), tzinfo=UTC)
-
-
-def parse_cutoff(value: str | None) -> datetime | None:
-    """Accept a canonical date or an exact ISO 8601 instant with an explicit offset."""
-    if value is None:
-        return None
-    if len(value) == 10:
-        return parse_as_of(value)
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError as exc:
-        raise DataError(
-            f"cutoff must be YYYY-MM-DD or an ISO instant with offset, got {value!r}"
-        ) from exc
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
-        raise DataError(f"cutoff must include a timezone offset, got {value!r}")
-    return parsed.astimezone(UTC)
-
-
-def _calendar_for(symbol: str, provenance: dict[str, object] | None) -> str | None:
-    dataset = provenance.get("dataset") if provenance is not None else None
-    if isinstance(dataset, dict):
-        if dataset["asset_class"] == "crypto":
-            return None
-        calendar = dataset["calendar"]
-        if not isinstance(calendar, str):
-            raise DataError(f"invalid dataset calendar for {symbol!r}")
-        return calendar
-    return None if "/" in symbol else "XNYS"
-
-
-def _bar_store(
-    symbol: str,
-    *,
-    data_dir: Path,
-    snapshot_id: str | None,
-    stored: BarTimeframe,
-    session: str | None,
-) -> tuple[ParquetStore, str | None, str]:
-    from alpha_data.sessions import check_session, default_session
-    from alpha_data.snapshot import resolve_snapshot_dir, verify_snapshot
-    from alpha_data.store import ParquetStore
-    from alpha_data.timeframe import store_dir
-
-    if snapshot_id is not None:
-        root = resolve_snapshot_dir(data_dir / "snapshots", snapshot_id)
-        # re-hash against the manifest before trusting the bytes; refuses another bar size
-        verify_snapshot(root, timeframe=stored.canonical)
-    else:
-        root = store_dir(data_dir, stored)
-    store = ParquetStore(root)
-    provenance = store.read_provenance(symbol)
-    dataset = provenance.get("dataset") if provenance is not None else None
-    if isinstance(dataset, dict) and dataset["timeframe"] != stored.canonical:
-        raise DataError(
-            f"{symbol!r} dataset timeframe {dataset['timeframe']} differs from requested "
-            f"stored timeframe {stored.canonical}"
-        )
-    calendar = _calendar_for(symbol, provenance)
-    scope = session or default_session(calendar)
-    check_session(scope, calendar)
-    return store, calendar, scope
 
 
 def load_bars(
@@ -353,37 +253,6 @@ def load_dividends(
     )
     when = as_of if as_of is not None else datetime(2999, 1, 1, tzinfo=UTC)
     return source.dividends_as_of(symbol, when)
-
-
-def resolve_periods_per_year(
-    bars: Sequence[Bar],
-    *,
-    timeframe: BarTimeframe = DAILY,
-    session: str | None = None,
-    override: int | None = None,
-) -> int:
-    """Bars per year for annualisation: daily keeps 252; intraday follows the bar size.
-
-    Intraday counts come from the timeframe and session, not from the sample: a calendar-time
-    estimate (bars over elapsed years) over-counts a short regular-session sample (one week of 5m
-    bars reads about 1.7 times too high) and would also change vol-target sizing with sample
-    length. Continuous (24/7) markets: 365.25 days of bars; regular stock sessions: 252 sessions
-    of 390 minutes; extended hours: 252 sessions of 960 minutes (04:00-20:00 New York).
-    """
-    if override is not None:
-        return override
-    if timeframe.is_daily:
-        return 252
-    if not bars:
-        raise DataError("annualisation needs at least one bar")
-    minutes = timeframe.minutes
-    if session in (None, "continuous"):
-        return 525_960 // minutes
-    if session == "regular":
-        return 252 * -(-390 // minutes)
-    if session == "extended":
-        return 252 * -(-960 // minutes)
-    raise DataError(f"unknown session {session!r} for annualisation")
 
 
 def run_full_backtest(
@@ -808,34 +677,6 @@ def run_identity_for(
         strategy_fingerprint=strategy,
         source_fingerprint=source,
         snapshot_hash=snapshot_hash,
-    )
-
-
-def verified_snapshot_hash(
-    data_dir: Path, snapshot_id: str | None, *, timeframe: str = "1D"
-) -> str | None:
-    """Resolve one frozen snapshot to the exact verified manifest digest used by run identity."""
-    if snapshot_id is None:
-        return None
-    crypto_path = data_dir / "crypto" / "snapshots" / f"{snapshot_id}.json"
-    if crypto_path.exists():
-        if crypto_path.is_symlink() or not crypto_path.is_file():
-            raise DataError("crypto snapshot manifest path is unsafe")
-        from alpha_data.crypto.contracts import CryptoSnapshotV1
-
-        try:
-            raw = crypto_path.read_bytes()
-            parsed: object = json.loads(raw)
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise DataError("crypto snapshot manifest is unavailable or corrupt") from exc
-        snapshot = CryptoSnapshotV1.from_dict(parsed)
-        if snapshot.snapshot_id != snapshot_id:
-            raise DataError("crypto snapshot manifest identity does not match its filename")
-        return hashlib.sha256(raw).hexdigest()
-    from alpha_data.snapshot import resolve_snapshot_dir
-
-    return snapshot_manifest_hash(
-        resolve_snapshot_dir(data_dir / "snapshots", snapshot_id), timeframe=timeframe
     )
 
 

@@ -163,7 +163,7 @@ def _run_sources(context: AssistantContext, root: Path) -> list[dict[str, Any]]:
         raise ValueError("Run results extend beyond the requested cutoff")
     chart["as_of"] = end.isoformat()
     if isinstance(snapshot, str):
-        from alpha_cli._runner import verified_snapshot_hash
+        from alpha_cli._run_bar_store import verified_snapshot_hash
 
         if verified_snapshot_hash(root, snapshot) != manifest.get("snapshot_hash"):
             raise ValueError("Run snapshot identity changed")

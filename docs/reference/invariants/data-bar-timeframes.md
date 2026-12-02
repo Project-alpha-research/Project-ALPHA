@@ -67,7 +67,7 @@ Daily health reports use exchange close instants for the requested historical ra
 - `_runner.load_bars(..., timeframe=, source_timeframe=, session=)` and `alpha data candles --timeframe
   --from-timeframe --session` use these; a store or snapshot holding another bar size fails loud.
   Cutoffs accept a date (end of that UTC day, the historical meaning) or an ISO instant with an offset
-  (`parse_cutoff`). A daily read at an instant inside a day keeps only bars already closed then
+  (`_run_options.parse_cutoff`). A daily read at an instant inside a day keeps only bars already closed then
   (`bar_known_at`: the session close for stocks, the next UTC midnight for crypto and for a stock
   bar dated on a non-session day).
 - Known limits: corporate-action knowledge is date-level (an action known on day D is visible from 00:00

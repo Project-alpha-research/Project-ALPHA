@@ -18,6 +18,8 @@ from alpha_cli import (
     _analytics_artifacts,
     _artifacts,
     _forecast_cache,
+    _run_bar_store,
+    _run_options,
     _run_sidecars,
     _runner,
     rules_cmds,
@@ -110,7 +112,7 @@ def holdout(
             target_vol=target_vol,
             rebalance_every=rebalance_every,
             max_leverage=max_leverage,
-            allow_short=_runner.resolve_allow_short(allow_short, account_type),
+            allow_short=_run_options.resolve_allow_short(allow_short, account_type),
             periods_per_year=periods_per_year,
             fee_bps=fee_bps,
             slippage_bps=slippage_bps,
@@ -121,7 +123,7 @@ def holdout(
             embargo=5,
             anchored=False,
             strategy_name=strategy,
-            strategy_params=_runner.parse_strategy_params(strategy, param),
+            strategy_params=_run_options.parse_strategy_params(strategy, param),
         )
         holdout_cutoff = _runner.parse_as_of(holdout_end)
         bars, snapshot_id = _load_bars(
@@ -189,7 +191,7 @@ def holdout(
             **vars(spec),
         },
         source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
-        snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot_id),
+        snapshot_hash=_run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot_id),
     )
     run_id = identity.run_id
     manifest = _artifacts.sanitize(
@@ -276,7 +278,7 @@ def oos(
         target_vol=target_vol,
         rebalance_every=rebalance_every,
         max_leverage=max_leverage,
-        allow_short=_runner.resolve_allow_short(allow_short, account_type),
+        allow_short=_run_options.resolve_allow_short(allow_short, account_type),
         periods_per_year=periods_per_year,
         fee_bps=fee_bps,
         slippage_bps=slippage_bps,
@@ -287,7 +289,7 @@ def oos(
         embargo=embargo,
         anchored=anchored,
         strategy_name=strategy,
-        strategy_params=_runner.parse_strategy_params(strategy, param),
+        strategy_params=_run_options.parse_strategy_params(strategy, param),
     )
     try:
         held = reserve.hold(symbol, data_dir=settings.data_dir, as_of=as_of, snapshot_id=snapshot)
@@ -313,7 +315,7 @@ def oos(
             **vars(spec),
         },
         source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
-        snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot_id),
+        snapshot_hash=_run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot_id),
     )
     run_id = identity.run_id
     equity = scoped.equity_curve
@@ -491,7 +493,7 @@ def run(
         target_vol=target_vol,
         rebalance_every=rebalance_every,
         max_leverage=max_leverage,
-        allow_short=_runner.resolve_allow_short(allow_short, account_type),
+        allow_short=_run_options.resolve_allow_short(allow_short, account_type),
         periods_per_year=252 if periods_per_year is None else periods_per_year,
         fee_bps=fee_bps,
         slippage_bps=slippage_bps,
@@ -502,7 +504,7 @@ def run(
         embargo=5,
         anchored=False,
         strategy_name=strategy,
-        strategy_params=_runner.parse_strategy_params(strategy, param),
+        strategy_params=_run_options.parse_strategy_params(strategy, param),
         size_on_equity=size_on_equity,
         halt_drawdown=halt_drawdown,
         rules_spec=rules_spec,
@@ -549,7 +551,7 @@ def run(
             **timeframe_fields,
         },
         source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
-        snapshot_hash=_runner.verified_snapshot_hash(
+        snapshot_hash=_run_bar_store.verified_snapshot_hash(
             settings.data_dir, snapshot_id, timeframe=stored.canonical
         ),
     )
@@ -640,7 +642,7 @@ def portfolio(
         target_vol=target_vol,
         rebalance_every=rebalance_every,
         max_leverage=max_leverage,
-        allow_short=_runner.resolve_allow_short(allow_short, account_type),
+        allow_short=_run_options.resolve_allow_short(allow_short, account_type),
         periods_per_year=periods_per_year,
         fee_bps=fee_bps,
         slippage_bps=slippage_bps,
@@ -651,7 +653,7 @@ def portfolio(
         embargo=embargo,
         anchored=anchored,
         strategy_name=strategy,
-        strategy_params=_runner.parse_strategy_params(strategy, param),
+        strategy_params=_run_options.parse_strategy_params(strategy, param),
         size_on_equity=size_on_equity,
         halt_drawdown=halt_drawdown,
     )
@@ -669,7 +671,7 @@ def portfolio(
     except DataError as exc:
         raise typer.BadParameter(str(exc)) from exc
 
-    snapshot_hash = _runner.verified_snapshot_hash(settings.data_dir, snapshot)
+    snapshot_hash = _run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot)
     identity = _runner.run_identity_for(
         {
             "command": "backtest_portfolio",

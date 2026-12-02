@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _runner, strategy_candidate_cmds
+from alpha_cli import _run_bar_store, strategy_candidate_cmds
 from alpha_cli.main import app
 from alpha_cli.strategy_candidate import (
     hedged_basis_paper_preflight,
@@ -77,7 +77,7 @@ def test_candidate_run_cli_forwards_only_typed_frozen_inputs(
     monkeypatch.setattr(
         strategy_candidate_cmds, "crypto_hedged_basis_observations", lambda _, **kw: ()
     )
-    monkeypatch.setattr(_runner, "verified_snapshot_hash", lambda *_: "e" * 64)
+    monkeypatch.setattr(_run_bar_store, "verified_snapshot_hash", lambda *_: "e" * 64)
     monkeypatch.setattr(strategy_candidate_cmds, "snapshot_held_back_rows", lambda *_a, **_k: 0)
     captured: dict[str, object] = {}
 

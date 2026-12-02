@@ -121,6 +121,8 @@ def runtime_identity() -> dict[str, str]:
                     "_hypothesis_scan.py",
                     "_crypto_panel.py",
                     "_runner.py",
+                    "_run_bar_store.py",
+                    "_run_options.py",
                     "scan_cmds.py",
                 )
             ]

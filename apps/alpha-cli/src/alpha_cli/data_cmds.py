@@ -112,7 +112,7 @@ def _candle_provenance(
     }
 
     if not timeframe.is_daily or not stored.is_daily:
-        from alpha_cli._runner import _calendar_for
+        from alpha_cli._run_bar_store import _calendar_for
         from alpha_data.sessions import default_session
 
         result["timeframe"] = timeframe.canonical
@@ -585,7 +585,8 @@ def candles(
     Reads through the same look-ahead firewall a backtest uses, so a chart can never show a bar past
     its window nor a split not yet known at ``--end``.
     """
-    from alpha_cli._runner import load_bars, parse_cutoff
+    from alpha_cli._run_options import parse_cutoff
+    from alpha_cli._runner import load_bars
 
     try:
         target = parse_timeframe(timeframe)

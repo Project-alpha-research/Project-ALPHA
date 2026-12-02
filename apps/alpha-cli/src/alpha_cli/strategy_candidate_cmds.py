@@ -7,7 +7,7 @@ from datetime import date
 
 import typer
 
-from alpha_cli import _runner
+from alpha_cli import _run_bar_store, _runner
 from alpha_cli._crypto_research_snapshots import crypto_hedged_basis_observations
 from alpha_cli.research_crypto_data import snapshot_held_back_rows
 from alpha_cli.spine import reserve
@@ -50,7 +50,9 @@ def run(
         manifest = run_hedged_basis_candidate(
             settings.data_dir,
             snapshot_id=snapshot_id,
-            snapshot_hash=str(_runner.verified_snapshot_hash(settings.data_dir, snapshot_id)),
+            snapshot_hash=str(
+                _run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot_id)
+            ),
             research_contract_id=research_contract_id,
             observations=observations,
             analysis=analysis,

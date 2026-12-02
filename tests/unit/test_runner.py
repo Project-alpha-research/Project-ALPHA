@@ -187,7 +187,7 @@ def test_run_id_rejects_non_finite_payloads() -> None:
 
 
 def test_resolve_allow_short_defaults_follow_account_type() -> None:
-    from alpha_cli._runner import resolve_allow_short
+    from alpha_cli._run_options import resolve_allow_short
 
     assert resolve_allow_short(None, "MARGIN") is True
     assert resolve_allow_short(None, "CASH") is False

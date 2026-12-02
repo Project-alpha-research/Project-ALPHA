@@ -245,13 +245,53 @@ def run_dir(data_dir: Path, run_id: str) -> Path:
     return data_dir / "runs" / run_id
 
 
-def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
-    """Persist truthful typed sidecars plus one consolidated canonical causal sequence."""
-    events: list[dict[str, Any]] = []
-    decision_rows: list[dict[str, Any]] = []
-    order_rows: list[dict[str, Any]] = []
-    fill_rows: list[dict[str, Any]] = []
-    pretrade_rejection_rows: list[dict[str, Any]] = []
+def _trace_event(
+    key: str,
+    parent: str | None,
+    event_type: str,
+    ts: datetime,
+    instrument_id: str,
+    **fields: Any,
+) -> dict[str, Any]:
+    """One causal-sequence event; every field a given event type does not carry stays ``None``."""
+    return {
+        "_key": key,
+        "_parent": parent,
+        "event_type": event_type,
+        "ts": ts,
+        "instrument_id": instrument_id,
+        "side": None,
+        "quantity": None,
+        "filled_quantity": None,
+        "price": None,
+        "status": None,
+        "signal": None,
+        "decision_reason": None,
+        "entry_ts": None,
+        "exit_ts": None,
+        "entry_price": None,
+        "exit_price": None,
+        "realized_pnl": None,
+        "realized_return": None,
+        **fields,
+    }
+
+
+def _latest_decision_key(
+    decision_events: list[dict[str, Any]], instrument_id: str, ts: datetime
+) -> str | None:
+    """Key of the newest decision for ``instrument_id`` strictly before ``ts``, if any."""
+    candidates = [
+        event
+        for event in decision_events
+        if event["instrument_id"] == instrument_id and event["ts"] < ts
+    ]
+    return max(candidates, key=lambda event: event["ts"])["_key"] if candidates else None
+
+
+def _collect_decisions(
+    result: BacktestResult, events: list[dict[str, Any]], decision_rows: list[dict[str, Any]]
+) -> None:
     decisions = sorted(
         result.decision_trace,
         key=lambda item: (item.ts, item.instrument_id, item.reason, item.target_quantity),
@@ -268,35 +308,27 @@ def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
             }
         )
         events.append(
-            {
-                "_key": f"decision:{index}",
-                "_parent": None,
-                "event_type": "decision",
-                "ts": decision.ts,
-                "instrument_id": decision.instrument_id,
-                "side": None,
-                "quantity": decision.target_quantity,
-                "filled_quantity": None,
-                "price": None,
-                "status": None,
-                "signal": decision.signal,
-                "decision_reason": decision.reason,
-                "entry_ts": None,
-                "exit_ts": None,
-                "entry_price": None,
-                "exit_price": None,
-                "realized_pnl": None,
-                "realized_return": None,
-            }
+            _trace_event(
+                f"decision:{index}",
+                None,
+                "decision",
+                decision.ts,
+                decision.instrument_id,
+                quantity=decision.target_quantity,
+                signal=decision.signal,
+                decision_reason=decision.reason,
+            )
         )
-    decision_events = [event for event in events if event["event_type"] == "decision"]
+
+
+def _collect_orders(
+    result: BacktestResult,
+    events: list[dict[str, Any]],
+    order_rows: list[dict[str, Any]],
+    decision_events: list[dict[str, Any]],
+) -> None:
     for order in result.order_trace:
-        candidates = [
-            event
-            for event in decision_events
-            if event["instrument_id"] == order.instrument_id and event["ts"] < order.ts
-        ]
-        parent = max(candidates, key=lambda event: event["ts"])["_key"] if candidates else None
+        parent = _latest_decision_key(decision_events, order.instrument_id, order.ts)
         decision_sequence_id = int(parent.split(":", maxsplit=1)[1]) if parent else None
         order_rows.append(
             {
@@ -311,27 +343,23 @@ def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
             }
         )
         events.append(
-            {
-                "_key": f"order:{order.sequence_id}",
-                "_parent": parent,
-                "event_type": "order",
-                "ts": order.ts,
-                "instrument_id": order.instrument_id,
-                "side": order.side,
-                "quantity": order.quantity,
-                "filled_quantity": order.filled_quantity,
-                "price": None,
-                "status": order.status,
-                "signal": None,
-                "decision_reason": None,
-                "entry_ts": None,
-                "exit_ts": None,
-                "entry_price": None,
-                "exit_price": None,
-                "realized_pnl": None,
-                "realized_return": None,
-            }
+            _trace_event(
+                f"order:{order.sequence_id}",
+                parent,
+                "order",
+                order.ts,
+                order.instrument_id,
+                side=order.side,
+                quantity=order.quantity,
+                filled_quantity=order.filled_quantity,
+                status=order.status,
+            )
         )
+
+
+def _collect_fills(
+    result: BacktestResult, events: list[dict[str, Any]], fill_rows: list[dict[str, Any]]
+) -> None:
     for fill in result.fill_trace:
         fill_rows.append(
             {
@@ -345,40 +373,32 @@ def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
             }
         )
         events.append(
-            {
-                "_key": f"fill:{fill.sequence_id}",
-                "_parent": f"order:{fill.order_sequence_id}",
-                "event_type": "fill",
-                "ts": fill.ts,
-                "instrument_id": fill.instrument_id,
-                "side": fill.side,
-                "quantity": fill.quantity,
-                "filled_quantity": fill.quantity,
-                "price": fill.price,
-                "status": None,
-                "signal": None,
-                "decision_reason": None,
-                "entry_ts": None,
-                "exit_ts": None,
-                "entry_price": None,
-                "exit_price": None,
-                "realized_pnl": None,
-                "realized_return": None,
-            }
+            _trace_event(
+                f"fill:{fill.sequence_id}",
+                f"order:{fill.order_sequence_id}",
+                "fill",
+                fill.ts,
+                fill.instrument_id,
+                side=fill.side,
+                quantity=fill.quantity,
+                filled_quantity=fill.quantity,
+                price=fill.price,
+            )
         )
-    for index, rejection in enumerate(
-        sorted(
-            result.execution_rejections,
-            key=lambda item: (item.ts, item.instrument_id, item.side, item.reason),
-        ),
-        start=1,
-    ):
-        candidates = [
-            event
-            for event in decision_events
-            if event["instrument_id"] == rejection.instrument_id and event["ts"] < rejection.ts
-        ]
-        parent = max(candidates, key=lambda event: event["ts"])["_key"] if candidates else None
+
+
+def _collect_rejections(
+    result: BacktestResult,
+    events: list[dict[str, Any]],
+    pretrade_rejection_rows: list[dict[str, Any]],
+    decision_events: list[dict[str, Any]],
+) -> None:
+    rejections = sorted(
+        result.execution_rejections,
+        key=lambda item: (item.ts, item.instrument_id, item.side, item.reason),
+    )
+    for index, rejection in enumerate(rejections, start=1):
+        parent = _latest_decision_key(decision_events, rejection.instrument_id, rejection.ts)
         pretrade_rejection_rows.append(
             {
                 "sequence_id": index,
@@ -394,32 +414,28 @@ def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
             }
         )
         events.append(
-            {
-                "_key": f"execution_rejection:{index}",
-                "_parent": parent,
-                "event_type": "execution_rejection",
-                "ts": rejection.ts,
-                "instrument_id": rejection.instrument_id,
-                "side": rejection.side,
-                "quantity": rejection.requested_quantity,
-                "filled_quantity": 0.0,
-                "price": rejection.reference_price,
-                "status": rejection.reason,
-                "signal": None,
-                "decision_reason": rejection.reason,
-                "entry_ts": None,
-                "exit_ts": None,
-                "entry_price": None,
-                "exit_price": None,
-                "realized_pnl": None,
-                "realized_return": None,
-            }
+            _trace_event(
+                f"execution_rejection:{index}",
+                parent,
+                "execution_rejection",
+                rejection.ts,
+                rejection.instrument_id,
+                side=rejection.side,
+                quantity=rejection.requested_quantity,
+                filled_quantity=0.0,
+                price=rejection.reference_price,
+                status=rejection.reason,
+                decision_reason=rejection.reason,
+            )
         )
+
+
+def _collect_trades(result: BacktestResult, events: list[dict[str, Any]]) -> None:
     fill_events = [event for event in events if event["event_type"] == "fill"]
-    for index, trade in enumerate(
-        sorted(result.trades, key=lambda item: (item.exit_ts, item.entry_ts, item.instrument_id)),
-        start=1,
-    ):
+    trades = sorted(
+        result.trades, key=lambda item: (item.exit_ts, item.entry_ts, item.instrument_id)
+    )
+    for index, trade in enumerate(trades, start=1):
         exit_side = "SELL" if trade.side == "BUY" else "BUY"
         candidates = [
             event
@@ -430,27 +446,32 @@ def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
         ]
         parent = candidates[0]["_key"] if candidates else None
         events.append(
-            {
-                "_key": f"trade:{index}",
-                "_parent": parent,
-                "event_type": "trade",
-                "ts": trade.exit_ts,
-                "instrument_id": trade.instrument_id,
-                "side": trade.side,
-                "quantity": trade.quantity,
-                "filled_quantity": None,
-                "price": trade.exit_price,
-                "status": "CLOSED",
-                "signal": None,
-                "decision_reason": None,
-                "entry_ts": trade.entry_ts,
-                "exit_ts": trade.exit_ts,
-                "entry_price": trade.entry_price,
-                "exit_price": trade.exit_price,
-                "realized_pnl": trade.realized_pnl,
-                "realized_return": trade.realized_return,
-            }
+            _trace_event(
+                f"trade:{index}",
+                parent,
+                "trade",
+                trade.exit_ts,
+                trade.instrument_id,
+                side=trade.side,
+                quantity=trade.quantity,
+                price=trade.exit_price,
+                status="CLOSED",
+                entry_ts=trade.entry_ts,
+                exit_ts=trade.exit_ts,
+                entry_price=trade.entry_price,
+                exit_price=trade.exit_price,
+                realized_pnl=trade.realized_pnl,
+                realized_return=trade.realized_return,
+            )
         )
+
+
+def _consolidate_sequence(
+    events: list[dict[str, Any]],
+    decision_rows: list[dict[str, Any]],
+    order_rows: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Sort ``events`` into the canonical sequence, remap decision ids and return the trace rows."""
     rank = {"decision": 0, "order": 1, "execution_rejection": 2, "fill": 3, "trade": 4}
     events.sort(key=lambda event: (event["ts"], rank[event["event_type"]], event["_key"]))
     sequence_by_key = {event["_key"]: index for index, event in enumerate(events, start=1)}
@@ -468,7 +489,7 @@ def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
         local_id = row["decision_sequence_id"]
         if local_id is not None:
             row["decision_sequence_id"] = decision_global_ids[int(local_id)]
-    rows = [
+    return [
         {
             "sequence_id": sequence_by_key[event["_key"]],
             "event_type": event["event_type"],
@@ -482,21 +503,12 @@ def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
         }
         for event in events
     ]
-    decision_frame = (
-        pl.DataFrame(decision_rows, schema=_DECISION_TRACE_SCHEMA)
-        if decision_rows
-        else pl.DataFrame(schema=_DECISION_TRACE_SCHEMA)
-    )
-    order_frame = (
-        pl.DataFrame(order_rows, schema=_ORDER_TRACE_SCHEMA)
-        if order_rows
-        else pl.DataFrame(schema=_ORDER_TRACE_SCHEMA)
-    )
-    fill_frame = (
-        pl.DataFrame(fill_rows, schema=_FILL_TRACE_SCHEMA)
-        if fill_rows
-        else pl.DataFrame(schema=_FILL_TRACE_SCHEMA)
-    )
+
+
+def _evidence_rows(
+    result: BacktestResult, decision_rows: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Indicator and annotation rows, each tied to the decision it was computed at."""
     decision_ids = {(row["ts"], row["instrument_id"]): row["sequence_id"] for row in decision_rows}
     if len(decision_ids) != len(decision_rows):
         raise DataError(
@@ -550,17 +562,34 @@ def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
                     "value": anchor.value,
                 }
             )
-    indicator_frame = (
-        pl.DataFrame(indicator_rows, schema=_INDICATOR_TRACE_SCHEMA)
-        if indicator_rows
-        else pl.DataFrame(schema=_INDICATOR_TRACE_SCHEMA)
-    )
-    annotation_frame = (
-        pl.DataFrame(annotation_rows, schema=_ANNOTATION_TRACE_SCHEMA)
-        if annotation_rows
-        else pl.DataFrame(schema=_ANNOTATION_TRACE_SCHEMA)
-    )
-    frame = pl.DataFrame(rows, schema=_TRACE_SCHEMA) if rows else pl.DataFrame(schema=_TRACE_SCHEMA)
+    return indicator_rows, annotation_rows
+
+
+def _trace_frame(rows: list[dict[str, Any]], schema: Any) -> pl.DataFrame:
+    return pl.DataFrame(rows, schema=schema) if rows else pl.DataFrame(schema=schema)
+
+
+def write_execution_trace(rdir: Path, result: BacktestResult) -> None:
+    """Persist truthful typed sidecars plus one consolidated canonical causal sequence."""
+    events: list[dict[str, Any]] = []
+    decision_rows: list[dict[str, Any]] = []
+    order_rows: list[dict[str, Any]] = []
+    fill_rows: list[dict[str, Any]] = []
+    pretrade_rejection_rows: list[dict[str, Any]] = []
+    _collect_decisions(result, events, decision_rows)
+    decision_events = [event for event in events if event["event_type"] == "decision"]
+    _collect_orders(result, events, order_rows, decision_events)
+    _collect_fills(result, events, fill_rows)
+    _collect_rejections(result, events, pretrade_rejection_rows, decision_events)
+    _collect_trades(result, events)
+    rows = _consolidate_sequence(events, decision_rows, order_rows)
+    decision_frame = _trace_frame(decision_rows, _DECISION_TRACE_SCHEMA)
+    order_frame = _trace_frame(order_rows, _ORDER_TRACE_SCHEMA)
+    fill_frame = _trace_frame(fill_rows, _FILL_TRACE_SCHEMA)
+    indicator_rows, annotation_rows = _evidence_rows(result, decision_rows)
+    indicator_frame = _trace_frame(indicator_rows, _INDICATOR_TRACE_SCHEMA)
+    annotation_frame = _trace_frame(annotation_rows, _ANNOTATION_TRACE_SCHEMA)
+    frame = _trace_frame(rows, _TRACE_SCHEMA)
     publish_artifact(rdir / "decision_trace.parquet", decision_frame.write_parquet)
     publish_artifact(rdir / "orders.parquet", order_frame.write_parquet)
     publish_artifact(rdir / "fills.parquet", fill_frame.write_parquet)

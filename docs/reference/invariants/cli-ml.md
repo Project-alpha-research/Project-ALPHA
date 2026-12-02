@@ -69,7 +69,6 @@ Kronos forecast composition (`alpha forecast ...`, `_forecast*` modules). Projec
 - The replay is labelled `not_run_model_not_recomputed_under_counterfactual` for null validation: randomized paths do
   not retrain the model, so it is not a full counterfactual gauntlet. Never drop that label.
 - `ml_compare.py` compares lineage-bound predictions only; it runs no economic simulation.
-- `_ml_observation_store.py` is a bounded diagnostic journal, never Qlib admission or accounting.
 
 ## Kronos forecasts
 

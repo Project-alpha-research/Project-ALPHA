@@ -14,7 +14,6 @@ from typing import Any
 import pytest
 
 from alpha_cli import reserved_slots
-from alpha_cli.control_store import ControlStore
 from alpha_core import DataError
 
 DB = Path("control") / "workstation.sqlite3"
@@ -123,7 +122,9 @@ def test_a_result_is_recorded_once_and_read_back(tmp_path: Path) -> None:
 def test_an_old_store_without_the_tables_reads_as_no_slot_used(tmp_path: Path) -> None:
     assert reserved_slots.receipts(tmp_path) == []
     assert not (tmp_path / "control").exists()
-    ControlStore(tmp_path).list_active_owner_credentials()
+    (tmp_path / "control").mkdir()
+    with sqlite3.connect(tmp_path / DB) as connection:
+        connection.execute("CREATE TABLE jobs (job_id TEXT PRIMARY KEY)")
     assert reserved_slots.receipts(tmp_path) == []
 
 

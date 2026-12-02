@@ -1,12 +1,9 @@
 """The data home's SQLite file, opened for the kept features: the final check's slots and jobs.
 
-`data_dir/control/workstation.sqlite3` also holds the old research-case tables, but this module
-never reads, migrates or versions them: it opens the same file, creates only the tables its caller
-declares (`CREATE TABLE IF NOT EXISTS`) and leaves `user_version` alone. So a home made by the old
-control store keeps working with no migration, and a fresh home gets only the kept tables.
-
-The row checks and the JSON codec below repeat the old store's rules and messages word for word;
-the old copies go when the old store is deleted.
+`data_dir/control/workstation.sqlite3` of an old home also holds the old research-case tables, but
+this module never reads, migrates or versions them: it opens the same file, creates only the tables
+its caller declares (`CREATE TABLE IF NOT EXISTS`) and leaves `user_version` alone. So an old home
+keeps working with no migration, and a fresh home gets only the kept tables.
 """
 
 from __future__ import annotations

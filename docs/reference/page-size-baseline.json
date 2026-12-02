@@ -1,9 +1,7 @@
 {
   "docs/reference/glossary.md": 11706,
   "docs/reference/invariants/backtest.md": 9987,
-  "docs/reference/invariants/cli-control-store.md": 10339,
   "docs/reference/invariants/cli-crypto-data.md": 9817,
-  "docs/reference/invariants/cli-research.md": 13855,
   "docs/reference/invariants/cli-runs.md": 18283,
   "docs/reference/invariants/engineering.md": 11563,
   "docs/reference/invariants/mcp.md": 11437,

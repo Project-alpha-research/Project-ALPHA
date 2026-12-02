@@ -11,7 +11,12 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_binance_tail, _crypto_cli_io, _crypto_fetch_binance, crypto_data_cmds
+from alpha_cli import (
+    _crypto_binance_tail,
+    _crypto_cli_io,
+    _crypto_fetch_binance,
+    crypto_quality_cmds,
+)
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 from alpha_data.crypto.ingestion import ingest_provider_payload
@@ -88,6 +93,7 @@ def _invoke(identity: str, **options: str) -> Any:
 
 def _guard(monkeypatch: pytest.MonkeyPatch, store: Any) -> None:
     _no_effects(monkeypatch, store)
+    monkeypatch.setattr(crypto_quality_cmds, "_bulk_store", lambda: store)
 
     def fail(*args: Any, **kwargs: Any) -> Any:
         pytest.fail("retained audit must not fetch")
@@ -102,6 +108,7 @@ def test_quality_audit_finds_edge_gaps_hidden_by_stored_qualified_report(
 ) -> None:
     store, root, calls = environment
     identity = _retain(store, _frame([1, 2]))
+    monkeypatch.setattr(crypto_quality_cmds, "_bulk_store", lambda: store)
     legacy = CliRunner().invoke(app, ["crypto-data", "quality", identity, "--json"])
     assert legacy.exit_code == 0 and '"state": "qualified"' in legacy.stdout
     before = _fingerprint(root), _fingerprint(store.bulk_root)
@@ -227,7 +234,7 @@ def test_resource_flag_alone_cannot_silently_use_legacy_unbounded_path(
     def fail() -> Any:
         pytest.fail("incomplete audit options must fail before opening storage")
 
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", fail)
+    monkeypatch.setattr(crypto_quality_cmds, "_bulk_store", fail)
     result = CliRunner().invoke(
         app, ["crypto-data", "quality", "a" * 64, "--max-rows", "1", "--json"]
     )

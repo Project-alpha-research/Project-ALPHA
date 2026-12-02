@@ -58,9 +58,6 @@ do not prove full historical coverage. Receipt schemas and retained readers are 
 - SQLite control schema v7 is the last schema the old store wrote; the store and its migrations are gone.
   An old home keeps its v7 tables and no code migrates, versions or reads them; the kept features open the file
   through `home_db.py` and leave `PRAGMA user_version` alone.
-  Credential counter, challenge, receipt and semantic event commit atomically. Canonical reads
-  verify linkage/transitions in one read snapshot. Missing protected v5 objects fail closed;
-  committed-v5 forensic recovery requires owner approval and a forward migration, not healing.
 - `alpha-study` owns deterministic projection contracts, not persistence, CLI execution, owner
   decisions, D1/D2 transitions or promotion. Semantic reads are byte-bound and blind to post-cutoff
   identity/clocks/values. Masking and readiness stay server-authoritative, never browser-derived.

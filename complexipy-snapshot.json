@@ -68,16 +68,6 @@
     ]
   },
   {
-    "path": "apps/alpha-cli/src/alpha_cli/artifact_contract.py",
-    "file_name": "artifact_contract.py",
-    "functions": [
-      {
-        "name": "verify_manifest_artifacts",
-        "complexity": 64
-      }
-    ]
-  },
-  {
     "path": "apps/alpha-cli/src/alpha_cli/report_cmds.py",
     "file_name": "report_cmds.py",
     "functions": [

@@ -114,7 +114,7 @@ gauntlet and is not promotion-eligible. Single-asset ML equivalence is also not 
 Shelved (2026-11-14, triage card A): not wired in, kept as the groundwork for running Qlib models
 through RD-Agent research cases (W09) after the daily rule study.
 
-The CLI-owned [planning API](../../apps/alpha-cli/src/alpha_cli/ml_native_plan.py)
+The CLI-owned planning API (`ml_native_plan`, removed from the tree)
 binds declared project/experiment/contract and request/panel/snapshot references to
 `W09ProtocolV1` and an exact `W09ManifestV1` operation graph. V1 describes existing
 LightGBM computation; v2 additionally describes the train-only ridge member and fixed

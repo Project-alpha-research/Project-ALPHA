@@ -9,6 +9,7 @@ import pytest
 from typer.testing import CliRunner
 
 from alpha_cli import (
+    _crypto_fetch_bybit,
     _crypto_fetch_coingecko,
     _crypto_fetch_coinmetrics,
     _crypto_fetch_geckoterminal,
@@ -465,7 +466,9 @@ def test_crypto_data_acquire_freezes_one_bounded_bybit_family_offline(
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
-    monkeypatch.setattr(crypto_data_cmds, "fetch_bybit_public", lambda *_args, **_kwargs: payload)
+    monkeypatch.setattr(
+        _crypto_fetch_bybit, "fetch_bybit_public", lambda *_args, **_kwargs: payload
+    )
     monkeypatch.setattr(
         crypto_data_cmds,
         "_now",
@@ -659,7 +662,7 @@ def test_bybit_missing_stage_three_families_acquire_and_qualify_offline(
         return json.dumps({"retCode": 0, "time": 1_786_752_000_000, "result": result}).encode()
 
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
-    monkeypatch.setattr(crypto_data_cmds, "fetch_bybit_public", fetch)
+    monkeypatch.setattr(_crypto_fetch_bybit, "fetch_bybit_public", fetch)
     monkeypatch.setattr(
         crypto_data_cmds,
         "_now",
@@ -765,7 +768,9 @@ def test_point_in_time_acquisition_uses_network_completion_as_knowledge_time(
         )
     )
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
-    monkeypatch.setattr(crypto_data_cmds, "fetch_bybit_public", lambda *_args, **_kwargs: payload)
+    monkeypatch.setattr(
+        _crypto_fetch_bybit, "fetch_bybit_public", lambda *_args, **_kwargs: payload
+    )
     monkeypatch.setattr(crypto_data_cmds, "_now", lambda: next(clocks))
 
     result = runner.invoke(
@@ -810,7 +815,7 @@ def test_bybit_spot_bars_are_diagnostic_only_and_cannot_enter_a_snapshot(
         lambda: datetime.fromisoformat("2026-08-15T00:00:00+00:00"),
     )
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_bybit,
         "fetch_bybit_public",
         lambda *_args, **_kwargs: json.dumps(
             {

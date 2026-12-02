@@ -18,7 +18,12 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_bulk_access, _crypto_snapshot_files, crypto_data_cmds
+from alpha_cli import (
+    _crypto_binance_tail,
+    _crypto_bulk_access,
+    _crypto_snapshot_files,
+    crypto_data_cmds,
+)
 from alpha_cli.main import app
 from alpha_core import DataError
 from alpha_data import snapshot
@@ -287,10 +292,10 @@ def test_binance_page_ceiling_stops_at_100_without_a_101st_http_attempt(
             }
         )
 
-    monkeypatch.setattr(crypto_data_cmds, "parse_binance_klines", cursor_frame)
+    monkeypatch.setattr(_crypto_binance_tail, "parse_binance_klines", cursor_frame)
     budget = RequestBudget(101, 1000)
     with pytest.raises(DataError, match="100-page safety limit"):
-        crypto_data_cmds._fetch_binance_tail_pages(
+        _crypto_binance_tail._fetch_binance_tail_pages(
             category="spot",
             symbol="BTCUSDT",
             frequency="1d",

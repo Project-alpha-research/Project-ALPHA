@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_snapshot_files, crypto_data_cmds
+from alpha_cli import _crypto_binance_tail, _crypto_snapshot_files, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import (
     CryptoDatasetIdentityV1,
@@ -76,7 +76,7 @@ def _acquire(
         lambda *_: f"{hashlib.sha256(payload).hexdigest()} file.zip\n".encode(),
     )
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_binance_tail,
         "fetch_binance_public_api",
         lambda *_: json.dumps(
             [row, [timestamp + 86_400_000, *row[1:6], timestamp + 172_799_999, *row[7:]]]

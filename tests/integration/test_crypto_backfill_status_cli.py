@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_bulk_access, _crypto_cli_io, crypto_data_cmds
+from alpha_cli import _crypto_bulk_access, _crypto_cli_io, _crypto_fetch_bybit, crypto_data_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 
@@ -51,8 +51,9 @@ def _no_effects(monkeypatch: pytest.MonkeyPatch, store: Any) -> None:
     def fail(*args: Any, **kwargs: Any) -> Any:
         pytest.fail("status must not acquire, probe writes, lock, initialize DB or publish")
 
-    for name in ("_backfill_acquire", "_acquire_result", "fetch_bybit_public"):
+    for name in ("_backfill_acquire", "_acquire_result"):
         monkeypatch.setattr(crypto_data_cmds, name, fail)
+    monkeypatch.setattr(_crypto_fetch_bybit, "fetch_bybit_public", fail)
     monkeypatch.setattr(store, "verify_ready", fail)
     monkeypatch.setattr(store, "admission_lock", fail)
 

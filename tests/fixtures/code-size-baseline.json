@@ -13,7 +13,7 @@
     "apps/alpha-cli/src/alpha_cli/_crypto_backfill_evidence.py::verify_completed_window": 93,
     "apps/alpha-cli/src/alpha_cli/_crypto_backfill_inspection.py::_inspect_windows": 87,
     "apps/alpha-cli/src/alpha_cli/_crypto_backfill_inspection.py::inspect_backfill": 145,
-    "apps/alpha-cli/src/alpha_cli/_crypto_bar_coverage.py::retained_daily_bar_audit": 160,
+    "apps/alpha-cli/src/alpha_cli/_crypto_bar_coverage.py::retained_daily_bar_audit": 86,
     "apps/alpha-cli/src/alpha_cli/_crypto_fetch_binance.py::_fetch_binance": 128,
     "apps/alpha-cli/src/alpha_cli/_crypto_fetch_coinbase.py::_fetch_coinbase_comparison": 92,
     "apps/alpha-cli/src/alpha_cli/_crypto_fetch_coingecko.py::_fetch_coingecko": 137,

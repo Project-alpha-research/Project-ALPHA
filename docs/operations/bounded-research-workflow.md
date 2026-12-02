@@ -19,7 +19,7 @@ The budget resets for each explicit invocation; it grants no permission to repea
 The existing 100-page limit, host/MIME checks and per-response limits still apply. Partial terminal
 pages do not establish complete coverage, and retrieval time does not prove historical availability.
 
-The `alpha research diagnostic` commands this page names below (`weekly-classifier`, `check-review`, `run-plan`,
+The `alpha research diagnostic` commands (`weekly-classifier`, `check-review`, `run-plan`,
 `execution-digest`, `suggest`) are gone with the `alpha research` group; no command runs those steps. New ideas go
 through [the research playbook](../../research/PLAYBOOK.md) and `alpha test`. The rest of this page is a record.
 
@@ -27,7 +27,7 @@ Use for an open research question, indicator investigation or model request. Thi
 
 1. State the exact target, decision time, permitted data window and intended output. Inspect available commands and verified snapshot coverage before drafting variants. Record the current question, baseline, maximum three candidates, inspected/failed attempts and stop rule in one append-only ledger.
 2. Check representability and authority. Distinguish an unsupported governed operator from an available standalone diagnostic. Never silently change the target to fit a recipe, use an owner override, or call a proposed protocol completed research. If execution is blocked, record the exact command/error and missing capability; stop variant generation.
-3. Run one baseline before variants. For a single-symbol next-week-close classifier, `alpha research diagnostic weekly-classifier SYMBOL --snapshot ID --as-of YYYY-MM-DD` produces immutable discovery evidence with chronological partitions, majority/momentum benchmarks and separate next-open economic measurements. Inspect its assumptions and results; Qlib's fixed recipe is a different target. Missing sessions and inadequate labels fail rather than being filled silently.
+3. Run one baseline before variants, with `alpha test` as [the research playbook](../../research/PLAYBOOK.md) sets it out. The single-symbol next-week-close classifier diagnostic went with the retired `alpha research` group.
 4. For fixed-rule/regime questions, use existing `alpha backtest run` and `alpha validate` with the same frozen snapshot/cutoff, supported strategy/rules, and public authority checks. Inspect `--help` before invoking. First measure the unfiltered baseline. A recurring-regime hypothesis needs a trailing, decision-time state and chronological evaluation; a hindsight good/bad label is not a filter. If the proposed filter is not representable, report that exact boundary and the baseline evidence rather than inventing performance.
 5. Only after baseline evidence, predeclare up to three candidate identities and their kill criteria. Count all inspected variants, including failed and abandoned ones. Do not interpret a single-run DSR as correcting an entire search. Stop when the budget is exhausted, a feasibility block persists, or evidence fails the frozen kill rule. Record the stop even when asked to keep trying; offer only a materially new, bounded hypothesis.
 6. Specialist review follows measurements. Data review checks availability and provenance; overfitting review checks temporal leakage, all attempted variants and dependence; economic/market-structure review checks fills, costs and missing implementation evidence. A research lead reconciles findings and cites artifacts. These reviews are advice, not autonomous agents or approval grants.
@@ -57,7 +57,7 @@ The 30–1500 second budget withholds ten seconds from child dispatch for cleanu
 
 Timeout, keyboard interruption and SIGTERM during active child execution reap its process group and produce a terminal result. Abrupt controller death (including SIGKILL) cannot guarantee cleanup; a resumed receipt marks uncompleted attempts infrastructure-invalid and does not start replacement work. Preflight-invalid inputs fail before accepting or dispatching an experiment.
 
-Every completed step includes an artifact-derived execution digest: session coverage, order statuses including denied/rejected orders, fill events, closed trades and per-instrument trade counts, configuration/cost assumptions, validation result, and evidence hashes. `alpha research diagnostic execution-digest RUN_ID --as-of DATE` also inspects retained evidence. Standalone validation digests reconcile counts against manifest folds; the controller additionally checks actual snapshot session timestamps. Missing sidecars or semantic count/linkage inconsistencies fail. Rejection reasons and terminal open positions are explicitly unavailable because these sidecars do not record sufficient evidence; they are never inferred as zero.
+Every completed step includes an artifact-derived execution digest: session coverage, order statuses including denied/rejected orders, fill events, closed trades and per-instrument trade counts, configuration/cost assumptions, validation result, and evidence hashes. The command that also inspected retained evidence went with the retired `alpha research` group. Standalone validation digests reconcile counts against manifest folds; the controller additionally checks actual snapshot session timestamps. Missing sidecars or semantic count/linkage inconsistencies fail. Rejection reasons and terminal open positions are explicitly unavailable because these sidecars do not record sufficient evidence; they are never inferred as zero.
 
 **Information boundary:** the controller requires the same cutoff for its own operations and rejects later result timestamps. It does not hide the full snapshot, other reports, charts, shell access or prior messages from a surrounding agent. Agent-wide temporal isolation remains unverified and requires a fresh isolated context with physically restricted data and knowledge-time corporate-action filtering. Previously exposed information cannot be repaired by setting a later `as_of` flag.
 
@@ -101,23 +101,22 @@ is a discovery convention, not a filesystem or authority boundary.
 
 ## Research teammate suggestions
 
-`alpha research diagnostic suggest RUN_ID --as-of YYYY-MM-DD` verifies existing v3 run
-artifacts for cutoff-bound diagnostic backtest/validation runs (ordinary v3 runs without
-`research_cutoff` are rejected), reports up to three drawdown episodes, and returns prioritized investigation
-questions. Integrity and execution questions come before interpretation. A large drawdown
-prompts diagnosis, not automatic acceptance or rejection. No new experiment or model call runs.
+The `suggest` diagnostic is retired with the `alpha research` group; this section records what it did. It verified
+existing v3 run artifacts for cutoff-bound diagnostic backtest/validation runs (ordinary v3 runs without
+`research_cutoff` were rejected), reported up to three drawdown episodes, and returned prioritized investigation
+questions. Integrity and execution questions came before interpretation. A large drawdown
+prompted diagnosis, not automatic acceptance or rejection. No new experiment or model call ran.
 
-The deterministic questions are a starting point. An AI using the exploratory-analysis protocol
-should propose up to three additional useful tests, or explain why none are warranted. Export
-those as JSON with `basis_sha256` from the brief and a `proposals` array, then pass the file with
-`--proposals PATH`. Each proposal requires `question`, `rationale`, `competing_explanation`,
-`test`, `data_needed` (string array), `decision_value`, `stop_condition`, and
-`evidence_pointers` (JSON pointers under `/observations/`). Input is bounded to 64 KiB.
-Unknown fields, stale basis hashes and unresolved pointers fail. External claims are labeled
-`binding_only`: schema and references do not prove their truth.
+The deterministic questions were a starting point. An AI using the exploratory-analysis protocol
+could propose up to three additional useful tests, or explain why none were warranted, as JSON
+with `basis_sha256` from the brief and a `proposals` array. Each proposal required `question`,
+`rationale`, `competing_explanation`, `test`, `data_needed` (string array), `decision_value`,
+`stop_condition`, and `evidence_pointers` (JSON pointers under `/observations/`). Input was bounded
+to 64 KiB. Unknown fields, stale basis hashes and unresolved pointers failed. External claims were
+labeled `binding_only`: schema and references do not prove their truth.
 
-This is retrospective, read-only advice. The entire inspected run is observed evidence; a fresh
+This was retrospective, read-only advice. The entire inspected run is observed evidence; a fresh
 context does not make it untouched confirmation. No agent-wide read isolation is established.
-Regime and macro explanations remain untested. No new dependency, live provider call, model
-team, data collection, strategy admission or execution authority is introduced. PydanticAI and
+Regime and macro explanations remain untested. It introduced no new dependency, live provider call,
+model team, data collection, strategy admission or execution authority. PydanticAI and
 measured reasoning improvements remain program work, not delivered capabilities.

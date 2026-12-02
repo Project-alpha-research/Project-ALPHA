@@ -97,7 +97,8 @@ acquisition change. Do not silently split an entire book to evade the intake bou
 4. Reuse the existing implementation where it fits. Record the exact API/version, inputs and
    reference check. Scale numerical tolerances to the function, units, conditioning and dtype.
    A deterministic example is not a statistical-coverage experiment or market validation.
-5. Use the existing research proposal, owner review and promotion path for any empirical test.
+5. Run any empirical test through [the research playbook](../../research/PLAYBOOK.md) and `alpha test`;
+   the `alpha research` proposal commands are retired. Promotion stays the owner's act.
    A new topic label or working Python function does not register an analysis family or grant
    permission to execute, admit evidence, paper-trade or trade live.
 

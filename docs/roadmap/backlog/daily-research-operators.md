@@ -21,7 +21,8 @@ staged lane's own operators; the `alpha research` commands are gone and the lane
 ## What "done" looks like
 
 A reviewed, registered daily event operator (or a small closed family of them) that a daily-bar
-idea can bind to through `alpha research draft`, with its own D0 acceptance evidence, bias guards
+idea can bind to (the command that bound ideas went with the retired `alpha research` group, so
+this needs a new one), with its own D0 acceptance evidence, bias guards
 and the same D1/D2 discipline as the double bottom; or an owner decision that new daily ideas run
 only as discovery diagnostics until such an operator exists, written into the research method.
 

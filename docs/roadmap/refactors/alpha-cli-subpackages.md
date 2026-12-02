@@ -41,17 +41,17 @@ seams, is mostly learnable by reading imports.
 
 ## Plan: small steps
 
-1. **ADR** deciding the layout by domain (`research/`, `crypto/`, `ml/`, `commands/`, `store/`) and which
-   modules are public seams.
+1. **Written, Proposed:** [ADR-0058](../../adr/0058-alpha-cli-folders.md) names the target folder of each
+   top-level module, the public seams, the pinned files and the move rules.
 2. **Done:** `tests/unit/test_cli_registry.py`.
 3. **Move one domain per change** with no re-export shims (update importers in the same change; shims
-   would double the module count): start with a small domain (`assistant_*`). Proof: the registry test,
+   would double the module count): start with a small domain (the assistant one). Proof: the registry test,
    `alpha --help` output identical before and after, `lint-imports`, `gate.py check --all`, smoke.
-   Invalidates nothing but run fingerprints.
+   The fingerprints a move changes are in the ADR's consequences.
 4. **No bound modules are left to move last:** the approval bindings ended with native-binding-gone and
    research-commands-gone. Pinned files stay ([rule 10](README.md#rules-for-every-refactor-change)).
 
 ## Recommendation
 
-Phase 4 of the [refactor page](README.md#phases-and-the-critical-path): it starts with a folder ADR after
-the removal; the plan above is input to that ADR.
+Phase 4 of the [refactor page](README.md#phases-and-the-critical-path): move orders are written from
+[ADR-0058](../../adr/0058-alpha-cli-folders.md).

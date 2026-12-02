@@ -8,7 +8,7 @@ AI agents build all of ALPHA. They fail in known ways on big, flat code:
 
 | What the code has | How a builder fails |
 |---|---|
-| `control_store.py`: 13,625 lines, one class | It cannot read the file whole. Orders conflict there. |
+| Files over 800 lines | It cannot read the file whole. Orders conflict there. |
 | 246 flat modules in `alpha_cli` | It finds a domain only by grep. It misses a registration a test enforces. |
 | One helper copied in many files (`_canonical`, `_sha`) | It fixes one copy; the others keep the fault. |
 | Tests that patch `module.name` | It moves a function; the patch stops working, the test may still pass. |
@@ -39,7 +39,7 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
 | Phase | Goal | State |
 |---|---|---|
 | 0 Rails | size baseline, command registry test, layer fences, folder notes | done |
-| 1 Removal | the research-case machinery deleted; `control_store.py` gone | in progress |
+| 1 Removal | `control_store.py` is gone; the rest of the research-case machinery deleted | in progress |
 | 2 Dead code, copies | unused code deleted; one home per helper | in progress |
 | 3 Splits | every file under 800 lines, then long functions | in progress |
 | 4 Folders and layers | `alpha_cli` by domain; a layers contract inside it | not started |
@@ -50,17 +50,17 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
    It deletes 11 of the 26 files over 800 lines; a split of them is wasted work.
 2. Phase 1 ends the flat-name bindings (native-binding-gone, done; research-commands-gone, done); Phase 4 waits for both.
 3. A Phase 3 split runs beside Phase 1 only if removed code neither binds nor imports its file:
-   `_runner.py` waits for control-store-gone.
-4. Phase 4 starts with the folder ADR, after control-store-gone.
+   `_runner.py` waited for control-store-gone (done).
+4. Phase 4 starts with the folder ADR; control-store-gone, which it waited for, is done.
 
-The critical path: `control_store.py` goes when no kept file imports it.
+The critical path ran through `control_store.py`, which is deleted. These orders cleared its imports:
 
 | Order | Removes the import from |
 |---|---|
 | research-commands-gone (done) | `research_cmds.py`, `_research_cmd_parts.py`, `local_pdf_cmds.py`; deletes `research_stage_completion.py` (only `research_cmds.py` imports it) |
 | research-helpers-gone (done) | `research_study_status.py` |
 | jobs-without-projects, job-tests-use-job-store | `jobs_cmds.py`, `literature_call.py`, the kept job tests |
-| control-store-gone | the store, its schema, `_ml_observation_store.py` |
+| control-store-gone (done) | the store, its schema, `_ml_observation_store.py` |
 
 ## Current state
 
@@ -117,7 +117,7 @@ Of the 26: Phase 1 deletes 11; open split orders cover 12, but leave `model_gate
 1. Take an open order on the build team's board whose `after` orders have landed.
 2. Find the code: `uv run python scripts/fs.py map <workspace> --find <words>`.
 3. Read the plan for the topic. Plans hold dated numbers: measure again.
-   - The control store: [control-store-split.md](control-store-split.md), superseded by control-store-gone.
+   - The old control store (done, history only): [control-store-split.md](control-store-split.md).
    - Folders in `alpha_cli`: [alpha-cli-subpackages.md](alpha-cli-subpackages.md), Phase 4; waits for the folder ADR.
    - Long functions: [oversized-functions.md](oversized-functions.md), Phase 3.
    - Helper copies: [canonical-json-helper-consolidation.md](canonical-json-helper-consolidation.md), Phase 2.

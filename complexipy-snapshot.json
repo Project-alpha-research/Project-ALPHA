@@ -48,16 +48,6 @@
     ]
   },
   {
-    "path": "packages/alpha-research/src/alpha_research/gate_packet.py",
-    "file_name": "gate_packet.py",
-    "functions": [
-      {
-        "name": "build_research_gate_packet",
-        "complexity": 74
-      }
-    ]
-  },
-  {
     "path": "apps/alpha-cli/src/alpha_cli/_crypto_backfill_inspection.py",
     "file_name": "_crypto_backfill_inspection.py",
     "functions": [
@@ -74,16 +64,6 @@
       {
         "name": "_screen_factors",
         "complexity": 69
-      }
-    ]
-  },
-  {
-    "path": "apps/alpha-cli/src/alpha_cli/artifact_contract.py",
-    "file_name": "artifact_contract.py",
-    "functions": [
-      {
-        "name": "verify_manifest_artifacts",
-        "complexity": 64
       }
     ]
   },

@@ -19,7 +19,7 @@ Read only the rows your task matches; then open code. Stop when you have what yo
 | [alpha-validation](packages/alpha-validation/CONTEXT.md) | — | walk-forward, nulls, Deflated Sharpe |
 | [alpha-research](packages/alpha-research/CONTEXT.md) | — | phases, event studies, gates |
 | [alpha-forecast](packages/alpha-forecast/CONTEXT.md) | — | the Kronos model |
-| [alpha-study](packages/alpha-study/CONTEXT.md) | — | study projections |
+| [alpha-study](packages/alpha-study/CONTEXT.md) | — | setup specs, study contracts |
 | [alpha-cli](apps/alpha-cli/CONTEXT.md) | — | any `alpha` command, report or job |
 | [alpha-web](apps/alpha-web/CONTEXT.md) | — | Workstation API or browser panels |
 | [alpha-mcp](apps/alpha-mcp/CONTEXT.md) | — | the MCP server's tools |

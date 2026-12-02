@@ -34,7 +34,7 @@ BACKEND = [*STATIC, "pytest + coverage"]
     ("paths", "quant_expected"),
     [
         ([], False),
-        (["packages/alpha-research/src/alpha_research/weekly_diagnostic.py"], True),
+        (["packages/alpha-research/src/alpha_research/power.py"], True),
         (None, True),
     ],
 )

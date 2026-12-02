@@ -10,12 +10,12 @@ to last line; `tests/unit/test_code_size.py` enforces it): 52 of 151-200 lines, 
 `alpha_qlib_worker/real.py::_fold_model` 394, `tabular_adapters.py::fit_tabular` 329,
 `research_intake.py::draft_exploration_contract` 325, `_artifacts.py::write_execution_trace` 325,
 `portfolio_replay.py::run_weight_replay` 321, `alpha_research/gate_packet.py::build_research_gate_packet`
-319.
+319 (since deleted).
 
 | Group | Functions | What a change costs |
 |---|---:|---|
-| `control_store.py` | 18 | daily-rule approvals; planned in `control-store-split.md` |
-| other approval-bound files (`research_intake.py`, `alpha_research/gate_packet.py`, `_artifacts.py`, `artifact_contract.py`) | 6 | research or daily-rule approvals; `alpha_research` is also quant tier (mutation gate) |
+| `control_store.py` (since deleted) | 18 | none: nothing left to split |
+| other approval-bound files (`research_intake.py`, `alpha_research/gate_packet.py` (since deleted), `_artifacts.py`, `artifact_contract.py`) | 6 | research or daily-rule approvals; `alpha_research` is also quant tier (mutation gate) |
 | isolated workers (`workers/qlib`, `workers/rdagent`) | 5 | worker tests and CI jobs; no approval for Qlib |
 | harness scripts (`scripts/gate*.py`, `harness_quant.py`, `mutation_sweep.py`, browser lanes) | 5 | protected files: reviewed pull request |
 | `alpha_data` | 3 | owned by the data stream while it works there |
@@ -57,7 +57,7 @@ parameters (`crypto_data_cmds.py::_acquire_result` takes 22).
    Superseded: `research_cmds.py`, those functions and the golden test were deleted by research-commands-gone.
 3. **The rest of the unbound group** only when a feature edits the function: the feature's pull
    request splits it below 150 lines (the size test then requires removing its baseline entry).
-4. **Bound groups** with the control-store split's renewal window (control store, `_artifacts.py`,
+4. **Bound groups** in a renewal window the owner chooses (`_artifacts.py`,
    `artifact_contract.py`, native files) or a research re-approval the owner schedules
    (`alpha_research`; `research_intake.py` was deleted by research-helpers-gone).
 

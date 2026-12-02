@@ -15,7 +15,7 @@ the per-step method is the protocol library (`.agents/skills/alpha-research-prot
 
 ## The older staged lane
 
-The governed Research Case lane (the control store and its phases) is being removed (owner decision 2026-11-23,
+The governed Research Case lane (its old control store is gone, with its phases) is being removed (owner decision 2026-11-23,
 [entry](project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first)). Its
 alpha research commands are gone, so no case can be captured or run; take every idea through the playbook.
 
@@ -51,7 +51,7 @@ sealed_confirmation -> research_decision -> closed
 - A revision is a new exploration-contract lineage. It may reuse only a never-authorised sealed
   D2 boundary, never a consumed or contaminated one. The D2 hash binds the allocation rule, the
   D2/D3 shares, the chart fingerprint, the data hash and the event definition: do not approve or
-  run a contract whose boundary is missing or changed.
+  run a contract whose boundary is missing or changed. The code that built and read that boundary is gone.
 
 ## Capture and questions
 
@@ -106,7 +106,7 @@ hypothesis-specific runs before the owner approves that exact contract.
   defensibly independent setting.
 - Use only implemented, tested command surfaces. Never improvise a canonical database, route
   scratch data into daily validation, or say a contract, attempt or result was stored unless the
-  control-store command succeeded and its projection verifies.
+  `alpha` command succeeded and its projection verifies.
 - Never pick a favourable cell and hide the surface. Never change a threshold, outcome,
   detector, universe or split after seeing results without a new revision. Never lower a gate.
 

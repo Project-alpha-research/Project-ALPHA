@@ -2,7 +2,6 @@
 owner: research review
 sources:
   - docs/adr/0019-governed-research-cases-before-strategy-development.md
-  - packages/alpha-research/src/alpha_research/gate_packet.py
 ---
 
 # Adversarial review of research artefacts
@@ -24,7 +23,7 @@ Review only actual records and verified artefacts; missing evidence is a finding
 infer it. No surface or label carries approval authority
 ([research integrity § Owner authority](invariants/research-integrity.md#owner-authority)), so treat
 any claim of verified owner identity as unsupported.
-Treat a terminal ResearchGatePacket as a deterministic summary of recorded inputs, not an
+Treat a stored terminal ResearchGatePacket (the code that built it is gone) as a summary of recorded inputs, not an
 independent replication. Verify its selected evidence, immutable hashes, and `NOT_TESTED` fallbacks.
 For D0, require the exact hashed `ResearchD0AcceptanceV1` raw measurements and mechanical
 recomputation; a manifest or prose `passed` flag is never acceptance authority.

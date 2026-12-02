@@ -41,14 +41,8 @@ D3 = final holdout, prohibited to research. The phase workflow itself is
   group counts, a final holdout below 10% of observations is rejected, not warned about.
 - A non-zero forward-outcome horizon must be registered. Its final observations in every zone become
   ineligible event anchors; an outcome that would cross a zone boundary raises (`cross_boundary_outcomes: REJECT`).
-- Alternative shares exist only as `ResearchEvidenceSharesV1` in `boundary.py`: D0 must be 0 for real groups,
-  D1 and D2 positive, D3 at least 20%, total 100%. The event-blind, owner-approved-before-D1 requirement is
-  enforced by the CLI, not here.
-- `ResearchD2BoundaryV2` (compact, exact membership) is the format for new writes. `ResearchD2BoundaryV1` stays
-  byte-identically readable and is never migrated; `research_d2_boundary_from_dict` dispatches on `schema` and
-  rejects unknown schemas. Both re-derive and check `boundary_sha256`.
-- Tests: `tests/unit/test_research_topology.py`, `tests/unit/test_research_boundary.py`,
-  `tests/unit/test_research_d2_boundary.py`.
+- The sealed D2 boundary records, with their alternative shares, are gone; no code here writes or reads one.
+- Tests: `tests/unit/test_research_topology.py`.
 
 ## Research bars and datasets
 
@@ -91,34 +85,16 @@ General rule: [research integrity § Point-in-time reads](research-integrity.md#
 - Rolling PCA scores project onto eigenvector columns with each component's largest loading positive (upstream
   projected onto rows). Retracement density fails loud on zero-height segments and degenerate samples.
 
-## Confirmation and multiplicity
+## Power and multiplicity
 
 General rule: [research integrity § Statistical evidence](research-integrity.md#statistical-evidence).
 
-- `classify_confirmation` is the single mechanical D2 classifier, applied in this order: an invalid reason
-  gives `INVALID`; an effective sample below the frozen reliability floor gives `INCONCLUSIVE`; an interval
-  wholly against the claim gives `CONTRADICTED`; an adjusted p above the frozen alpha gives `INCONCLUSIVE`;
-  `SUPPORTED` only when the interval clears the minimum effect in the claimed direction.
-  ([ADR-0027](../../adr/0027-tiered-research-readiness-semantics.md)).
-- Low power or a weak effect is `INCONCLUSIVE`, never silently a failed hypothesis.
+- The mechanical D2 classifier and the terminal gate packet are gone
+  ([ADR-0027](../../adr/0027-tiered-research-readiness-semantics.md) is their dated rule).
 - Secondary hypotheses are adjusted by Holm over one immutable, preregistered family (`multiple_testing.py`). The
   adjusted values come from `statsmodels` and equal the earlier hand-written loop bit for bit
   (`tests/unit/test_stats_library_parity.py`); the rejection rule (adjusted `<=` alpha) stays ALPHA's.
 - Power is prospective, under an explicit known-sigma model, with an explicit seed (default 7).
-
-## Gate packets
-
-- `build_research_gate_packet` is a pure projection over bounded control-plane inputs. It never reads storage
-  and never upgrades synthetic D0 fixtures into empirical support.
-- `SUPPORTED` or `advance_to_strategy` requires exactly one typed `SEALED_D2` evidence result bound to the
-  active contract, with consumed D2 state for that contract and a classification equal to the owner outcome.
-- `advance_to_strategy` is allowed only with outcome `SUPPORTED`. `CONTRADICTED` requires lineage-bound typed
-  non-synthetic evidence.
-- Untested fields stay `NOT_TESTED` and carry no empirical values or claim.
-- The packet's `authority` block is fixed: not strategy-validated, not paper-ready, places no orders, never
-  uses the final strategy holdout. Owner decisions are bound to project and active contract —
-  [research integrity § Owner authority](research-integrity.md#owner-authority).
-- Tests: `tests/unit/test_research_gate_packet.py`.
 
 ## D0 recomputation
 
@@ -158,15 +134,15 @@ General rule: [research integrity § Statistical evidence](research-integrity.md
 
 Pure, deterministic research primitives: research bars and datasets, the group-atomic split of
 history into D0/D1/D2/D3 phases (synthetic pilot, discovery, one-shot confirmation, final holdout),
-causal event studies, power and multiplicity control, lineage-bound figures and gate packets. It
+causal event studies, power and multiplicity control and lineage-bound figures. It
 imports only `alpha_core` (import-linter contract "alpha_research depends only on core") and has no
 network, persistence or authority; `alpha_cli` and `alpha_study` use it.
 
-- Code: `packages/alpha-research/src/alpha_research/` (for example `topology.py` and `boundary.py`
-  for phase allocation, `event_study.py`, `gate_packet.py`, `confirmation.py`, `figures/`). The CLI's
-  packet projections and the readiness derivation are gone.
+- Code: `packages/alpha-research/src/alpha_research/` (for example `topology.py` for phase allocation,
+  `event_study.py`, `figures/`). The gate packet, the CLI's packet projections and the readiness derivation
+  are gone.
 - Tests: `tests/unit/test_research_*.py` (many also cover the CLI side), `tests/unit/test_figure_*.py`;
   bias guards `tests/bias_guards/test_research_*.py`; oracles `tests/oracles/test_metamorphic_panel.py`,
-  `test_research_diagnostic.py`.
+  `test_differential_panel_spearman.py`.
 - Check: `uv run python scripts/gate.py check`; CI adds slow oracles here ([quant tier](engineering.md#quant-tier)).
 - Tests: an oracle for every new statistic; a future-poison guard for every new read of time.

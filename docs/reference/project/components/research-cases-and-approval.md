@@ -32,13 +32,14 @@ never sees).
 
 ## Intended design
 
-- The control store (a local database owned by the [command line](command-line.md)) holds cases,
-  jobs, evidence and the owner's signed receipts.
+- The old control store is gone: jobs now live in `job_store.py` and the data home in `home_db.py`, both owned by the
+  [command line](command-line.md); the reserved-period confirmation is `confirm_cmds.py`. Old cases are not read by any code.
 - Each owner act needs an explicit local confirmation tied to that exact act
   ([ADR-0038](../../../adr/0038-local-confirmation-and-terminal-archive-charts.md)); no screen,
   agent or model can stand in for the owner. A stand-in user may discuss RD-Agent's ideas, never approve
   ([rule](../owner-decisions-5.md#2026-11-18-stand-in-user-while-ideas-are-throwaway-tests)).
-- The phase split and gate packets are pure, fixed code whose bytes feed approval hashes.
+- The phase split is pure, fixed code whose bytes feed approval hashes. The gate packet and the sealed D2
+  boundary code are gone.
 
 ## What is real today
 

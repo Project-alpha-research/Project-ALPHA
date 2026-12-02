@@ -7,7 +7,7 @@
 
 Edge-first Phase C deferred generalising D0 to any registered EventTableV1/FactorObservationTableV1
 producer to a "Phase E": D0 acceptance is a per-operator runtime, and a new alpha_study contract
-needs an ADR under ADR-0035.
+needs an ADR under ADR-0035. Both table contracts have since been deleted with the research-case code.
 
 ## What "done" looks like
 

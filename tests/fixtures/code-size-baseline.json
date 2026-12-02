@@ -18,7 +18,6 @@
     "apps/alpha-web/src/alpha_web/_ml.py::exchange_tearsheet": 159,
     "apps/alpha-web/src/alpha_web/_runs.py::_finish_native_tearsheet": 175,
     "packages/alpha-backtest/src/alpha_backtest/portfolio_replay.py::run_weight_replay": 321,
-    "packages/alpha-data/src/alpha_data/crypto/providers/_wire.py::fetch_bounded": 185,
     "packages/alpha-data/src/alpha_data/crypto/quality.py::_family_checks": 159,
     "packages/alpha-data/src/alpha_data/crypto/quality.py::audit_daily_bar_grid": 193,
     "scripts/gate_doctor.py::machine_readiness": 165,

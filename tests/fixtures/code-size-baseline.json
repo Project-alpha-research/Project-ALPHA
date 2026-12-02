@@ -11,7 +11,6 @@
     "apps/alpha-cli/src/alpha_cli/backtest_cmds.py::holdout": 171,
     "apps/alpha-cli/src/alpha_cli/backtest_cmds.py::portfolio": 176,
     "apps/alpha-cli/src/alpha_cli/backtest_cmds.py::run": 154,
-    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py::_acquire_result": 234,
     "apps/alpha-cli/src/alpha_cli/forecast_cmds.py::evaluate": 210,
     "apps/alpha-cli/src/alpha_cli/forecast_cmds.py::run": 156,
     "apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py::classical": 239,

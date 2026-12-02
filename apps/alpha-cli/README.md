@@ -50,7 +50,7 @@ do not add a private copy.
 - Owner approvals bind code structure, not bytes ([ADR-0045](../../docs/adr/0045-approvals-bind-code-structure.md)): editing
   `research_crypto_data.py` invalidates them only
   when behaviour changes (comments and formatting are free). No daily rule approval binds an `alpha_cli` file any more.
-  The digest module (`_structural_digest.py`) is gone.
+  The digest module is gone.
 
 ## Also read
 | Read | Section | When |

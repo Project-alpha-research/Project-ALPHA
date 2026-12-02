@@ -92,7 +92,7 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 - Approvals bind code structure ([ADR-0045](../../adr/0045-approvals-bind-code-structure.md)): an
   approval made since ADR-0045 (scheme 2) survived comments, blank lines, formatting and unread
   docstrings, and was invalidated by any change to what the code does. The digest module that
-  computed it (`_structural_digest.py`) is gone; the ADR is the dated record.
+  computed it is gone; the ADR is the dated record.
 - An approval made before ADR-0045 (scheme 1) stays bound to exact bytes until the owner re-approves.
   So while such an approval may be live, make no cosmetic edits in those files; change them only when
   the behaviour must change, and say in the pull request that approvals will need renewing.

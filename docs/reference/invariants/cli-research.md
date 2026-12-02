@@ -86,7 +86,7 @@ this file holds the command-line specifics.
 ## Projections and dossiers
 
 - The scorecard, checklist, evidence hub and decision-view projections went with the CLI research gate packet module.
-  The tiered readiness derivation (`research_readiness.py`) went with the store; its dated rule is in
+  The tiered readiness derivation went with the store; its dated rule is in
   [ADR-0027](../../adr/0027-tiered-research-readiness-semantics.md).
 - Dossiers under `data_dir/research/projects/<project_id>/` were deterministic, tamper-checked projections (the
   research dossier module that wrote and checked them is gone). Never parse them back into control state; SQLite is the

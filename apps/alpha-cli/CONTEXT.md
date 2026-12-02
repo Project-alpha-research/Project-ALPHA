@@ -7,7 +7,8 @@ sources:
 
 # alpha-cli workspace
 ## Purpose
-The `alpha` CLI composes data, strategies, the engine, validation, research and models, and owns the SQLite file of the data home (durable jobs, reserved-period slots).
+The `alpha` CLI composes data, strategies, the engine, validation, research and models.
+It owns the SQLite file of the data home (durable jobs, reserved-period slots).
 It must never grant authority the owner did not give, and never route live capital.
 
 ## Read first
@@ -17,7 +18,7 @@ It must never grant authority the owner did not give, and never route live capit
 | [engineering rules](../../docs/reference/invariants/engineering.md) | Subprocess boundary | always |
 | [engineering rules](../../docs/reference/invariants/engineering.md) | Hash-bound source bytes | always |
 | [command line research](../../docs/reference/invariants/cli-research.md) | — | research cases, D0/D1/D2 runs (being removed) |
-| [command line control store](../../docs/reference/invariants/cli-control-store.md) | — | the data home's SQLite file, jobs, leases, reserved-period slots |
+| [command line control store](../../docs/reference/invariants/cli-control-store.md) | — | the data home's SQLite file, jobs, leases, slots |
 | [command line runs](../../docs/reference/invariants/cli-runs.md) | — | backtest, validate, rule tests, tools, suites, nightly run |
 | [command line native](../../docs/reference/invariants/cli-native.md) | — | starting RD-Agent loops, the model replay bench |
 | [what this part is for](../../docs/reference/project/components/command-line.md) | — | why it exists; before you keep, shelve or remove it |

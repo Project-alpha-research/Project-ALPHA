@@ -52,7 +52,8 @@ always work end to end on real data:
 
 ## What to load
 
-Start at [`CONTEXT.md`](CONTEXT.md); common tasks: [task table](docs/reference/project/tasks.md);
+Start at [`CONTEXT.md`](CONTEXT.md);
 what a part is for: [project layer](docs/reference/project/overview.md).
+[Map](docs/ARCHITECTURE.md) of layers, folders, data directories.
 Each fact has one home ([list](docs/README.md#one-home-per-fact)): update it, never copy it.
 Do not load `docs/archive/` or `workers/rdagent/CHANGE-NOTES.md`.

@@ -21,6 +21,7 @@ Documents describe the code; they never grant authority. Every fact has one home
 | [documentation invariants](reference/invariants/documentation.md) | Links | always |
 | [documentation index](README.md) | Lifecycle | always |
 | [documentation index](README.md) | Folders | deciding where a new document goes |
+| [architecture map](ARCHITECTURE.md) | — | the layers, folders and data directories |
 | [documentation invariants](reference/invariants/documentation.md) | — | an ADR, a plan, front matter, roadmap index or generators |
 | [outside projects register](reference/project/outside-projects.md) | — | adding, upgrading or judging a library or outside project |
 | [what this part is for](reference/project/components/delivery-and-agent-tooling.md) | — | why it exists; before you keep, shelve or remove it |

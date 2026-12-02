@@ -22,6 +22,7 @@ sources:
   - apps/alpha-cli/src/alpha_cli/ledger_cmds.py
   - tests/unit/test_reading_ledger_setup.py
   - apps/alpha-cli/src/alpha_cli/backtest_cmds.py
+  - apps/alpha-cli/src/alpha_cli/backtest_cross_sectional_cmds.py
   - apps/alpha-cli/src/alpha_cli/optim_cmds.py
   - apps/alpha-web/frontend/src/explain/gates.ts
 ---
@@ -30,6 +31,7 @@ sources:
 
 What must not break when changing the reading of a rule test. Owner decision 2026-11-19: results are readings in context, not
 grades. The stored run files are in [command line runs](cli-runs.md#stored-facts-and-diagnostics).
+This page owns the roots `alpha test`, `alpha backtest`, `alpha optim`, `alpha report` and `alpha next`.
 
 ## Rule-test readings
 

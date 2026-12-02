@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-This folder records the **load-bearing decisions** behind Project ALPHA's architecture — the ones with real alternatives that were considered and rejected. The stable map (DAG, layers, data flow) lives in [`../ARCHITECTURE.md`](../ARCHITECTURE.md); each record below captures the *why* and the trade-offs for one decision, anchored to the code that implements it.
+This folder records the **load-bearing decisions** behind Project ALPHA's architecture — the ones with real alternatives that were considered and rejected. The stable map (layers, folders, surfaces and data folders) lives in [`../ARCHITECTURE.md`](../ARCHITECTURE.md); each record below captures the *why* and the trade-offs for one decision, anchored to the code that implements it.
 
 ## Index
 
@@ -80,6 +80,6 @@ This folder records the **load-bearing decisions** behind Project ALPHA's archit
 
 ## Candidate future ADRs
 
-Decisions that are real but currently documented inline in [`../ARCHITECTURE.md`](../ARCHITECTURE.md) §5 and [`engineering.md`](../reference/invariants/engineering.md) rather than as standalone records — promote to an ADR here if deeper rationale is later wanted:
+Decisions that are real but currently documented inline in [`engineering.md`](../reference/invariants/engineering.md) rather than as standalone records — promote to an ADR here if deeper rationale is later wanted:
 
 - **Polars as the default dataframe** (pandas confined to the yfinance adapter/parser, tear-sheet rendering edge, and Kronos facade — see ADR-0008).

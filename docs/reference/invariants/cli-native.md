@@ -12,6 +12,7 @@ sources:
 What must not break when starting the pinned RD-Agent loop child (`workers/rdagent`) from the command line and when
 replaying stored prompts on candidate models. Every rule here is taken from the code, and the project-wide rule is
 [research integrity § Models and isolated workers](research-integrity.md#models-and-isolated-workers).
+This page owns the root `alpha rdagent`.
 
 ## Starting a factor loop
 

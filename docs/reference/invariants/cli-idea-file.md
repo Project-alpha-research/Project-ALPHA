@@ -5,6 +5,9 @@ sources:
   - apps/alpha-cli/src/alpha_cli/spine/idea_file_text.py
   - apps/alpha-cli/src/alpha_cli/spine/idea_map.py
   - apps/alpha-cli/src/alpha_cli/follow_counts.py
+  - apps/alpha-cli/src/alpha_cli/idea_cmds.py
+  - apps/alpha-cli/src/alpha_cli/library_cmds.py
+  - apps/alpha-cli/src/alpha_cli/library_papers_cmds.py
   - tests/unit/test_idea_file.py
 ---
 
@@ -12,6 +15,7 @@ sources:
 
 What must not break when changing `alpha idea file`. The readings it joins are described in
 [rule-test readings](cli-rule-readings.md#rule-test-readings).
+This page also owns the root `alpha library`.
 
 ## Idea file
 

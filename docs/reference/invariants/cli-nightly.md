@@ -3,6 +3,7 @@ owner: command line runs and validation
 sources:
   - apps/alpha-cli/src/alpha_cli/nightly_*.py
   - apps/alpha-cli/src/alpha_cli/home_*.py
+  - apps/alpha-cli/src/alpha_cli/data_update_cmds.py
   - apps/alpha-cli/src/alpha_cli/spine/recheck*.py
   - tests/unit/test_nightly*.py
   - tests/unit/test_home_backup.py
@@ -10,6 +11,8 @@ sources:
 ---
 
 # Command line nightly run invariants
+
+This page owns the roots `alpha nightly` and `alpha home`.
 
 ## Steps and records
 - `alpha nightly run` runs each step as the installed `alpha` command in a child process. It re-implements no step.

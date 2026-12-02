@@ -66,6 +66,78 @@ def _holdout_line(
     return f"locked holdout {symbol} -> run {run_id}: {found} {old}"
 
 
+def _holdout_stats(
+    equity: Any, periods_per_year: int, min_sharpe: float
+) -> tuple[Any, float, float | None, bool]:
+    """The base-1 equity, its volatility, its Sharpe and whether that clears ``min_sharpe``."""
+    values = np.asarray([value for _, value in equity], dtype=np.float64)
+    normalized = values / values[0]
+    returns = normalized[1:] / normalized[:-1] - 1.0
+    volatility = annualized_volatility(returns, periods_per_year=periods_per_year)
+    sharpe = (
+        sharpe_ratio(returns, periods_per_year=periods_per_year)
+        if returns.size >= 2 and float(np.std(returns, ddof=1)) > 0.0
+        else None
+    )
+    passed = sharpe is not None and sharpe >= min_sharpe
+    return normalized, volatility, sharpe, passed
+
+
+def _holdout_manifest(
+    identity: Any,
+    symbol: str,
+    snapshot_id: str | None,
+    spec: _runner.RunSpec,
+    scoped: Any,
+    holdout: tuple[str, str, str],
+    stats: tuple[Any, float, float | None, bool],
+    min_sharpe: float,
+    research_gate_override: bool,
+) -> dict[str, Any]:
+    """The ``backtest holdout`` manifest.
+
+    ``holdout`` is (start, end, spec hash) as revealed; ``stats`` is ``_holdout_stats``.
+    """
+    holdout_start, holdout_end, holdout_spec_hash = holdout
+    normalized, volatility, sharpe, passed = stats
+    periods_per_year = spec.periods_per_year
+    manifest: dict[str, Any] = _artifacts.sanitize(
+        {
+            "schema_version": 1,
+            "run_id": identity.run_id,
+            "command": "backtest_holdout",
+            "symbol": symbol,
+            "snapshot_id": snapshot_id,
+            "params": vars(spec),
+            "holdout_start": holdout_start,
+            "holdout_end": holdout_end,
+            "holdout_spec_hash": holdout_spec_hash,
+            "holdout_policy": "fixed_candidate_one_shot_after_owner_reveal",
+            "warmup_history_included": True,
+            "holdout_execution_boundary": "fresh_portfolio_after_causal_indicator_priming",
+            "holdout_trace_scope": (
+                "scored_holdout_sessions_plus_originating_prior_close_decision"
+            ),
+            "min_sharpe": min_sharpe,
+            "passed": passed,
+            "metrics": {
+                "total_return": float(normalized[-1] - 1.0),
+                "cagr": cagr(normalized, periods_per_year=periods_per_year),
+                "annual_volatility": volatility,
+                "sharpe": sharpe,
+                "max_drawdown": max_drawdown(normalized),
+            },
+            "n_scored_sessions": len(scoped.equity_curve),
+            "n_trades": len(scoped.trades),
+            "rejected": scoped.rejected,
+            "pretrade_rejections": len(scoped.execution_rejections),
+            **_artifacts.research_gate_override_fields(research_gate_override),
+            **identity.manifest_fields(),
+        }
+    )
+    return manifest
+
+
 @backtest_app.command()
 def holdout(
     symbol: str,
@@ -164,16 +236,8 @@ def holdout(
     except DataError as exc:
         raise typer.BadParameter(str(exc)) from exc
 
-    values = np.asarray([value for _, value in equity], dtype=np.float64)
-    normalized = values / values[0]
-    returns = normalized[1:] / normalized[:-1] - 1.0
-    volatility = annualized_volatility(returns, periods_per_year=periods_per_year)
-    sharpe = (
-        sharpe_ratio(returns, periods_per_year=periods_per_year)
-        if returns.size >= 2 and float(np.std(returns, ddof=1)) > 0.0
-        else None
-    )
-    passed = sharpe is not None and sharpe >= min_sharpe
+    stats = _holdout_stats(equity, periods_per_year, min_sharpe)
+    sharpe = stats[2]
 
     scoped_trades = scoped.trades
     identity = _runner.run_identity_for(
@@ -192,39 +256,16 @@ def holdout(
         snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot_id),
     )
     run_id = identity.run_id
-    manifest = _artifacts.sanitize(
-        {
-            "schema_version": 1,
-            "run_id": run_id,
-            "command": "backtest_holdout",
-            "symbol": symbol,
-            "snapshot_id": snapshot_id,
-            "params": vars(spec),
-            "holdout_start": holdout_start,
-            "holdout_end": holdout_end,
-            "holdout_spec_hash": holdout_spec_hash,
-            "holdout_policy": "fixed_candidate_one_shot_after_owner_reveal",
-            "warmup_history_included": True,
-            "holdout_execution_boundary": "fresh_portfolio_after_causal_indicator_priming",
-            "holdout_trace_scope": (
-                "scored_holdout_sessions_plus_originating_prior_close_decision"
-            ),
-            "min_sharpe": min_sharpe,
-            "passed": passed,
-            "metrics": {
-                "total_return": float(normalized[-1] - 1.0),
-                "cagr": cagr(normalized, periods_per_year=periods_per_year),
-                "annual_volatility": volatility,
-                "sharpe": sharpe,
-                "max_drawdown": max_drawdown(normalized),
-            },
-            "n_scored_sessions": len(equity),
-            "n_trades": len(scoped_trades),
-            "rejected": scoped.rejected,
-            "pretrade_rejections": len(scoped.execution_rejections),
-            **_artifacts.research_gate_override_fields(research_gate_override),
-            **identity.manifest_fields(),
-        }
+    manifest = _holdout_manifest(
+        identity,
+        symbol,
+        snapshot_id,
+        spec,
+        scoped,
+        (holdout_start, holdout_end, holdout_spec_hash),
+        stats,
+        min_sharpe,
+        research_gate_override,
     )
     if forecast_meta is not None:
         manifest["forecast"] = forecast_meta
@@ -432,6 +473,60 @@ def _run_manifest(
     return manifest
 
 
+def _run_identity(
+    symbol: str,
+    snapshot_id: str | None,
+    held: reserve.Hold,
+    spec: _runner.RunSpec,
+    bars: Any,
+    dividends: Any,
+    timeframe_fields: dict[str, str | None],
+    research_gate_override: bool,
+    data_dir: Path,
+    stored: BarTimeframe,
+) -> Any:
+    """The ``backtest run`` identity: params, cut-off, source bytes and snapshot hash."""
+    return _runner.run_identity_for(
+        {
+            "command": "backtest_run",
+            "symbol": symbol,
+            "snapshot_id": snapshot_id,
+            **held.identity(),
+            **_artifacts.research_gate_override_identity(research_gate_override),
+            **vars(spec),
+            **timeframe_fields,
+        },
+        source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
+        snapshot_hash=_runner.verified_snapshot_hash(
+            data_dir, snapshot_id, timeframe=stored.canonical
+        ),
+    )
+
+
+def _run_report(
+    symbol: str,
+    run_id: str,
+    target: BarTimeframe,
+    result: Any,
+    held: reserve.Hold,
+    forecast_meta: dict[str, Any] | None,
+) -> None:
+    """Print the ``backtest run`` line, and the Kronos memorisation warning when it applies."""
+    warn = f" ({result.rejected} orders rejected)" if result.rejected else ""
+    typer.echo(
+        f"backtest {symbol}{'' if target.is_daily else ' ' + target.canonical} -> run {run_id}: "
+        f"{result.orders} orders, {result.fills} fills, {len(result.trades)} trades, "
+        f"final equity {result.final_equity:.2f}{warn}{held.note()}"
+    )
+    if forecast_meta is not None and forecast_meta["pretrain"]["overlap"]:
+        typer.secho(
+            "WARNING: the forecast windows overlap the assumed Kronos pretraining period "
+            f"(<= {forecast_meta['pretrain']['cutoff']}) — backtest may reflect memorization "
+            "(ADR-0009)",
+            fg=typer.colors.YELLOW,
+        )
+
+
 @backtest_app.command()
 def run(
     symbol: str,
@@ -538,20 +633,17 @@ def run(
             f"notional exceeds buying power. Use --account-type MARGIN, lower --target-vol, or set "
             f"--max-leverage below 1."
         )
-    identity = _runner.run_identity_for(
-        {
-            "command": "backtest_run",
-            "symbol": symbol,
-            "snapshot_id": snapshot_id,
-            **held.identity(),
-            **_artifacts.research_gate_override_identity(research_gate_override),
-            **vars(spec),
-            **timeframe_fields,
-        },
-        source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
-        snapshot_hash=_runner.verified_snapshot_hash(
-            settings.data_dir, snapshot_id, timeframe=stored.canonical
-        ),
+    identity = _run_identity(
+        symbol,
+        snapshot_id,
+        held,
+        spec,
+        bars,
+        dividends,
+        timeframe_fields,
+        research_gate_override,
+        settings.data_dir,
+        stored,
     )
     run_id = identity.run_id
     rdir = _artifacts.run_dir(settings.data_dir, run_id)
@@ -574,19 +666,73 @@ def run(
         trace_result=result,
         periods_per_year=spec.periods_per_year,
     )
-    warn = f" ({result.rejected} orders rejected)" if result.rejected else ""
-    typer.echo(
-        f"backtest {symbol}{'' if target.is_daily else ' ' + target.canonical} -> run {run_id}: "
-        f"{result.orders} orders, {result.fills} fills, {len(result.trades)} trades, "
-        f"final equity {result.final_equity:.2f}{warn}{held.note()}"
+    _run_report(symbol, run_id, target, result, held, forecast_meta)
+
+
+def _portfolio_manifest(
+    result: Any,
+    run_id: str,
+    resolved_seed: int,
+    snapshot: str | None,
+    held: reserve.Hold,
+    identity: Any,
+    research_gate_override: bool,
+) -> dict[str, Any]:
+    """The ``backtest portfolio`` manifest."""
+    return {
+        "schema_version": 1,
+        "run_id": run_id,
+        "command": "backtest_portfolio",
+        "seed": resolved_seed,
+        "snapshot_id": snapshot,
+        **held.fields(),
+        "symbols": list(result.symbols),
+        "weighting": result.weighting,
+        "n_periods": result.n_periods,
+        "metrics": {k: (v if v == v else None) for k, v in result.metrics.items()},
+        "psr": result.psr if result.psr == result.psr else None,
+        "dsr": result.dsr if result.dsr == result.dsr else None,
+        "sharpe_ci": {"lower": result.sharpe_ci.lower, "upper": result.sharpe_ci.upper},
+        "cagr_ci": {"lower": result.cagr_ci.lower, "upper": result.cagr_ci.upper},
+        "legs": [
+            {
+                "symbol": leg.symbol,
+                "n_oos": leg.n_oos,
+                "oos_sharpe": leg.oos_sharpe if leg.oos_sharpe == leg.oos_sharpe else None,
+                "weight": leg.weight,
+            }
+            for leg in result.legs
+        ],
+        **_artifacts.research_gate_override_fields(research_gate_override),
+        **identity.manifest_fields(),
+    }
+
+
+def _portfolio_tearsheet(rdir: Path, result: Any, weighting: str) -> None:
+    """Publish the basket tearsheet under the run directory."""
+    from alpha_validation import render_returns_tearsheet
+
+    _artifacts.publish_artifact(
+        rdir / "tearsheet.html",
+        lambda path: render_returns_tearsheet(
+            result.portfolio_returns,
+            result.portfolio_timestamps,
+            title=f"ALPHA Portfolio — {', '.join(result.symbols)} ({weighting})",
+            summary_rows=[
+                ("OOS Sharpe", f"{result.metrics['sharpe']:.3f}"),
+                (
+                    "Sharpe 95% CI",
+                    f"[{result.sharpe_ci.lower:.2f}, {result.sharpe_ci.upper:.2f}]",
+                ),
+                ("CAGR", f"{result.metrics['cagr']:.3f}"),
+                ("Max drawdown", f"{result.metrics['max_drawdown']:.3f}"),
+                ("Probabilistic Sharpe", f"{result.psr:.3f}"),
+                ("Periods", str(result.n_periods)),
+                ("Legs", ", ".join(f"{leg.symbol}={leg.weight:.2f}" for leg in result.legs)),
+            ],
+            output_path=path,
+        ),
     )
-    if forecast_meta is not None and forecast_meta["pretrain"]["overlap"]:
-        typer.secho(
-            "WARNING: the forecast windows overlap the assumed Kronos pretraining period "
-            f"(<= {forecast_meta['pretrain']['cutoff']}) — backtest may reflect memorization "
-            "(ADR-0009)",
-            fg=typer.colors.YELLOW,
-        )
 
 
 @backtest_app.command()
@@ -707,56 +853,10 @@ def portfolio(
         allocations=result.allocations,
         correlations=result.correlations,
     )
-    manifest: dict[str, Any] = {
-        "schema_version": 1,
-        "run_id": run_id,
-        "command": "backtest_portfolio",
-        "seed": resolved_seed,
-        "snapshot_id": snapshot,
-        **held.fields(),
-        "symbols": list(result.symbols),
-        "weighting": result.weighting,
-        "n_periods": result.n_periods,
-        "metrics": {k: (v if v == v else None) for k, v in result.metrics.items()},
-        "psr": result.psr if result.psr == result.psr else None,
-        "dsr": result.dsr if result.dsr == result.dsr else None,
-        "sharpe_ci": {"lower": result.sharpe_ci.lower, "upper": result.sharpe_ci.upper},
-        "cagr_ci": {"lower": result.cagr_ci.lower, "upper": result.cagr_ci.upper},
-        "legs": [
-            {
-                "symbol": leg.symbol,
-                "n_oos": leg.n_oos,
-                "oos_sharpe": leg.oos_sharpe if leg.oos_sharpe == leg.oos_sharpe else None,
-                "weight": leg.weight,
-            }
-            for leg in result.legs
-        ],
-        **_artifacts.research_gate_override_fields(research_gate_override),
-        **identity.manifest_fields(),
-    }
-    from alpha_validation import render_returns_tearsheet
-
-    _artifacts.publish_artifact(
-        rdir / "tearsheet.html",
-        lambda path: render_returns_tearsheet(
-            result.portfolio_returns,
-            result.portfolio_timestamps,
-            title=f"ALPHA Portfolio — {', '.join(result.symbols)} ({weighting})",
-            summary_rows=[
-                ("OOS Sharpe", f"{result.metrics['sharpe']:.3f}"),
-                (
-                    "Sharpe 95% CI",
-                    f"[{result.sharpe_ci.lower:.2f}, {result.sharpe_ci.upper:.2f}]",
-                ),
-                ("CAGR", f"{result.metrics['cagr']:.3f}"),
-                ("Max drawdown", f"{result.metrics['max_drawdown']:.3f}"),
-                ("Probabilistic Sharpe", f"{result.psr:.3f}"),
-                ("Periods", str(result.n_periods)),
-                ("Legs", ", ".join(f"{leg.symbol}={leg.weight:.2f}" for leg in result.legs)),
-            ],
-            output_path=path,
-        ),
+    manifest = _portfolio_manifest(
+        result, run_id, resolved_seed, snapshot, held, identity, research_gate_override
     )
+    _portfolio_tearsheet(rdir, result, weighting)
     _artifacts.write_manifest(rdir, manifest)
     typer.echo(
         f"portfolio [{', '.join(result.symbols)}] ({weighting}) -> run {run_id}: "

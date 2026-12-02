@@ -11,6 +11,7 @@ from typer.testing import CliRunner
 
 from alpha_cli import (
     _crypto_fetch_coingecko,
+    _crypto_fetch_geckoterminal,
     _crypto_fetch_result,
     _crypto_snapshot_files,
     crypto_data_cmds,
@@ -146,7 +147,7 @@ def test_geckoterminal_pool_history_and_transactions_build_exact_offline_plans(
         }
     ).encode()
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_geckoterminal,
         "fetch_geckoterminal_public",
         lambda url: trades if url.endswith("/trades") else ohlcv,
     )

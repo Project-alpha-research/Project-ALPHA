@@ -12,7 +12,12 @@ from urllib.request import Request
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_fetch_coingecko, crypto_data_cmds
+from alpha_cli import (
+    _crypto_fetch_coingecko,
+    _crypto_fetch_coinmetrics,
+    _crypto_fetch_geckoterminal,
+    crypto_data_cmds,
+)
 from alpha_cli.main import app
 from alpha_data.adapters.ccxt_adapter import CCXTAdapter, parse_ccxt_ohlcv
 from alpha_data.crypto.storage import Capacity, CryptoBulkStore
@@ -39,7 +44,7 @@ def test_crypto_data_acquires_each_non_bybit_authority_offline(
         minimum_free_bytes=100,
     )
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
-    monkeypatch.setattr(crypto_data_cmds, "_pause_geckoterminal_page", lambda: None)
+    monkeypatch.setattr(_crypto_fetch_geckoterminal, "_pause_geckoterminal_page", lambda: None)
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     monkeypatch.setenv("ALPHA_COINGECKO_API_KEY", "injected-only-for-test")
     monkeypatch.setattr(
@@ -123,7 +128,9 @@ def test_crypto_data_acquires_each_non_bybit_authority_offline(
             )
         return json.dumps({"data": pools}).encode()
 
-    monkeypatch.setattr(crypto_data_cmds, "fetch_geckoterminal_public", fetch_geckoterminal)
+    monkeypatch.setattr(
+        _crypto_fetch_geckoterminal, "fetch_geckoterminal_public", fetch_geckoterminal
+    )
 
     coinmetrics_timeseries_payload = json.dumps(
         {
@@ -169,7 +176,7 @@ def test_crypto_data_acquires_each_non_bybit_authority_offline(
         )
 
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_coinmetrics,
         "fetch_coinmetrics_community",
         fetch_coinmetrics,
     )
@@ -419,9 +426,9 @@ def test_public_reference_catalogs_freeze_every_ordered_page(
         pool_pages.append(page)
         return pool_page(page)
 
-    monkeypatch.setattr(crypto_data_cmds, "fetch_geckoterminal_public", fetch_gecko)
+    monkeypatch.setattr(_crypto_fetch_geckoterminal, "fetch_geckoterminal_public", fetch_gecko)
     monkeypatch.setattr(
-        crypto_data_cmds, "_pause_geckoterminal_page", lambda: page_pauses.append(2.1)
+        _crypto_fetch_geckoterminal, "_pause_geckoterminal_page", lambda: page_pauses.append(2.1)
     )
     gecko = runner.invoke(
         app,

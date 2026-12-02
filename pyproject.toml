@@ -602,7 +602,8 @@ layers = [
     alpha_cli._crypto_backfill_evidence : alpha_cli._crypto_backfill_inspection :
     alpha_cli._crypto_backfill_state : alpha_cli._crypto_bar_coverage :
     alpha_cli._crypto_bulk_access : alpha_cli._crypto_cli_io : alpha_cli._crypto_fetch_coingecko :
-    alpha_cli._crypto_fetch_defillama_chain : alpha_cli._crypto_fetch_result :
+    alpha_cli._crypto_fetch_coinmetrics : alpha_cli._crypto_fetch_defillama_chain :
+    alpha_cli._crypto_fetch_geckoterminal : alpha_cli._crypto_fetch_result :
     alpha_cli._crypto_panel : alpha_cli._crypto_persistence :
     alpha_cli._crypto_research_snapshots : alpha_cli._crypto_snapshot_files :
     alpha_cli._crypto_snapshot_members : alpha_cli._data_health :

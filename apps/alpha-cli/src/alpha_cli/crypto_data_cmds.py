@@ -6,7 +6,6 @@ import hashlib
 import json
 import math
 import re
-import time
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -42,7 +41,9 @@ from alpha_cli._crypto_bulk_access import BulkVolumeUnconfigured, _asset_master_
 from alpha_cli._crypto_bulk_access import _bulk_store as _bulk_store
 from alpha_cli._crypto_cli_io import _emit, _family, _now
 from alpha_cli._crypto_fetch_coingecko import _fetch_coingecko
+from alpha_cli._crypto_fetch_coinmetrics import _fetch_coinmetrics
 from alpha_cli._crypto_fetch_defillama_chain import _fetch_defillama_chain_tvl
+from alpha_cli._crypto_fetch_geckoterminal import _fetch_geckoterminal
 from alpha_cli._crypto_fetch_result import (
     _acquisition_correction_lineage,
     _FetchedAcquisition,
@@ -99,14 +100,6 @@ from alpha_data.crypto.providers.binance_archive_download import (
     fetch_binance_checksum,
 )
 from alpha_data.crypto.providers.bybit import fetch_bybit_public
-from alpha_data.crypto.providers.coinmetrics import (
-    REVIEWED_COMMUNITY_METRICS,
-    coinmetrics_community_url,
-    coinmetrics_next_page_token,
-    fetch_coinmetrics_community,
-    parse_asset_metric_catalog,
-    parse_asset_metrics,
-)
 from alpha_data.crypto.providers.defillama import (
     defillama_url,
     fetch_defillama_public,
@@ -114,13 +107,6 @@ from alpha_data.crypto.providers.defillama import (
     parse_stablecoin_supply,
     parse_yield_history,
     parse_yield_pools,
-)
-from alpha_data.crypto.providers.geckoterminal import (
-    fetch_geckoterminal_public,
-    geckoterminal_public_url,
-    parse_pool_ohlcv,
-    parse_pool_trades,
-    parse_top_pools,
 )
 from alpha_data.crypto.research import (
     CryptoResearchPurpose,
@@ -171,11 +157,6 @@ _ROW_BYTES: Final[dict[CryptoFamily, int]] = {
 }
 
 
-def _pause_geckoterminal_page() -> None:
-    """Stay within the keyless public rate before requesting the next catalog page."""
-    time.sleep(2.1)
-
-
 _OBSERVATIONS_PER_DAY: Final = {
     "1d": 1,
     "1w": 1 / 7,
@@ -217,12 +198,6 @@ def _binance_membership_parser_at(
     return partial(parse_binance_exchange_info, category=category, fetched_at=completed_at)
 
 
-def _top_pools_parser_at(
-    completed_at: datetime, *, network: str
-) -> Callable[[bytes], pl.DataFrame]:
-    return partial(_top_pools_frame, network=network, fetched_at=completed_at)
-
-
 def _ccxt_comparison_payload(frame: pl.DataFrame) -> bytes:
     required = ("ts", "open", "high", "low", "close", "volume")
     if any(column not in frame.columns for column in required) or frame.is_empty():
@@ -253,20 +228,6 @@ def _parse_ccxt_comparison(payload: bytes, *, symbol: str) -> pl.DataFrame:
     if not isinstance(raw, list) or any(not isinstance(row, list) for row in raw):
         raise DataError("CCXT comparison payload is invalid")
     return parse_ccxt_ohlcv(raw, symbol).bars.rename({"ts": "timestamp"})
-
-
-def _coinmetrics_catalog_frame(payload: bytes, *, fetched_at: datetime) -> pl.DataFrame:
-    return parse_asset_metric_catalog(payload).with_columns(pl.lit(fetched_at).alias("fetched_at"))
-
-
-def _coinmetrics_catalog_parser_at(completed_at: datetime) -> Callable[[bytes], pl.DataFrame]:
-    return partial(_coinmetrics_catalog_frame, fetched_at=completed_at)
-
-
-def _top_pools_frame(payload: bytes, *, network: str, fetched_at: datetime) -> pl.DataFrame:
-    return parse_top_pools(payload, network=network).with_columns(
-        pl.lit(fetched_at).alias("fetched_at")
-    )
 
 
 @crypto_data_app.command("catalog")
@@ -996,124 +957,6 @@ def _fetch_coinbase_comparison(
     )
 
 
-def _fetch_geckoterminal(
-    family: CryptoFamily,
-    *,
-    base: str,
-    quote: str,
-    frequency: str,
-    network: str | None,
-    pool_address: str | None,
-    fetched_at: datetime,
-) -> _FetchedAcquisition | _FetchedPagedAcquisition:
-    if network is None:
-        raise DataError("GeckoTerminal acquisition requires --network")
-    base_value = base.strip().upper()
-    quote_value = quote.strip().upper()
-    keys: tuple[str, ...]
-    parser: Callable[[bytes], pl.DataFrame]
-    parser_at: Callable[[datetime], Callable[[bytes], pl.DataFrame]] | None
-    if family == "dex_pools":
-        params: dict[str, str | int | bool] = {"page": 1}
-        parser = partial(_top_pools_frame, network=network, fetched_at=fetched_at)
-        parser_at = partial(_top_pools_parser_at, network=network)
-        observed_column = "fetched_at"
-        keys = ("network", "pool_address")
-        endpoint = "top_pools"
-        frequency_value = "daily_catalog"
-    elif family in {"dex_ohlcv", "dex_transactions"}:
-        parser_at = None
-        if pool_address is None:
-            raise DataError("pool data acquisition requires --pool-address")
-        if family == "dex_ohlcv":
-            timeframe = {"1d": "day", "1h": "hour", "1m": "minute"}.get(frequency)
-            if timeframe is None:
-                raise DataError("GeckoTerminal OHLCV frequency must be 1m, 1h, or 1d")
-            params = {"aggregate": 1, "limit": 1_000, "currency": "usd"}
-            url = geckoterminal_public_url(
-                "ohlcv",
-                network=network,
-                pool_address=pool_address,
-                timeframe=timeframe,
-                params=params,
-            )
-            parser = partial(parse_pool_ohlcv, network=network, pool_address=pool_address)
-            keys = ("network", "pool_address", "timestamp")
-            endpoint = "ohlcv"
-        else:
-            params = {}
-            url = geckoterminal_public_url(
-                "trades", network=network, pool_address=pool_address, params=params
-            )
-            parser = partial(parse_pool_trades, network=network, pool_address=pool_address)
-            keys = ("network", "pool_address", "trade_id")
-            endpoint = "trades"
-        payload = fetch_geckoterminal_public(url)
-        observed_column = "timestamp"
-        frequency_value = frequency
-    else:
-        raise DataError(f"GeckoTerminal is not authoritative for {family}")
-    plan = _AcquisitionPlan(
-        endpoint=endpoint,
-        params={
-            key: int(value) if isinstance(value, bool) else value for key, value in params.items()
-        },
-        dataset=CryptoDatasetIdentityV1(
-            provider="geckoterminal",
-            venue=network,
-            market_type="dex",
-            family=family,
-            instrument=pool_address or network,
-            base_asset=base_value if pool_address else None,
-            quote_asset=quote_value if pool_address else None,
-            frequency=frequency_value,
-            units="provider_native_dex",
-            timestamp_convention="provider_observation_utc",
-        ),
-        parser=parser,
-        observed_column=observed_column,
-        key_columns=keys,
-        parser_at=parser_at,
-    )
-    if family == "dex_pools":
-        pages: list[tuple[bytes, tuple[tuple[str, str], ...], tuple[str, ...]]] = []
-        page_parsers: list[Callable[[bytes], pl.DataFrame]] = []
-        for page_number in range(1, 6):
-            page_params: dict[str, str | int | bool] = {"page": page_number}
-            url = geckoterminal_public_url("top_pools", network=network, params=page_params)
-            page_payload = fetch_geckoterminal_public(url)
-            page_parser = partial(_top_pools_frame, network=network, fetched_at=fetched_at)
-            if page_parser(page_payload).height != 20:
-                raise DataError("GeckoTerminal top-100 catalog page is incomplete")
-            pages.append(
-                (
-                    page_payload,
-                    (("page", str(page_number)),),
-                    (f"page={page_number}",),
-                )
-            )
-            page_parsers.append(page_parser)
-            if page_number < 5:
-                _pause_geckoterminal_page()
-        return _FetchedPagedAcquisition(
-            plan=plan,
-            pages=tuple(pages),
-            page_parsers=tuple(page_parsers),
-            upstream_checksums=tuple(None for _ in pages),
-            combine_frames=None,
-            provider_schema="geckoterminal-v2",
-            parser_version="geckoterminal-public-v1",
-            logical_name=f"{family}.json",
-        )
-    return _FetchedAcquisition(
-        plan=plan,
-        payload=payload,
-        provider_schema="geckoterminal-v2",
-        parser_version="geckoterminal-public-v1",
-        logical_name=f"{family}.json",
-    )
-
-
 def _fetch_defillama(
     family: CryptoFamily,
     instrument: str,
@@ -1196,142 +1039,6 @@ def _defillama_parser_at(
     if parser is None:
         raise DataError(f"DefiLlama is not authoritative for {family}")
     return partial(parser, fetched_at=fetched_at)
-
-
-def _fetch_coinmetrics(
-    family: CryptoFamily,
-    instrument: str,
-    *,
-    base: str,
-    frequency: str,
-    metrics: str | None,
-    start: str | None,
-    end: str | None,
-    fetched_at: datetime,
-) -> _FetchedAcquisition | _FetchedPagedAcquisition:
-    instrument_value = instrument.strip()
-    if family == "onchain_catalog":
-        catalog_page_size = 1_000
-        catalog_params: dict[str, str | int] = {"page_size": catalog_page_size}
-        parser = partial(_coinmetrics_catalog_frame, fetched_at=fetched_at)
-        plan = _AcquisitionPlan(
-            endpoint="catalog",
-            params=catalog_params,
-            dataset=CryptoDatasetIdentityV1(
-                provider="coinmetrics",
-                venue="coinmetrics-community",
-                market_type="network",
-                family="onchain_catalog",
-                instrument="community",
-                base_asset=None,
-                quote_asset=None,
-                frequency="catalog_snapshot",
-                units="provider_native_metric_identity",
-                timestamp_convention="provider_observation_utc",
-            ),
-            parser=parser,
-            observed_column="fetched_at",
-            key_columns=("asset", "metric", "frequency"),
-            availability_column="fetched_at",
-            parser_at=_coinmetrics_catalog_parser_at,
-        )
-        pages: list[tuple[bytes, tuple[tuple[str, str], ...], tuple[str, ...]]] = []
-        page_parsers: list[Callable[[bytes], pl.DataFrame]] = []
-        page_token: str | None = None
-        seen_tokens: set[str] = set()
-        for page_number in range(1, 101):
-            page_params = dict(catalog_params)
-            if page_token is not None:
-                page_params["next_page_token"] = page_token
-            payload = fetch_coinmetrics_community(coinmetrics_community_url("catalog", page_params))
-            if parser(payload).is_empty():
-                raise DataError("Coin Metrics Community catalog page has no reviewed metrics")
-            pages.append(
-                (
-                    payload,
-                    (
-                        ("page", str(page_number)),
-                        ("page_size", str(catalog_page_size)),
-                        *(
-                            (
-                                (
-                                    "cursor_sha256",
-                                    hashlib.sha256(page_token.encode()).hexdigest(),
-                                ),
-                            )
-                            if page_token is not None
-                            else ()
-                        ),
-                    ),
-                    (f"page={page_number}",),
-                )
-            )
-            page_parsers.append(parser)
-            next_token = coinmetrics_next_page_token(payload)
-            if next_token is None:
-                return _FetchedPagedAcquisition(
-                    plan=plan,
-                    pages=tuple(pages),
-                    page_parsers=tuple(page_parsers),
-                    upstream_checksums=tuple(None for _ in pages),
-                    combine_frames=None,
-                    provider_schema="coinmetrics-community-v4",
-                    parser_version="coinmetrics-community-catalog-v1",
-                    logical_name="onchain_catalog.json",
-                )
-            if next_token in seen_tokens:
-                raise DataError("Coin Metrics Community catalog cursor repeated")
-            seen_tokens.add(next_token)
-            page_token = next_token
-        raise DataError("Coin Metrics Community catalog exceeded the 100-page safety limit")
-    if family != "onchain_metrics":
-        raise DataError(f"Coin Metrics Community is not authoritative for {family}")
-    selected_metrics = tuple(item.strip() for item in (metrics or "").split(",") if item.strip())
-    if not selected_metrics or any(
-        item not in REVIEWED_COMMUNITY_METRICS for item in selected_metrics
-    ):
-        raise DataError("Coin Metrics requires reviewed --metrics values")
-    if not start or not end:
-        raise DataError("Coin Metrics acquisition requires --start and --end")
-    params: dict[str, str | int] = {
-        "assets": instrument_value.lower(),
-        "metrics": ",".join(selected_metrics),
-        "frequency": frequency,
-        "start_time": start,
-        "end_time": end,
-        "page_size": 10_000,
-    }
-    payload = fetch_coinmetrics_community(coinmetrics_community_url("asset_metrics", params))
-    plan = _AcquisitionPlan(
-        endpoint="asset_metrics",
-        params=params,
-        dataset=CryptoDatasetIdentityV1(
-            provider="coinmetrics",
-            venue="coinmetrics-community",
-            market_type="network",
-            family="onchain_metrics",
-            instrument=instrument_value.lower(),
-            base_asset=base.strip().upper(),
-            quote_asset=None,
-            frequency=frequency,
-            units="metric_native",
-            timestamp_convention="provider_observation_utc",
-        ),
-        parser=partial(
-            parse_asset_metrics,
-            assets=(instrument_value.lower(),),
-            metrics=selected_metrics,
-        ),
-        observed_column="timestamp",
-        key_columns=("asset", "timestamp", "metric"),
-    )
-    return _FetchedAcquisition(
-        plan=plan,
-        payload=payload,
-        provider_schema="coinmetrics-community-v4",
-        parser_version="coinmetrics-community-v1",
-        logical_name="onchain_metrics.json",
-    )
 
 
 def _fetch_binance(

@@ -8,7 +8,13 @@ from typing import Any, cast
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_fetch_coingecko, _crypto_snapshot_files, crypto_data_cmds
+from alpha_cli import (
+    _crypto_fetch_coingecko,
+    _crypto_fetch_coinmetrics,
+    _crypto_fetch_geckoterminal,
+    _crypto_snapshot_files,
+    crypto_data_cmds,
+)
 from alpha_cli.main import app
 from alpha_core import DataError
 from alpha_data.crypto.contracts import FAMILY_AUTHORITIES
@@ -37,7 +43,7 @@ def test_coinmetrics_catalog_rejects_a_repeated_pagination_cursor(
         }
     ).encode()
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_coinmetrics,
         "fetch_coinmetrics_community",
         lambda _url: payload,
     )
@@ -183,7 +189,7 @@ def test_cross_provider_asset_master_freezes_verifies_and_binds_snapshot(
         minimum_free_bytes=100,
     )
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
-    monkeypatch.setattr(crypto_data_cmds, "_pause_geckoterminal_page", lambda: None)
+    monkeypatch.setattr(_crypto_fetch_geckoterminal, "_pause_geckoterminal_page", lambda: None)
     monkeypatch.setattr(crypto_data_cmds, "_asset_master_root", lambda: tmp_path / "masters")
     monkeypatch.setattr(crypto_data_cmds, "_snapshot_root", lambda: tmp_path / "snapshots")
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
@@ -210,7 +216,7 @@ def test_cross_provider_asset_master_freezes_verifies_and_binds_snapshot(
         ).encode(),
     )
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_geckoterminal,
         "fetch_geckoterminal_public",
         lambda url: json.dumps(
             {

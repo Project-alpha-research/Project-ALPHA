@@ -1,7 +1,5 @@
 {
-  "files": {
-    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 1559
-  },
+  "files": {},
   "functions": {
     "apps/alpha-cli/src/alpha_cli/_artifacts.py::write_execution_trace": 325,
     "apps/alpha-cli/src/alpha_cli/_crypto_acquisition.py::bybit_plan": 183,

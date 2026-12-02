@@ -8,7 +8,7 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import crypto_catalog_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
 
@@ -51,9 +51,9 @@ def test_market_catalog_search_uses_latest_qualified_spot_membership_without_net
         def metadata_inventory(self) -> tuple[dict[str, object], ...]:
             return (cast(dict[str, object], manifest),)
 
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: Store())
+    monkeypatch.setattr(crypto_catalog_cmds, "_bulk_store", lambda: Store())
     monkeypatch.setattr(
-        crypto_data_cmds,
+        crypto_catalog_cmds,
         "_qualified_normalized_frame",
         lambda *_args, **_kwargs: (
             pl.DataFrame(

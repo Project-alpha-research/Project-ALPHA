@@ -24,8 +24,7 @@ always work end to end on real data:
 - Seeds and execution fingerprints are deterministic; D0/D1 seeds are frozen.
   [Rule](docs/reference/invariants/research-integrity.md#deterministic-seeds-and-identity) (test: `tests/unit/test_semantic_seeds.py`)
 - Research before strategy; only the owner promotes, on verified evidence.
-  [Rule](docs/reference/invariants/research-integrity.md#research-before-strategy)
-  (test retired with the research cases on 2026-12-02; the new rule is set in step 12)
+  [Rule](docs/reference/invariants/research-integrity.md#research-before-strategy) (test: `tests/unit/test_research_gate_packet.py`, owner half)
 - Owner acts need explicit local owner confirmation; no route reaches live capital.
   [Owner](docs/reference/invariants/research-integrity.md#owner-authority),
   [capital](docs/reference/invariants/research-integrity.md#no-live-capital)

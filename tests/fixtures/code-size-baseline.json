@@ -1,7 +1,6 @@
 {
   "files": {
-    "apps/alpha-cli/src/alpha_cli/control_store.py": 12700,
-    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 1559
+    "apps/alpha-cli/src/alpha_cli/control_store.py": 12700
   },
   "functions": {
     "apps/alpha-cli/src/alpha_cli/_artifacts.py::write_execution_trace": 325,

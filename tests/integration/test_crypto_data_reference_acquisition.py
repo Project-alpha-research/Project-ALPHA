@@ -17,6 +17,7 @@ from alpha_cli import (
     _crypto_fetch_coingecko,
     _crypto_fetch_coinmetrics,
     _crypto_fetch_geckoterminal,
+    crypto_catalog_cmds,
     crypto_data_cmds,
 )
 from alpha_cli.main import app
@@ -45,6 +46,7 @@ def test_crypto_data_acquires_each_non_bybit_authority_offline(
         minimum_free_bytes=100,
     )
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(crypto_catalog_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_fetch_geckoterminal, "_pause_geckoterminal_page", lambda: None)
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     monkeypatch.setenv("ALPHA_COINGECKO_API_KEY", "injected-only-for-test")

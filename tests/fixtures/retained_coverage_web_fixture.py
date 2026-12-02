@@ -105,9 +105,11 @@ def install_cli(root: Path) -> None:
         _crypto_binance_tail,
         _crypto_fetch_binance,
         _crypto_fetch_bybit,
+        crypto_catalog_cmds,
         crypto_data_cmds,
     )
 
+    crypto_catalog_cmds._bulk_store = lambda: synthetic_store(root)  # type: ignore[attr-defined]
     crypto_data_cmds._bulk_store = lambda: synthetic_store(root)
 
     def denied(*args: Any, **kwargs: Any) -> Any:

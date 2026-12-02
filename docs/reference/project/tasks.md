@@ -37,6 +37,7 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 | | [cli-trial-count.md § Screen tries][d4] | Count every try |
 | Remove or shelve a part | [overview.md § Before you recommend removing anything][x1] | |
 | | The part's page in [overview.md § Components][x2]: § Why it exists, § Never | Ask the owner; do not decide |
+| | [alpha-cli README.md § Remove a module][x3] | Remove every name in the same change |
 | Build and land a change | [delivery-and-agent-tooling.md § What is real today][b1] | |
 | | [engineering.md § Working style][b2], [§ Checks and commits][b3] | `uv run python scripts/gate.py check` |
 | | [refactors README.md § Rules for every refactor change][b4] | A refactor step: [§ How to find your next step][b5] |
@@ -70,6 +71,7 @@ For any other task, use the routing table in the root [`CONTEXT.md`](../../../CO
 [d4]: ../invariants/cli-trial-count.md#screen-tries
 [x1]: overview.md#before-you-recommend-removing-anything
 [x2]: overview.md#components
+[x3]: ../../../apps/alpha-cli/README.md#remove-a-module
 [b1]: components/delivery-and-agent-tooling.md#what-is-real-today
 [b2]: ../invariants/engineering.md#working-style
 [b3]: ../invariants/engineering.md#checks-and-commits

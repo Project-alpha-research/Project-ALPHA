@@ -7,6 +7,9 @@ sources:
 
 # Command line setup context invariants
 
+This page also routes `alpha context` ([context data](data-context.md)) and `alpha options`
+([option series](data-options.md#derived-series)).
+
 ## Setup context
 - A spec may add `[context]`: alias → `series@key` (a [derived series](data-derived.md#derived-series-and-the-one-join); the key is declared, `SELF` is the
   asset's own symbol). A chart-pattern series binds only with `SELF`

@@ -15,6 +15,7 @@ from alpha_cli import (
     _crypto_fetch_result,
     _crypto_snapshot_files,
     crypto_data_cmds,
+    crypto_storage_cmds,
 )
 from alpha_cli.main import app
 from alpha_core import DataError
@@ -41,7 +42,7 @@ def test_crypto_storage_projection_covers_ready_and_exact_blocker_states(
             "bulk_storage_backend": "macos_volume_uuid",
         },
     )()
-    monkeypatch.setattr("alpha_cli.crypto_data_cmds.AlphaSettings", lambda: settings)
+    monkeypatch.setattr("alpha_cli.crypto_storage_cmds.AlphaSettings", lambda: settings)
 
     class ReadyStore:
         reserve_fraction = 0.15
@@ -62,7 +63,7 @@ def test_crypto_storage_projection_covers_ready_and_exact_blocker_states(
         def cache_size(self) -> int:
             return 7
 
-    monkeypatch.setattr("alpha_cli.crypto_data_cmds._bulk_store", lambda: ReadyStore())
+    monkeypatch.setattr("alpha_cli.crypto_storage_cmds._bulk_store", lambda: ReadyStore())
     ready = runner.invoke(app, ["crypto-data", "storage", "--json"])
     assert ready.exit_code == 0, ready.output
     assert json.loads(ready.stdout)["state"] == "ready"
@@ -71,12 +72,12 @@ def test_crypto_storage_projection_covers_ready_and_exact_blocker_states(
         def verify_ready(self, *, required_bytes: int) -> Capacity:
             raise DataError("crypto bulk volume UUID does not match")
 
-    monkeypatch.setattr("alpha_cli.crypto_data_cmds._bulk_store", lambda: BlockedStore())
+    monkeypatch.setattr("alpha_cli.crypto_storage_cmds._bulk_store", lambda: BlockedStore())
     blocked = runner.invoke(app, ["crypto-data", "storage", "--json"])
     assert blocked.exit_code == 0, blocked.output
     assert json.loads(blocked.stdout)["blocker"] == "bulk_volume_uuid_mismatch"
     assert {
-        crypto_data_cmds._storage_blocker(message)
+        crypto_storage_cmds._storage_blocker(message)
         for message in (
             "volume not mounted",
             "bad UUID",
@@ -340,6 +341,7 @@ def test_crypto_cli_surfaces_storage_and_artifact_failures_without_tracebacks(
         raise DataError("fixture storage is unavailable")
 
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", blocked)
+    monkeypatch.setattr(crypto_storage_cmds, "_bulk_store", blocked)
     commands = (
         ["crypto-data", "capabilities", "--json"],
         ["crypto-data", "storage-inventory", "--json"],
@@ -609,8 +611,6 @@ def test_storage_inventory_remains_the_explicit_full_verification_command(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Optimizing discovery must not weaken the owner's full artifact audit command."""
-    from alpha_cli import crypto_data_cmds
-
     calls: list[str] = []
 
     class AuditStore:
@@ -628,8 +628,8 @@ def test_storage_inventory_remains_the_explicit_full_verification_command(
         def cache_size(self) -> int:
             return 0
 
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: AuditStore())
-    monkeypatch.setattr(crypto_data_cmds, "_snapshot_root", lambda: Path("/missing/snapshots"))
+    monkeypatch.setattr(crypto_storage_cmds, "_bulk_store", lambda: AuditStore())
+    monkeypatch.setattr(crypto_storage_cmds, "_snapshot_root", lambda: Path("/missing/snapshots"))
 
     result = runner.invoke(app, ["crypto-data", "storage-inventory", "--json"])
 
@@ -646,6 +646,7 @@ def test_read_only_projections_still_fail_loud_when_storage_is_unavailable(
         raise DataError("fixture storage is unavailable")
 
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", blocked)
+    monkeypatch.setattr(crypto_storage_cmds, "_bulk_store", blocked)
     for command in ("capabilities", "coverage", "features", "storage-inventory"):
         result = runner.invoke(app, ["crypto-data", command, "--json"])
         assert result.exit_code != 0, command

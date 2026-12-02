@@ -4,53 +4,54 @@
 
 ## Scope
 
-`apps/alpha-cli/src/alpha_cli/` has 174 top-level modules and one subpackage (`figures/`, 3
-modules), 87,567 lines (2026-11-14, main at `89c7706c`). By prefix: 30 `*_cmds`, 20 `_native_*`,
-20 `research_*`, 19 `crypto_*`/`_crypto_*`, 7 `ml_*`/`_ml_*`, 7 `investigation_*`, 7 paper and
-IBKR, 5 each `native_*`, `assistant_*`, `codex_*`, and about 40 others. `main.py` holds the one
-command registry (`GROUPS`, 23 sub-apps, and `COMMANDS`) as module-path strings; `-m` targets are
-`alpha_cli.main` and `alpha_cli.comparison_acquisition_worker`.
+`apps/alpha-cli/src/alpha_cli/` holds many top-level modules beside the subpackages `spine/`, `toolbox/`
+and `figures/`. These commands count the top-level modules and map the workspace:
+
+```sh
+ls apps/alpha-cli/src/alpha_cli/*.py | wc -l
+uv run python scripts/fs.py map apps/alpha-cli
+```
+
+`main.py` holds the one command registry (`GROUPS` and `COMMANDS`) as module-path strings. The `-m`
+targets are `MODULE_TARGETS` in `tests/unit/test_cli_registry.py`, plus `alpha_cli.rdagent_factor_eval`,
+which guarded RD-Agent worker files start (pinned).
 
 ## Why
 
-A flat package of 174 modules shows no structure: which modules belong together, and which are the
-public seams, is only learnable by reading imports.
+A large flat package shows little structure: which modules belong together, and which are the public
+seams, is mostly learnable by reading imports.
 
 ## What moving a module touches
 
-- **Public seams.** `alpha_web` imports 14 `alpha_cli` modules (`run_store`, `durable_lease`,
-  `paper_store`, `run_projection`, `job_capacity`, `artifact_contract`, `catalog`, `suite_catalog`,
-  `run_context`, `ml_contract`, `paper_readiness`, `investigation_workspace_contracts`,
-  `figure_cache`, `assistant_contracts`); `alpha_mcp` imports 7 of them. The import-linter
-  contracts in `pyproject.toml` name these paths.
+- **Public seams.** The modules that
+  [Allowed alpha_cli imports](../../reference/invariants/mcp.md#allowed-alpha_cli-imports) lists, and
+  those this command shows `alpha_web` and `alpha_mcp` importing:
+  `git grep -h 'from alpha_cli' -- apps/alpha-web/src apps/alpha-mcp/src | sort -u`.
+- **Import contracts.** The import-linter contracts in `pyproject.toml` also name `alpha_cli` modules
+  (the layer fences and the kept-features contract); a move renames the module there in the same change,
+  under the [owner yes](../../reference/project/owner-decisions-6.md#2026-11-26-refactor-the-whole-product-through-the-team)
+  of 2026-11-27, "Yes, for that edit only".
 - **Approval binding.** Stored research approvals hashed four research modules under the label
   `alpha_cli/<name>.py`. The code that recomputed that hash went with `research_cmds.py`, so a move no
   longer has a binding to edit. No daily-rule approval binds an `alpha_cli` file any more.
 - **Run identity.** `_identity.execution_fingerprint` labels each file by its package-relative path,
   so every move changes new runs' execution fingerprint (as any `alpha_cli` edit does).
-- **Tests.** 294 test files import `alpha_cli` modules by path, and many patch module
-  attributes by string.
+- **Tests.** Many test files import `alpha_cli` modules by path, and many patch module attributes by
+  string.
 
 ## Plan: small steps
 
-1. **ADR** deciding the layout by domain (`research/`, `crypto/`, `native/`, `ml/`, `paper/`,
-   `commands/`, `store/`), which modules are public seams, and that approval-bound modules stay flat
-   until the owner chooses a renewal window.
-2. **A registry test** that imports every `GROUPS`/`COMMANDS` entry and every `-m` target by its
-   string, so a move that forgets a string fails fast.
-3. **Move one unbound domain per change** with no re-export shims (update importers in the same
-   change; shims would double the module count): start with leaf domains that only commands import
-   (`investigation_*`, `assistant_*`, `codex_*`). Proof: the registry test, `alpha --help` output
-   identical before and after, `lint-imports`, `gate.py check --all`, smoke. Invalidates nothing but
-   run fingerprints.
-4. **Bound modules last, in a renewal window the owner chooses**, with the binding's
-   name lookup changed to accept the new paths.
+1. **ADR** deciding the layout by domain (`research/`, `crypto/`, `ml/`, `commands/`, `store/`) and which
+   modules are public seams.
+2. **Done:** `tests/unit/test_cli_registry.py`.
+3. **Move one domain per change** with no re-export shims (update importers in the same change; shims
+   would double the module count): start with a small domain (`assistant_*`). Proof: the registry test,
+   `alpha --help` output identical before and after, `lint-imports`, `gate.py check --all`, smoke.
+   Invalidates nothing but run fingerprints.
+4. **No bound modules are left to move last:** the approval bindings ended with native-binding-gone and
+   research-commands-gone. Pinned files stay ([rule 10](README.md#rules-for-every-refactor-change)).
 
 ## Recommendation
 
-Do not start now. The payoff (navigation) is smaller than the cost: every move touches tests and
-import strings across the suite and conflicts with the 34 waiting features, 29 of the 174 modules
-cannot move without an approval renewal, and the size limit already stops the package's files from
-growing. Instead, put new modules for a feature into a domain subpackage from the start (step 1's
-ADR makes that the rule), and move an existing domain only when a feature is already rewriting most
-of it. Revisit when the `home_*` and job modules, which replaced the old control store, show the layout.
+Phase 4 of the [refactor page](README.md#phases-and-the-critical-path): it starts with a folder ADR after
+the removal; the plan above is input to that ADR.

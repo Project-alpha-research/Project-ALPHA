@@ -94,7 +94,7 @@ capabilities on `uv run python scripts/status.py` and the tool cards for [find](
 
 - Decisions: [by topic](../decisions-by-topic.md#the-screen), from the [owner decisions log](../owner-decisions.md).
 - Open: the reserve policy for setups. Today every setup read is cut at 2023-12-31 and study and trade refuse a find that saw
-  the reserved period ([reserved period](../reserved-period.md#locks-it-out-rule-tests-and-setups);
+  the reserved period ([reserved period](../reserved-period-locks.md#locks-it-out-rule-tests-and-setups);
   [ideas and things considered](../ideas-and-considered.md#open-questions)).
 
 ## Never

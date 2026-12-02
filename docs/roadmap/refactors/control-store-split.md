@@ -2,6 +2,7 @@
 
 **Status:** Done, historical. `control_store.py` was deleted by control-store-gone instead of split; jobs live in
 `job_store.py`, the data home in `home_db.py`. The numbers below were measured before the deletion.
+Do not order steps from this page; see [README.md](README.md#how-to-find-your-next-step).
 
 **Risk:** H
 

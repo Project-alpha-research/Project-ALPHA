@@ -18,6 +18,7 @@ from alpha_cli import (
     _crypto_fetch_bybit,
     _crypto_snapshot_files,
     crypto_data_cmds,
+    crypto_snapshot_cmds,
 )
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoQualityReportV1
@@ -44,6 +45,7 @@ def evidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     store.bulk_root.mkdir()
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(crypto_snapshot_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
     for module, name in [
         (_crypto_fetch_bybit, "fetch_bybit_public"),
@@ -178,7 +180,7 @@ def test_valid_sources_contract_and_snapshot_reopen_without_rebuilding_identity(
         store, "verify_ready", lambda **k: pytest.fail("read verification must not probe writes")
     )
     monkeypatch.setattr(
-        crypto_data_cmds,
+        crypto_snapshot_cmds,
         "build_cross_provider_asset_master",
         lambda **k: pytest.fail("never rebuild frozen identities with current builder"),
     )
@@ -303,7 +305,7 @@ def test_asset_master_publication_is_inside_existing_admission_lock(
         writer(value)
 
     monkeypatch.setattr(store, "admission_lock", locked)
-    monkeypatch.setattr(crypto_data_cmds, "_write_asset_master", write)
+    monkeypatch.setattr(crypto_snapshot_cmds, "_write_asset_master", write)
     result = invoke(
         "asset-master-create",
         "--coingecko-manifest-id",

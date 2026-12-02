@@ -17,7 +17,7 @@ jobs_app = typer.Typer(help="Durable job commands.")
 
 
 def _jobs() -> JobStore:
-    """The generic job commands (used by the ML lab and the job monitor) skip the old store."""
+    """The generic job commands (used by the ML lab and the job monitor)."""
     return JobStore(AlphaSettings().data_dir)
 
 

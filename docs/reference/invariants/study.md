@@ -29,7 +29,7 @@ registry, and the blind semantic-read contract. The package is a projection laye
 - Every serialised contract carries `authority: "none"` and `lineage_verification: "unverified_reference"`;
   `from_dict` rejects any other claim. Keep projections derived, content-hashed references to existing
   authoritative records. [research integrity § Owner authority](research-integrity.md#owner-authority).
-- Only an existing-authority CLI or ControlStore verifier may upgrade a reference into usable point-in-time
+- Only an existing-authority CLI verifier may upgrade a reference into usable point-in-time
   lineage. Map any new analytical or authority-linked code to that seam before adding it.
 - `authority.py` references (`OperatorRegistrationV1`, `DetectorValidationV1`, `ExplorationMandateV1`)
   are permanently `not_checked`. They perform no live lookup and create no D1 reservation, verdict or

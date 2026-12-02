@@ -1,10 +1,10 @@
 """The ten reserved-period slots: one insert-only receipt per confirmation, and its result.
 
-The rows live in two tables of the home's SQLite file (`_SCHEMA`, opened through `home_db`, never
-through the old control store). This module is their only writer. The rules are enforced in
-code and by the table constraints: ten slots, taken in order; one receipt per test key, per rule
-family on one asset and per run, ever. Each write runs in one `BEGIN IMMEDIATE` transaction,
-so two processes cannot both take the last slot.
+The rows live in two tables of the home's SQLite file (`_SCHEMA`, opened through `home_db`). This
+module is their only writer. The rules are enforced in code and by the table constraints: ten
+slots, taken in order; one receipt per test key, per rule family on one asset and per run, ever.
+Each write runs in one `BEGIN IMMEDIATE` transaction, so two processes cannot both take the last
+slot.
 """
 
 from __future__ import annotations

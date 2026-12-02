@@ -111,24 +111,10 @@ gauntlet and is not promotion-eligible. Single-asset ML equivalence is also not 
 
 ## Inert W09 planning contracts
 
-Shelved (2026-11-14, triage card A): not wired in, kept as the groundwork for running Qlib models
-through RD-Agent research cases (W09) after the daily rule study.
-
-The CLI-owned [planning API](../../apps/alpha-cli/src/alpha_cli/ml_native_plan.py)
-binds declared project/experiment/contract and request/panel/snapshot references to
-`W09ProtocolV1` and an exact `W09ManifestV1` operation graph. V1 describes existing
-LightGBM computation; v2 additionally describes the train-only ridge member and fixed
-rank assembly. Assembly is not a learned fit, and operation counts are not approved
-resource units or independent trials. These are declared references, not record lookups
-or verified panels. The planning API adds no CLI command, native registry entry or dispatch.
-
-The fingerprint covers the supported first-party worker package, schemas, project and
-lock, including rank-ensemble code. Source reads are bounded and mutation-checked; this
-does not qualify installed binaries or the native runtime. Readiness remains `BLOCKED`,
-with execution/reuse/fitted-state verification false and observed work unknown. The
+The W09 planning API (`ml_native_plan`), its worker-package fingerprint and its `BLOCKED`
+readiness went with the research cases on 2026-12-02. The archived
 [bounded plan](https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-01-w09-planning-contracts.md)
-records limits and qualification requirements. This does not extend the separate W11
-ridge/DoubleEnsemble reference protocol or change existing v1/v2 outputs/computations.
+and its neighbours remain as history.
 
 ## W09 invocation observations
 
@@ -147,22 +133,23 @@ the detached `FitInvocation.snapshot()` stays in memory unless a caller separate
 its diagnostics. It is not a new worker exchange artifact or durable accounting record.
 The existing declarative diagnostic `fit_count` is not observed spend or a fit allowance.
 
-`ml_native_plan.bind_worker_observations` joins complete diagnostic call sequences to
-declared W09 component IDs. It checks request/fold/lock bindings, preprocessing and model
-state links, train-only ridge inputs and current first-party dependency identity. Polars
-member/prediction/diagnostic frames are hashed through their JSON representation, including
-columns, row order, keys, lineage and scores. Assembly remains deterministic computation,
-not another learned fit. Failure/partial snapshots remain inspectable but cannot pass the
-complete structural binding check. Planned identities alone cannot pass it either.
+The removed `ml_native_plan.bind_worker_observations` used to join complete diagnostic call
+sequences to declared W09 component IDs. It checked request/fold/lock bindings, preprocessing
+and model state links, train-only ridge inputs and current first-party dependency identity.
+Polars member/prediction/diagnostic frames were hashed through their JSON representation,
+including columns, row order, keys, lineage and scores. Assembly stayed deterministic
+computation, not another learned fit. Failure/partial snapshots stayed inspectable but could
+not pass the complete structural binding check, and planned identities alone could not pass it
+either.
 
-Structural matching is not authentication or proof that calls occurred. Current-file
-fingerprinting is distinct from the source/binaries actually used by a past invocation;
-runtime identity remains `UNVERIFIED`. The older W11 source fingerprint has a different
-domain and is not treated as the W09 dependency identity. Binding reports keep fitted-state
+That structural matching was not authentication or proof that calls occurred. Current-file
+fingerprinting was distinct from the source/binaries actually used by a past invocation;
+runtime identity stayed `UNVERIFIED`. The older W11 source fingerprint has a different
+domain and was not treated as the W09 dependency identity. Binding reports kept fitted-state
 verification, durable accounting, execution, reuse and promotion false, with no approved
-resource units or independent-trial count. ControlStore remains the durable authority;
-there is no native registration, resource-policy change, retry/refund/reuse authorization
-or research dispatch here. V3/W11 computation and reference graph classification stay
+resource units or independent-trial count. No durable store holds these records now, and
+there is no native registration, resource-policy change, retry/refund/reuse authorization or
+research dispatch here. V3/W11 computation and reference graph classification stay
 unchanged. See the [bounded observation plan](https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-02-w09-component-observations.md).
 
 ## Durable diagnostic associations
@@ -175,21 +162,13 @@ call. A lost completion acknowledgement preserves the completed observation and
 stops continuation. Checkpoint delivery for unsupported/unbound invocations,
 including v3, fails before fitted calls; ordinary v3 behavior remains unchanged.
 
-`ControlStore.record_w09_diagnostic` associates these diagnostics with an existing
-inert D1 reservation in the existing job journal. It rejects rule/native-owner jobs,
-cross-scope records and conflicting or regressive deliveries. Exact duplicates are
-idempotent. Delta writes and the job cursor commit together. `read_w09_diagnostic`
-can recover the declared manifest from the initial journal entry without worker
-files; incomplete calls stay unknown, and earlier completions survive later failure.
-Planned IDs alone have no observed state. Existing attempt/run references remain
-explicitly unverified; no run artifact verification follows from the association.
-
-This is a local trusted-writer diagnostic mechanism, not execution authentication,
-Qlib admission or proof that the reservation covers these fits. It creates no attempt,
-changes no charge/refund/retry/reuse policy, and enables no native dispatch. The
-current slice has isolated synthetic engineering tests. Its bounded delivery has an
-absence-only private-suite exception: private coverage stays UNVERIFIED, while all
-public checks, the 93% floor and independent final-tree review remain mandatory. See the [durable diagnostic plan](https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-02-w09-durable-observations.md).
+The removed `record_w09_diagnostic` used to associate these diagnostics with an existing
+inert D1 reservation in the job journal, and the removed `read_w09_diagnostic` used to recover
+the declared manifest from the initial journal entry. Both went with the w09 observation store
+(2026-12-02), and so did their synthetic engineering tests. Nothing in the repository now
+persists these checkpoints: a caller that wants them must store them itself. The checkpoint
+option above creates no attempt, changes no charge/refund/retry/reuse policy, and enables no
+native dispatch. See the [durable diagnostic plan](https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-02-w09-durable-observations.md).
 
 ## Gate
 

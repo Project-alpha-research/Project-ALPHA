@@ -2,7 +2,7 @@
 
 An old home keeps its tables as they are. A fresh home gets them without the old foreign keys to
 the research-case tables (`projects`, `experiment_specs`), which it does not have. `job_store`
-and, until it is deleted, the old `ControlStore` share these row rules.
+applies these row rules.
 """
 
 from __future__ import annotations

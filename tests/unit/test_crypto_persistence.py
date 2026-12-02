@@ -109,4 +109,4 @@ def test_extracted_sources_remain_in_execution_identity() -> None:
 
     labels = {label for label, _ in _source_files("alpha_cli")}
     assert "alpha_cli/_crypto_persistence.py" in labels
-    assert "alpha_cli/_control_json.py" in labels
+    assert "alpha_cli/_crypto_snapshot_files.py" in labels

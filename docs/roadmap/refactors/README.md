@@ -42,7 +42,7 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
 | 1 Removal | control_store.py is gone; the rest of the research-case machinery deleted | done |
 | 2 Dead code, copies | unused code deleted; one home per helper | in progress |
 | 3 Splits | every file under 800 lines, then long functions | in progress |
-| 4 Folders and layers | `alpha_cli` by domain; a layers contract inside it | not started |
+| 4 Folders and layers | `alpha_cli` by domain ([ADR-0058](../../adr/0058-alpha-cli-folders.md), Proposed); a layers contract inside it | not started |
 | 5 Frontend | dead exports gone; `index.css` split | in progress |
 | 6 Map | task routes, code maps and plans true | in progress |
 

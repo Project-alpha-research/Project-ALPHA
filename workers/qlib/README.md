@@ -111,24 +111,10 @@ gauntlet and is not promotion-eligible. Single-asset ML equivalence is also not 
 
 ## Inert W09 planning contracts
 
-Shelved (2026-11-14, triage card A): not wired in, kept as the groundwork for running Qlib models
-through RD-Agent research cases (W09) after the daily rule study.
-
-The CLI-owned planning API (`ml_native_plan`) is removed from the tree. It used to
-bind declared project/experiment/contract and request/panel/snapshot references to
-`W09ProtocolV1` and an exact `W09ManifestV1` operation graph. V1 described existing
-LightGBM computation; v2 additionally described the train-only ridge member and fixed
-rank assembly. Assembly was not a learned fit, and operation counts were not approved
-resource units or independent trials. These were declared references, not record lookups
-or verified panels. The planning API added no CLI command, native registry entry or dispatch.
-
-The fingerprint covers the supported first-party worker package, schemas, project and
-lock, including rank-ensemble code. Source reads are bounded and mutation-checked; this
-does not qualify installed binaries or the native runtime. Readiness remains `BLOCKED`,
-with execution/reuse/fitted-state verification false and observed work unknown. The
+The W09 planning API (`ml_native_plan`), its worker-package fingerprint and its `BLOCKED`
+readiness went with the research cases on 2026-12-02. The archived
 [bounded plan](https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-01-w09-planning-contracts.md)
-records limits and qualification requirements. This does not extend the separate W11
-ridge/DoubleEnsemble reference protocol or change existing v1/v2 outputs/computations.
+and its neighbours remain as history.
 
 ## W09 invocation observations
 

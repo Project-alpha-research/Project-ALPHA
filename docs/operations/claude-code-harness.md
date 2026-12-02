@@ -182,10 +182,10 @@ verdicts (zero kills); generic tool failures and invalid certificates still bloc
 
 ### Collection-time SQLite contention
 
-Unmutated collection can expose the public concurrent-control-store migration test. Preserve
-its assertions, timing and test selection; retain chained errors and SQLite codes before diagnosis.
+The old control store and its concurrent migration test are gone; `home_db.py` keeps the WAL retry.
+On contention, preserve test assertions, timing and selection; retain chained errors and SQLite codes.
 WAL negotiation retries only exact `SQLITE_BUSY` outside a transaction within the configured
 busy-timeout budget, with remaining milliseconds applied per attempt and the original timeout
-restored. The normal five-second WAL budget is not an overall `_open` deadline; migration waits
-are unchanged. Other errors and exhausted budgets still fail. Complete fresh hosted results remain
+restored. The normal five-second WAL budget is not an overall transaction deadline. Other errors
+and exhausted budgets still fail. Complete fresh hosted results remain
 mandatory; retries never manufacture mutation measurements or bypass the aggregate.

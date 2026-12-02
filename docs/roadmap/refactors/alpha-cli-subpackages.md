@@ -43,7 +43,7 @@ public seams, is only learnable by reading imports.
    (`investigation_*`, `assistant_*`, `codex_*`). Proof: the registry test, `alpha --help` output
    identical before and after, `lint-imports`, `gate.py check --all`, smoke. Invalidates nothing but
    run fingerprints.
-4. **Bound modules last, in the same renewal window as the control-store split**, with the binding's
+4. **Bound modules last, in a renewal window the owner chooses**, with the binding's
    name lookup changed to accept the new paths.
 
 ## Recommendation
@@ -53,4 +53,4 @@ import strings across the suite and conflicts with the 34 waiting features, 29 o
 cannot move without an approval renewal, and the size limit already stops the package's files from
 growing. Instead, put new modules for a feature into a domain subpackage from the start (step 1's
 ADR makes that the rule), and move an existing domain only when a feature is already rewriting most
-of it. Revisit after the control-store split, when the store's own new modules show the layout.
+of it. Revisit when the `home_*` and job modules, which replaced the old control store, show the layout.

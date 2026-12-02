@@ -33,7 +33,7 @@ acceptance claim. The [ADR index](../adr/README.md), path rules and cited design
   join by ticker alone, synthesize universal prices or silently fall back across evidence/units.
   Existing `ccxt:binance` snapshot/paper warmup bytes remain compatible (ADR-0032).
 
-## Research and control-store boundaries
+## Research and data home boundaries
 
 Bybit funding acquisition binds each page to the exact requested instrument/category,
 inclusive requested millisecond bounds and aware acquisition cutoff. The additive
@@ -42,6 +42,8 @@ it does not annualize, assume an eight-hour interval or infer publication availa
 Empty, duplicate/conflicting, foreign-identity and future-settlement pages fail closed.
 Full bounded pages still require narrowing through the existing fetch path. Short pages
 do not prove full historical coverage. Receipt schemas and retained readers are unchanged.
+
+The research-case bullets below are history: the old control store that ran them is gone.
 
 - Raw observations use the Research Scientist workflow before strategies or hypothesis sweeps.
   Each new project captures a research-required case; only pre-launch projects present during

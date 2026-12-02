@@ -6,8 +6,7 @@ change is a conscious breaking generation change — update the pin together wit
 required version bumps.
 
 The canonical JSON is raw UTF-8 (``ensure_ascii=False``):
-``alpha_research._canonical.canonical_sha256`` and
-``alpha_research.gate_packet._canonical_json_bytes``. The escaped
+``alpha_research._canonical.canonical_sha256``. The escaped
 (``ensure_ascii=True``) family went with the old control store.
 """
 
@@ -16,7 +15,6 @@ from __future__ import annotations
 import hashlib
 
 from alpha_research._canonical import canonical_sha256
-from alpha_research.gate_packet import _canonical_json_bytes
 from alpha_research.multiple_testing import FrozenSecondaryFamily, SecondaryHypothesis
 from alpha_research.topology import ResearchEvidenceTopology
 
@@ -25,7 +23,6 @@ _UNICODE_PROBE = {"n": 1.5, "text": "Résumé — ümlaut"}
 
 def test_raw_utf8_serializer_family_pins_exact_bytes() -> None:
     raw = '{"n":1.5,"text":"Résumé — ümlaut"}'.encode()
-    assert _canonical_json_bytes(_UNICODE_PROBE) == raw
     assert canonical_sha256(_UNICODE_PROBE) == hashlib.sha256(raw).hexdigest()
     assert canonical_sha256(_UNICODE_PROBE) == (
         "ce6241e92db32cc7e86ea935937bdaf06972d75a76a6b4ac5a16fd8d685f8ce2"

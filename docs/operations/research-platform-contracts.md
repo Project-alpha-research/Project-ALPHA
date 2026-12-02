@@ -60,9 +60,9 @@ The research-case bullets below are history: the old control store that ran them
 - SQLite control schema v7 is the last schema the old store wrote; the store and its migrations are gone.
   An old home keeps its v7 tables and no code migrates, versions or reads them; the kept features open the file
   through `home_db.py` and leave `PRAGMA user_version` alone.
-- `alpha-study` owns deterministic projection contracts, not persistence, CLI execution, owner
-  decisions, D1/D2 transitions or promotion. Semantic reads are byte-bound and blind to post-cutoff
-  identity/clocks/values. Masking and readiness stay server-authoritative, never browser-derived.
+- `alpha-study` owns deterministic contracts, not persistence, CLI execution, owner
+  decisions, D1/D2 transitions or promotion. Its byte-bound blind semantic read is gone.
+  Masking and readiness stay server-authoritative, never browser-derived.
 - Generated project workspaces contain identifier/hash references, twelve indexes, immutable
   revisions and an atomic current pointer. Explicit quarantine recovery never relocates raw
   evidence, rewrites SQLite or grants authority (ADR-0035).

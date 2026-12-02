@@ -17,27 +17,11 @@ from alpha_research.artifacts import (
     ResearchChartPoint,
     ResearchChartSeries,
 )
-from alpha_research.boundary import (
-    ResearchChartFingerprintV1,
-    ResearchD2Boundary,
-    ResearchD2BoundaryV1,
-    ResearchD2BoundaryV2,
-    ResearchEvidenceSharesV1,
-    ResearchEvidenceZoneBoundaryV1,
-    research_d2_boundary_from_dict,
-)
 from alpha_research.conditional_returns import (
     conditional_return_summary,
     difference_in_means,
     forward_returns,
     quantile_breakdown,
-)
-from alpha_research.confirmation import (
-    ClaimDirection,
-    ConfirmationEvidence,
-    ConfirmationOutcome,
-    ConfirmationStatus,
-    classify_confirmation,
 )
 from alpha_research.crypto_crowding import (
     CryptoCrowdingD0AcceptanceV1,
@@ -76,13 +60,6 @@ from alpha_research.event_study import (
     evaluate_matched_association,
     match_event_controls,
     purge_overlapping_outcomes,
-)
-from alpha_research.gate_packet import (
-    ResearchDisposition,
-    ResearchGatePacket,
-    ResearchOutcome,
-    build_research_gate_packet,
-    confirmation_classification_from_evidence,
 )
 from alpha_research.ic import rank_ic, rolling_rank_ic
 from alpha_research.leadlag import leadlag_profile, leakage_diagnostic
@@ -163,10 +140,6 @@ __all__ = [
     "ArtifactKind",
     "ChartEvidencePhase",
     "ChartWatermark",
-    "ClaimDirection",
-    "ConfirmationEvidence",
-    "ConfirmationOutcome",
-    "ConfirmationStatus",
     "CryptoCrowdingD0AcceptanceV1",
     "CryptoCrowdingEstimateV1",
     "CryptoCrowdingEvaluationV1",
@@ -208,28 +181,16 @@ __all__ = [
     "ResearchArtifactRef",
     "ResearchBar",
     "ResearchChartData",
-    "ResearchChartFingerprintV1",
     "ResearchChartPoint",
     "ResearchChartSeries",
-    "ResearchD2Boundary",
-    "ResearchD2BoundaryV1",
-    "ResearchD2BoundaryV2",
     "ResearchDatasetRef",
-    "ResearchDisposition",
-    "ResearchEvidenceSharesV1",
     "ResearchEvidenceTopology",
-    "ResearchEvidenceZoneBoundaryV1",
-    "ResearchGatePacket",
-    "ResearchOutcome",
     "RetracementDensity",
     "SecondaryHypothesis",
     "autocorrelation",
     "bucket_turnover",
-    "build_research_gate_packet",
-    "classify_confirmation",
     "conditional_return_summary",
     "condition_values_by_market_state",
-    "confirmation_classification_from_evidence",
     "cost_adjusted_spread",
     "coverage_summary",
     "cross_sectional_ic",
@@ -270,7 +231,6 @@ __all__ = [
     "registered_crypto_crowding_plan",
     "rolling_pca_scores",
     "select_registered_crypto_crowding_events",
-    "research_d2_boundary_from_dict",
     "rolling_effect_size",
     "rolling_rank_ic",
     "seasonality_by_weekday",

@@ -9,14 +9,10 @@ import pytest
 
 from alpha_core import DataError
 from alpha_research import (
-    ClaimDirection,
-    ConfirmationEvidence,
-    ConfirmationStatus,
     EventStudyObservation,
     MatchedEventControlPair,
     MatchedEventStudy,
     PreEventCovariate,
-    classify_confirmation,
     evaluate_event_association,
     evaluate_matched_association,
     match_event_controls,
@@ -223,17 +219,6 @@ def test_planted_tuesday_effect_is_not_credited_to_double_bottom_after_matching(
         as_of=as_of,
     )
     adjusted = evaluate_matched_association(matched, n_resamples=4_000, seed=7)
-    verdict = classify_confirmation(
-        ConfirmationEvidence(
-            direction=ClaimDirection.POSITIVE,
-            estimate=adjusted.estimate,
-            ci_lower=adjusted.ci_lower,
-            ci_upper=adjusted.ci_upper,
-            adjusted_p_value=adjusted.p_value,
-            alpha=0.05,
-            minimum_effect=0.005,
-        )
-    )
 
     assert unadjusted.ci_lower > 0.0
     assert len(matched.pairs) == 20
@@ -242,7 +227,6 @@ def test_planted_tuesday_effect_is_not_credited_to_double_bottom_after_matching(
     assert adjusted.ci_lower == pytest.approx(0.0, abs=1e-15)
     assert adjusted.ci_upper == pytest.approx(0.0, abs=1e-15)
     assert adjusted.p_value == 1.0
-    assert verdict.status is ConfirmationStatus.INCONCLUSIVE
 
 
 def test_matching_is_exact_deterministic_and_never_uses_post_event_covariates() -> None:

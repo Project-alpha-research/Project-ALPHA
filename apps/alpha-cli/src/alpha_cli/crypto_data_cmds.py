@@ -5,11 +5,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import os
 import re
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -42,6 +41,14 @@ from alpha_cli._crypto_asset_master_sources import (
 from alpha_cli._crypto_bulk_access import BulkVolumeUnconfigured, _asset_master_root, _snapshot_root
 from alpha_cli._crypto_bulk_access import _bulk_store as _bulk_store
 from alpha_cli._crypto_cli_io import _emit, _family, _now
+from alpha_cli._crypto_fetch_coingecko import _fetch_coingecko
+from alpha_cli._crypto_fetch_defillama_chain import _fetch_defillama_chain_tvl
+from alpha_cli._crypto_fetch_result import (
+    _acquisition_correction_lineage,
+    _FetchedAcquisition,
+    _FetchedPagedAcquisition,
+    _require_observations_in_range,
+)
 from alpha_cli._crypto_snapshot_files import (
     _SHA256,
     _integrity_verified_snapshot,
@@ -92,13 +99,6 @@ from alpha_data.crypto.providers.binance_archive_download import (
     fetch_binance_checksum,
 )
 from alpha_data.crypto.providers.bybit import fetch_bybit_public
-from alpha_data.crypto.providers.coingecko import (
-    coingecko_demo_request,
-    fetch_coingecko_demo,
-    parse_asset_catalog,
-    parse_asset_detail,
-    parse_market_universe,
-)
 from alpha_data.crypto.providers.coinmetrics import (
     REVIEWED_COMMUNITY_METRICS,
     coinmetrics_community_url,
@@ -109,9 +109,7 @@ from alpha_data.crypto.providers.coinmetrics import (
 )
 from alpha_data.crypto.providers.defillama import (
     defillama_url,
-    fetch_defillama,
     fetch_defillama_public,
-    parse_chain_tvl,
     parse_protocol_tvl,
     parse_stablecoin_supply,
     parse_yield_history,
@@ -197,32 +195,6 @@ _OBSERVATIONS_PER_DAY: Final = {
 _NATIVE_NETWORKS: Final = {"BTC": "bitcoin", "ETH": "ethereum", "XRP": "xrp", "SOL": "solana"}
 
 
-@dataclass(frozen=True)
-class _FetchedAcquisition:
-    plan: _AcquisitionPlan
-    payload: bytes
-    provider_schema: str
-    parser_version: str
-    logical_name: str
-    upstream_checksum: str | None = None
-    expected_cadence_seconds: int | None = None
-    period_start_timestamps: bool = False
-
-
-@dataclass(frozen=True)
-class _FetchedPagedAcquisition:
-    plan: _AcquisitionPlan
-    pages: tuple[tuple[bytes, tuple[tuple[str, str], ...], tuple[str, ...]], ...]
-    page_parsers: tuple[Callable[[bytes], pl.DataFrame], ...]
-    upstream_checksums: tuple[str | None, ...]
-    combine_frames: Callable[[tuple[pl.DataFrame, ...]], pl.DataFrame] | None
-    provider_schema: str
-    parser_version: str
-    logical_name: str
-    expected_cadence_seconds: int | None = None
-    period_start_timestamps: bool = False
-
-
 def _binance_book_parser_at(
     completed_at: datetime,
     *,
@@ -243,20 +215,6 @@ def _binance_membership_parser_at(
     category: Literal["spot", "linear", "inverse"],
 ) -> Callable[[bytes], pl.DataFrame]:
     return partial(parse_binance_exchange_info, category=category, fetched_at=completed_at)
-
-
-def _market_reference_parser_at(
-    completed_at: datetime, *, quote: str
-) -> Callable[[bytes], pl.DataFrame]:
-    return partial(parse_market_universe, vs_currency=quote, fetched_at=completed_at)
-
-
-def _asset_catalog_parser_at(completed_at: datetime) -> Callable[[bytes], pl.DataFrame]:
-    return partial(_asset_catalog_frame, fetched_at=completed_at)
-
-
-def _asset_detail_parser_at(completed_at: datetime) -> Callable[[bytes], pl.DataFrame]:
-    return partial(parse_asset_detail, fetched_at=completed_at)
 
 
 def _top_pools_parser_at(
@@ -297,10 +255,6 @@ def _parse_ccxt_comparison(payload: bytes, *, symbol: str) -> pl.DataFrame:
     return parse_ccxt_ohlcv(raw, symbol).bars.rename({"ts": "timestamp"})
 
 
-def _asset_catalog_frame(payload: bytes, *, fetched_at: datetime) -> pl.DataFrame:
-    return parse_asset_catalog(payload).with_columns(pl.lit(fetched_at).alias("fetched_at"))
-
-
 def _coinmetrics_catalog_frame(payload: bytes, *, fetched_at: datetime) -> pl.DataFrame:
     return parse_asset_metric_catalog(payload).with_columns(pl.lit(fetched_at).alias("fetched_at"))
 
@@ -312,22 +266,6 @@ def _coinmetrics_catalog_parser_at(completed_at: datetime) -> Callable[[bytes], 
 def _top_pools_frame(payload: bytes, *, network: str, fetched_at: datetime) -> pl.DataFrame:
     return parse_top_pools(payload, network=network).with_columns(
         pl.lit(fetched_at).alias("fetched_at")
-    )
-
-
-def _stable_resource_revision_lineage(
-    store: CryptoBulkStore,
-    *,
-    dataset: CryptoDatasetIdentityV1,
-    request: tuple[tuple[str, str], ...],
-    response_sha256: str,
-) -> tuple[str, ...]:
-    """Keep revision detection scoped to the exact provider resource.
-
-    The command's store owns discovery; matching raw artifacts still fully verify.
-    """
-    return store.stable_resource_revision_lineage(
-        dataset=dataset, request=request, response_sha256=response_sha256
     )
 
 
@@ -854,28 +792,6 @@ def _fetch_bybit_pages(
     raise DataError("Bybit acquisition exceeded the 100-page safety limit")
 
 
-def _require_observations_in_range(
-    frame: pl.DataFrame,
-    *,
-    column: str,
-    start_ms: int,
-    end_ms: int,
-    provider: str,
-) -> None:
-    if frame.is_empty():
-        raise DataError(f"{provider} returned no observations for the exact requested range")
-    if column not in frame.columns:
-        raise DataError(f"{provider} response has no requested-range timestamp")
-    first = frame[column].min()
-    last = frame[column].max()
-    if not isinstance(first, datetime) or not isinstance(last, datetime):
-        raise DataError(f"{provider} requested-range timestamp is invalid")
-    first_ms = int(first.timestamp() * 1_000)
-    last_ms = int(last.timestamp() * 1_000)
-    if first_ms < start_ms or last_ms > end_ms:
-        raise DataError(f"{provider} returned observations outside the exact requested range")
-
-
 def _binance_range(
     start: str | None, end: str | None, *, fetched_at: datetime
 ) -> tuple[int, int] | None:
@@ -1077,145 +993,6 @@ def _fetch_coinbase_comparison(
         logical_name="comparison_bars.json",
         expected_cadence_seconds=cadence_seconds,
         period_start_timestamps=True,
-    )
-
-
-def _fetch_coingecko(
-    family: CryptoFamily,
-    instrument: str,
-    *,
-    base: str,
-    quote: str,
-    fetched_at: datetime,
-) -> _FetchedAcquisition | _FetchedPagedAcquisition:
-    base_value = base.strip().upper()
-    quote_value = quote.strip().upper()
-    instrument_value = instrument.strip()
-    api_key = os.environ.get("ALPHA_COINGECKO_API_KEY", "")  # noqa: TID251
-    if not api_key:
-        raise DataError("CoinGecko Demo key requires scoped process injection")
-    keys: tuple[str, ...]
-    parser: Callable[[bytes], pl.DataFrame]
-    parser_at: Callable[[datetime], Callable[[bytes], pl.DataFrame]] | None
-    if family == "market_reference":
-        parser_version_value = "coingecko-reference-v1"
-        params: dict[str, str | int | bool] = {
-            "vs_currency": quote_value.lower(),
-            "order": "market_cap_desc",
-            "per_page": 250 if instrument_value == "all" else 1,
-            "page": 1,
-            "sparkline": False,
-        }
-        if instrument_value != "all":
-            params["ids"] = instrument_value
-        parser = partial(
-            parse_market_universe,
-            vs_currency=quote_value,
-            fetched_at=fetched_at,
-        )
-        parser_at = partial(_market_reference_parser_at, quote=quote_value)
-        observed_column = "observed_at"
-        keys = ("observed_at", "coingecko_id", "quote_asset")
-        endpoint = "markets"
-        frequency_value = "point_in_time_reference"
-        if instrument_value != "all":
-            request = coingecko_demo_request("markets", params, api_key=api_key)
-            payload = fetch_coingecko_demo(request)
-    elif family == "asset_metadata":
-        if instrument_value == "all":
-            params = {"include_platform": True}
-            request = coingecko_demo_request("asset_catalog", params, api_key=api_key)
-            parser = partial(_asset_catalog_frame, fetched_at=fetched_at)
-            parser_at = _asset_catalog_parser_at
-            keys = ("coingecko_id", "network", "contract_address")
-            endpoint = "asset_catalog"
-            frequency_value = "catalog_snapshot"
-            parser_version_value = "coingecko-catalog-v1"
-        else:
-            params = {
-                "localization": False,
-                "tickers": False,
-                "market_data": False,
-                "community_data": False,
-                "developer_data": False,
-            }
-            request = coingecko_demo_request(
-                "coin_detail", params, api_key=api_key, coin_id=instrument_value
-            )
-            parser = partial(parse_asset_detail, fetched_at=fetched_at)
-            parser_at = _asset_detail_parser_at
-            keys = ("coingecko_id",)
-            endpoint = "coin_detail"
-            frequency_value = "point_in_time_detail"
-            parser_version_value = "coingecko-detail-v1"
-        payload = fetch_coingecko_demo(request)
-        observed_column = "fetched_at"
-    else:
-        raise DataError(f"CoinGecko is not authoritative for {family}")
-    plan = _AcquisitionPlan(
-        endpoint=endpoint,
-        params={
-            key: int(value) if isinstance(value, bool) else value for key, value in params.items()
-        },
-        dataset=CryptoDatasetIdentityV1(
-            provider="coingecko",
-            venue="coingecko",
-            market_type="reference",
-            family=family,
-            instrument=instrument_value,
-            base_asset=(None if instrument_value == "all" else base_value),
-            quote_asset=quote_value if family == "market_reference" else None,
-            frequency=frequency_value,
-            units="reference_only",
-            timestamp_convention="provider_observation_utc",
-        ),
-        parser=parser,
-        observed_column=observed_column,
-        key_columns=keys,
-        availability_column="fetched_at",
-        parser_at=parser_at,
-    )
-    if family == "market_reference" and instrument_value == "all":
-        market_pages: list[tuple[bytes, tuple[tuple[str, str], ...], tuple[str, ...]]] = []
-        market_page_parsers: list[Callable[[bytes], pl.DataFrame]] = []
-        for page_number in range(1, 101):
-            page_params = {**params, "page": page_number}
-            request = coingecko_demo_request("markets", page_params, api_key=api_key)
-            payload = fetch_coingecko_demo(request)
-            page_parser = partial(
-                parse_market_universe,
-                vs_currency=quote_value,
-                fetched_at=fetched_at,
-            )
-            row_count = page_parser(payload).height
-            if row_count == 0:
-                raise DataError("CoinGecko market universe returned an empty page")
-            market_pages.append(
-                (
-                    payload,
-                    tuple((key, str(value)) for key, value in sorted(page_params.items())),
-                    (f"page={page_number}",),
-                )
-            )
-            market_page_parsers.append(page_parser)
-            if row_count < 250:
-                return _FetchedPagedAcquisition(
-                    plan=plan,
-                    pages=tuple(market_pages),
-                    page_parsers=tuple(market_page_parsers),
-                    upstream_checksums=tuple(None for _ in market_pages),
-                    combine_frames=None,
-                    provider_schema="coingecko-demo-v3",
-                    parser_version=parser_version_value,
-                    logical_name=f"{family}.json",
-                )
-        raise DataError("CoinGecko market universe exceeded the 100-page safety limit")
-    return _FetchedAcquisition(
-        plan=plan,
-        payload=payload,
-        provider_schema="coingecko-demo-v3",
-        parser_version=parser_version_value,
-        logical_name=f"{family}.json",
     )
 
 
@@ -1930,78 +1707,6 @@ def _fetch_non_bybit(
             budget=budget,
         )
     raise DataError(f"unsupported crypto acquisition provider {provider!r}")
-
-
-def _fetch_defillama_chain_tvl(
-    family: CryptoFamily, instrument: str, *, base: str, quote: str, frequency: str
-) -> _FetchedAcquisition:
-    """One bounded chain-TVL series (ADR-0036): keyless, one request, next-day availability."""
-    if family != "defi_tvl":
-        raise DataError(f"DefiLlama is not authoritative for {family}")
-    if frequency != "1d":
-        raise DataError("DefiLlama chain TVL is published daily; --frequency must be 1d")
-    if quote.strip().upper() != "USD":
-        raise DataError("DefiLlama TVL is denominated in USD; --quote must be USD")
-    chain = instrument.strip().lower()
-    url = defillama_url("chain_tvl", chain=chain)
-    payload = fetch_defillama(url)
-    plan = _AcquisitionPlan(
-        endpoint="chain_tvl",
-        params={"chain": chain},
-        dataset=CryptoDatasetIdentityV1(
-            provider="defillama",
-            venue="defillama",
-            market_type="network",
-            family="defi_tvl",
-            instrument=chain,
-            base_asset=base.strip().upper(),
-            quote_asset="USD",
-            frequency="1d",
-            units="usd",
-            timestamp_convention="utc_day_start_available_next_day",
-        ),
-        parser=partial(parse_chain_tvl, chain=chain),
-        observed_column="observed_at",
-        key_columns=("chain", "observed_at"),
-        availability_column="available_at",
-    )
-    return _FetchedAcquisition(
-        plan=plan,
-        payload=payload,
-        provider_schema="defillama-v2-historical-chain-tvl",
-        parser_version="defillama-chain-tvl-v1",
-        logical_name="defi_tvl.json",
-    )
-
-
-def _acquisition_correction_lineage(
-    store: CryptoBulkStore,
-    plan: _AcquisitionPlan,
-    fetched: _FetchedAcquisition | _FetchedPagedAcquisition | None,
-) -> tuple[str, ...]:
-    if isinstance(fetched, _FetchedPagedAcquisition):
-        if not fetched.upstream_checksums or fetched.upstream_checksums[0] is None:
-            return ()
-        archive_payload, archive_request, _ = fetched.pages[0]
-        return _stable_resource_revision_lineage(
-            store,
-            dataset=plan.dataset,
-            request=archive_request,
-            response_sha256=hashlib.sha256(archive_payload).hexdigest(),
-        )
-    if (
-        isinstance(fetched, _FetchedAcquisition)
-        and fetched.plan.dataset.provider == "binance"
-        and fetched.upstream_checksum is not None
-    ):
-        archive_request = tuple((key, str(value)) for key, value in sorted(plan.params.items()))
-        return _stable_resource_revision_lineage(
-            store,
-            dataset=plan.dataset,
-            request=archive_request,
-            response_sha256=hashlib.sha256(fetched.payload).hexdigest(),
-        )
-    return ()
 
 
 def _acquire_result(

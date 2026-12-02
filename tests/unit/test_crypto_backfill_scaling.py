@@ -19,6 +19,7 @@ import pytest
 from alpha_cli import crypto_data_cmds as cmds
 from alpha_cli._crypto_acquisition import AcquisitionPlan
 from alpha_cli._crypto_backfill import Ledger, run_backfill
+from alpha_cli._crypto_fetch_result import _FetchedAcquisition, _stable_resource_revision_lineage
 from alpha_core import DataError
 from alpha_data.crypto.contracts import CryptoDatasetIdentityV1, CryptoRawReceiptV1, canonical_bytes
 from alpha_data.crypto.storage import Capacity, CryptoBulkStore
@@ -71,8 +72,8 @@ def _frame(payload: bytes) -> pl.DataFrame:
     )
 
 
-def _fetched(period: str, revision: int = 1) -> cmds._FetchedAcquisition:
-    return cmds._FetchedAcquisition(
+def _fetched(period: str, revision: int = 1) -> _FetchedAcquisition:
+    return _FetchedAcquisition(
         plan=AcquisitionPlan(
             endpoint="archive",
             params={"period": period},
@@ -90,7 +91,7 @@ def _fetched(period: str, revision: int = 1) -> cmds._FetchedAcquisition:
 
 
 def _provider(monkeypatch: pytest.MonkeyPatch, store: CryptoBulkStore) -> None:
-    def fetch(*args: Any, **kwargs: Any) -> cmds._FetchedAcquisition:
+    def fetch(*args: Any, **kwargs: Any) -> _FetchedAcquisition:
         return _fetched(kwargs["period"])
 
     monkeypatch.setattr(cmds, "_bulk_store", lambda: store)
@@ -200,7 +201,7 @@ def _counts(store: CryptoBulkStore) -> Iterator[dict[str, int]]:
 
 def _prime(store: CryptoBulkStore) -> None:
     # Command startup may discover metadata once; each subsequent acquire must be bounded.
-    cmds._stable_resource_revision_lineage(
+    _stable_resource_revision_lineage(
         store,
         dataset=DATASET,
         request=(("period", "unused"),),

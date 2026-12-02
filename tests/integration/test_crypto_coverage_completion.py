@@ -9,7 +9,12 @@ from urllib.request import Request
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_snapshot_files, crypto_data_cmds
+from alpha_cli import (
+    _crypto_fetch_coingecko,
+    _crypto_fetch_result,
+    _crypto_snapshot_files,
+    crypto_data_cmds,
+)
 from alpha_cli.main import app
 from alpha_core import DataError
 from alpha_data.crypto.contracts import (
@@ -167,7 +172,7 @@ def test_geckoterminal_pool_history_and_transactions_build_exact_offline_plans(
             end=None,
             fetched_at=fetched_at,
         )
-        assert isinstance(fetched, crypto_data_cmds._FetchedAcquisition)
+        assert isinstance(fetched, _crypto_fetch_result._FetchedAcquisition)
         assert fetched.plan.endpoint == expected_endpoint
         assert fetched.plan.parser(fetched.payload).height == 1
 
@@ -245,7 +250,7 @@ def test_coingecko_requested_asset_detail_is_not_mislabeled_as_the_full_catalog(
             }
         ).encode()
 
-    monkeypatch.setattr(crypto_data_cmds, "fetch_coingecko_demo", fetch)
+    monkeypatch.setattr(_crypto_fetch_coingecko, "fetch_coingecko_demo", fetch)
     fetched = crypto_data_cmds._fetch_non_bybit(
         "coingecko",
         "asset_metadata",
@@ -264,7 +269,7 @@ def test_coingecko_requested_asset_detail_is_not_mislabeled_as_the_full_catalog(
         fetched_at=datetime.fromisoformat("2026-08-15T00:00:00+00:00"),
     )
 
-    assert isinstance(fetched, crypto_data_cmds._FetchedAcquisition)
+    assert isinstance(fetched, _crypto_fetch_result._FetchedAcquisition)
     assert fetched.plan.endpoint == "coin_detail"
     assert fetched.plan.dataset.instrument == "bitcoin"
     assert fetched.plan.dataset.frequency == "point_in_time_detail"

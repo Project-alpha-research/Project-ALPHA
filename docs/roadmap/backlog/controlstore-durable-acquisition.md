@@ -12,7 +12,7 @@ budgets/recovery are listed as prerequisites before any live funding route. Back
 
 ## What "done" looks like
 
-Acquisition attempts, budgets and resume state are owned by the ControlStore with crash-safe
+Acquisition attempts, budgets and resume state are owned by the ControlStore (now gone; the data home database, `home_db.py`, or `job_store.py` would hold it) with crash-safe
 recovery, so a provider fetch can be resumed or refused from durable state rather than local
 artifacts alone.
 

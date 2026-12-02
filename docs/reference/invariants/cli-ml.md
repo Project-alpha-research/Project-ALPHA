@@ -87,4 +87,4 @@ Kronos forecast composition (`alpha forecast ...`, `_forecast*` modules). Projec
 - For `alpha validate` on `kronos`, Tier 1 and default Tier 2 replay the observed signal cache (an association test,
   recorded as `tier2_policy`); `--tier2-mode model` re-forecasts each synthetic path.
 - Kronos and Qlib jobs share the single heavyweight capacity slot; see
-  [command line control plane § Jobs, leases and capacity](cli-control-store.md#jobs-leases-and-capacity).
+  `job_store.py` and `durable_lease.py`, see [command line control plane § Jobs, leases and capacity](cli-control-store.md#jobs-leases-and-capacity).

@@ -157,7 +157,7 @@ code and by the store:
   on a similar asset (SPY, then VOO), or rewritten as another rule kind. `plan` lists every earlier confirmation, so a
   near-duplicate is seen before a slot is spent; no similarity is computed. `alpha next` shows the slots.
 - Limits: any process on this computer that runs `alpha confirm run` spends a slot. The rows are plain, unsigned rows: whoever
-  can write the control store can change them. The reserved bars are in store files the same OS user can read. This guards
+  can write the data home database (`home_db.py`) can change them. The reserved bars are in store files the same OS user can read. This guards
   the research pipeline, not the files.
 
 ## What the owner decided

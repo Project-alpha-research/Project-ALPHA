@@ -67,7 +67,7 @@ an ADR, never a quiet code change.
   [ADR-0013](../../adr/0013-run-identity-v3-and-causal-artifacts.md)
 - Keep readers and migrations for every stored format. Old results must stay readable.
 - Re-verify bytes on read and on copy. Retirement and retries preserve the original bytes.
-- Workflow state (projects, jobs, decisions) lives in the CLI's SQLite control store, never written
+- Workflow state (jobs, decisions) lives in the CLI's `job_store.py` and `home_db.py`, never written
   into an immutable manifest. [ADR-0014](../../adr/0014-cli-owned-development-control-plane.md)
 
 ## Deterministic seeds and identity

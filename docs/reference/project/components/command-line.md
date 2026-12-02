@@ -9,8 +9,8 @@ sources:
 # Command line
 
 The `alpha` command is the one place that joins all the other parts: data, rules, the engine,
-the statistics, research cases and the workers. It owns the control store (the local database of
-cases, jobs, evidence and the owner's receipts). Underneath everything sits a small shared core of
+the statistics and the workers. It owns durable jobs (`job_store.py`, leases in `durable_lease.py`), the
+data home and its database (the `home_*` modules) and the reserved-period confirmation (`confirm_cmds.py`). Underneath everything sits a small shared core of
 basic types, errors and settings (`alpha-core`), listed here because it has no job of its own.
 
 ## Why it exists
@@ -33,7 +33,8 @@ owner's decisions.
 - The [Workstation](web-workstation.md) and the [AI tool server](ai-assistants.md) run it as a
   separate process for actions. Their reads import named light `alpha_cli` modules
   ([Subprocess boundary](../../invariants/engineering.md#subprocess-boundary)).
-- The control store is the development control plane ([ADR-0014](../../../adr/0014-cli-owned-development-control-plane.md)).
+- Jobs, leases and the data home are the control plane. The old control store is gone (history:
+  [ADR-0014](../../../adr/0014-cli-owned-development-control-plane.md)); research cases are retired.
 
 ## What is real today
 
@@ -75,7 +76,7 @@ let the user choose the ideas a waiting worker builds and read the verdict for e
 ## Never
 
 - Never grant authority the owner did not give, and never route live capital.
-- Never let another surface bypass it to run an action or read the control store directly.
+- Never let another surface bypass it to run an action or read the data home database directly.
 - The rules: [engineering rules](../../invariants/engineering.md#import-layers),
   [subprocess boundary](../../invariants/engineering.md#subprocess-boundary) and
-  [command line control store](../../invariants/cli-control-store.md).
+  [command line control plane](../../invariants/cli-control-store.md).

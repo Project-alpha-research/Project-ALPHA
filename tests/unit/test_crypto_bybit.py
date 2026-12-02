@@ -6,7 +6,6 @@ import urllib.error
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
 
 import polars as pl
 import pytest
@@ -24,7 +23,6 @@ from alpha_data.crypto.providers.bybit import (
     parse_orderbook_snapshot,
     parse_price_klines,
     parse_recent_trades,
-    price_bundle_diagnostics,
 )
 from alpha_data.crypto.storage import Capacity, CryptoBulkStore
 
@@ -403,31 +401,6 @@ def test_negative_premium_candles_preserve_provider_values() -> None:
 
     assert premium.row(0, named=True)["open"] == -0.00038476
     assert premium.row(0, named=True)["close"] == -0.00045975
-
-
-def test_mark_index_premium_diagnostics_preserve_reported_and_observed_values() -> None:
-    def frame(family: Literal["mark", "index", "premium"], close: str) -> pl.DataFrame:
-        return parse_price_klines(
-            _payload(
-                {
-                    "category": "linear",
-                    "symbol": "BTCUSDT",
-                    "list": [["1787875200000", close, close, close, close]],
-                }
-            ),
-            family=family,
-        )
-
-    diagnostics = price_bundle_diagnostics(
-        mark=frame("mark", "101"),
-        index=frame("index", "100"),
-        premium=frame("premium", "0.008"),
-    )
-
-    row = diagnostics.row(0, named=True)
-    assert row["observed_mark_index_basis"] == pytest.approx(0.01)
-    assert row["reported_premium"] == 0.008
-    assert row["basis_premium_difference"] == pytest.approx(0.002)
 
 
 @pytest.mark.parametrize(
@@ -927,36 +900,6 @@ def test_bybit_remaining_market_boundaries_fail_closed() -> None:
         parse_long_short_ratio(ratio, category="spot")  # type: ignore[arg-type]
     with pytest.raises(DataError, match="price family"):
         parse_price_klines(ratio, family="bad")  # type: ignore[arg-type]
-
-    mark = pl.DataFrame(
-        {
-            "timestamp": [datetime(2026, 8, 15, tzinfo=UTC)],
-            "category": ["linear"],
-            "symbol": ["BTCUSDT"],
-            "family": ["mark"],
-            "close": [10.0],
-        }
-    )
-    with pytest.raises(DataError, match="input"):
-        price_bundle_diagnostics(mark=pl.DataFrame(), index=mark, premium=mark)
-    with pytest.raises(DataError, match="family"):
-        price_bundle_diagnostics(
-            mark=mark.with_columns(pl.lit("index").alias("family")), index=mark, premium=mark
-        )
-    with pytest.raises(DataError, match="duplicated"):
-        price_bundle_diagnostics(mark=pl.concat([mark, mark]), index=mark, premium=mark)
-    index = mark.with_columns(pl.lit("index").alias("family"))
-    premium = pl.DataFrame(
-        {
-            "timestamp": [datetime(2026, 8, 16, tzinfo=UTC)],
-            "category": ["linear"],
-            "symbol": ["BTCUSDT"],
-            "family": ["premium"],
-            "close": [0.01],
-        }
-    )
-    with pytest.raises(DataError, match="exactly aligned"):
-        price_bundle_diagnostics(mark=mark, index=index, premium=premium)
 
     bad_volatility = _payload(["bad"])
     with pytest.raises(DataError, match="result is invalid"):

@@ -62,29 +62,15 @@ def _paginate_ohlcv(
     return out
 
 
-def clip_ohlcv(
-    raw: list[list[float]], *, since_ms: int, end_ms: int, now_ms: int
-) -> list[list[float]]:
-    """Clip candles to the requested window, dedupe page-seam overlaps, drop the live candle.
-
-    Crypto trades 24/7, so the daily candle whose session contains ``now_ms`` is still forming -
-    storing it would freeze a partial OHLCV row in the PIT store that silently disagrees with the
-    finished candle on the next pull. Candles from the current (incomplete) UTC day are excluded;
-    ascending, timestamp-deduped output.
-    """
-    return clip_ohlcv_period(
-        raw,
-        since_ms=since_ms,
-        end_ms=end_ms,
-        now_ms=now_ms,
-        step_ms=_DAY_MS,
-    )
-
-
 def clip_ohlcv_period(
     raw: list[list[float]], *, since_ms: int, end_ms: int, now_ms: int, step_ms: int
 ) -> list[list[float]]:
-    """Clip and deduplicate one exact timeframe while excluding its live UTC interval."""
+    """Clip to the window, dedupe page-seam overlaps by timestamp and drop the live candle.
+
+    Crypto trades 24/7, so the candle containing ``now_ms`` is still forming: storing it would
+    freeze a partial OHLCV row in the PIT store that disagrees with the finished candle on the next
+    pull. A daily step excludes the whole current UTC day; output is ascending.
+    """
     if step_ms not in _TIMEFRAME_MS.values():
         raise DataError("unsupported CCXT comparison timeframe step")
     current_period_start = (now_ms // step_ms) * step_ms

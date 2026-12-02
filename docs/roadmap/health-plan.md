@@ -24,7 +24,7 @@ log and pull requests). This page is the one place that lists what was not done,
 | Default feature recipe moved to the upstream one after parity and owner yes | M5 | Unproven | [capabilities](capabilities.toml) (`alpha158-v3`) |
 | Dead code removed per the triage sheet (QuantPad code, funding modules, old scaffolding) | M5 | Missing | [capability map](capabilities.toml) |
 | Old local folders on the Dell and the Mac archived or deleted, with owner sign-off | M5 | Missing (owner) | [owner questions](production-scope-3.md#questions-from-the-file-system-audit) |
-| Refactors: JSON and hash helpers, oversized functions, control-store split, CLI subpackages | M6 | Missing | [refactors](README.md) |
+| Refactors: JSON and hash helpers, oversized functions, CLI subpackages | M6 | Missing | [refactors](README.md) |
 | Refactor of the web app's response models | M6 | Missing | [backlog](backlog/docs-freshness-gaps.md) |
 | Sixty-day process freeze: process files change only by net removal | M7 | Missing | here |
 | A short definition of done for one session | M7 | Missing | here |

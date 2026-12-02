@@ -158,9 +158,9 @@ the staged lane's `control/workstation.sqlite3` and `research/projects/<case>/`.
 
 ### 4.1 Governed research-case flow
 
-This flow is being removed. The control store still holds research-required cases and the code for
-synthetic D0, registered D1 discovery, one-shot sealed D2 and owner disposition, but no command
-captures or runs a case any more: `alpha research` is gone and the store follows. D3 remains
+This flow is being removed. The old control store is gone, and so is its code for
+synthetic D0, registered D1 discovery, one-shot sealed D2 and owner disposition, and no command
+captures or runs a case: `alpha research` is gone too. D3 remains
 unavailable to research; paper and order authority stay separate.
 
 ```mermaid

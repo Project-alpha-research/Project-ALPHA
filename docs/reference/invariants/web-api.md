@@ -41,7 +41,8 @@ as JSON and SSE (server-sent events, a one-way live stream) and serves the built
   terminal journal update failed. Enforced by `tests/unit/test_web_invoke.py`, `tests/unit/test_web_cancellation_publication.py`.
 - The live job registry is in memory. The durable record of finished work is the run store; a restart loses job handles.
 - Cancelling a durable job first records it through `alpha project job-cancel` (actor and reason), then signals the
-  process group. Lease rules: [cli-control-store § Jobs, leases and capacity](cli-control-store.md#jobs-leases-and-capacity).
+  process group. Lease rules (`job_store.py`, `durable_lease.py`):
+  [command line control plane § Jobs, leases and capacity](cli-control-store.md#jobs-leases-and-capacity).
 - A timed-out terminal journal write may have committed. `_ml_job_process.py` reads the job back through
   `alpha project job-show` before one bounded retry. If the outcome stays unverified it logs an operator error and keeps
   capacity reserved; never release capacity or report an unverified terminal state.

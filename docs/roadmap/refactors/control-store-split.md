@@ -1,5 +1,8 @@
 # Split control_store.py behind the unchanged ControlStore facade
 
+**Status:** Done, historical. `control_store.py` was deleted by control-store-gone instead of split; jobs live in
+`job_store.py`, the data home in `home_db.py`. The numbers below were measured before the deletion.
+
 **Risk:** H
 
 ## Scope

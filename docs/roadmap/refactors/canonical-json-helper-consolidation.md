@@ -41,7 +41,7 @@ ordering) does not reach the others, and reviewers cannot tell which variant a h
 
 ## Invariants at risk
 
-- Every hash-bound output (receipts, manifests, execution traces, research contracts, ControlStore
+- Every hash-bound output (receipts, manifests, execution traces, research contracts, stored
   ledger rows, fixture provenance) must stay byte-identical; changing an encoder silently breaks
   verification of stored artifacts.
 - Worker copies (`workers/qlib`, `workers/literature`, `workers/rdagent`) stay separate by design:

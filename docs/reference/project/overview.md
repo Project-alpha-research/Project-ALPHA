@@ -34,7 +34,7 @@ recommend keeping, changing, shelving or removing any part. Rules for changing c
 | [Validation and evidence](components/validation-and-evidence.md) | The statistical checks and the reports they produce |
 | [Research cases and approval](components/research-cases-and-approval.md) | Research cases, phases and the owner's decisions |
 | [Literature worker](components/literature-worker.md) | Finds papers and screens their claims |
-| [Command line](components/command-line.md) | The `alpha` command, the control store and the shared core |
+| [Command line](components/command-line.md) | The `alpha` command, jobs, data home, shared core |
 | [Web workstation](components/web-workstation.md) | The browser screens |
 | [AI assistants](components/ai-assistants.md) | The research partner's playbook, tool cards, skills and lessons; the assistant and tool server |
 | [Paper and live trading](components/paper-and-live.md) | The route from research to practice trading to real money |

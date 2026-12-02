@@ -17,24 +17,12 @@ from alpha_cli._crypto_acquisition import (
     AcquisitionPlan as _AcquisitionPlan,
 )
 from alpha_cli._crypto_acquisition import bybit_plan, option_quote_frame
-from alpha_cli._crypto_acquisition_errors import FixtureAccountingBlocked, plain_error
-from alpha_cli._crypto_analysis import (
-    coverage_row as _coverage_row,
-)
-from alpha_cli._crypto_analysis import (
-    create_feature as _create_feature_with_store,
-)
-from alpha_cli._crypto_analysis import (
-    feature_input_names as _feature_input_names,
-)
-from alpha_cli._crypto_analysis import (
-    feature_projection as _feature_projection,
-)
+from alpha_cli._crypto_acquisition_errors import FixtureAccountingBlocked
 from alpha_cli._crypto_asset_master_sources import (
     builtin_asset_master,
     verify_asset_master_sources,
 )
-from alpha_cli._crypto_bulk_access import BulkVolumeUnconfigured, _asset_master_root
+from alpha_cli._crypto_bulk_access import _asset_master_root
 from alpha_cli._crypto_bulk_access import _bulk_store as _bulk_store
 from alpha_cli._crypto_cli_io import _emit, _family, _now
 from alpha_cli._crypto_fetch_binance import _fetch_binance
@@ -50,7 +38,6 @@ from alpha_cli._crypto_fetch_result import (
     _FetchedPagedAcquisition,
 )
 from alpha_cli._crypto_snapshot_files import (
-    _SHA256,
     _qualified_normalized_frame,
     _read_asset_master,
     _verified_asset_master,
@@ -62,6 +49,8 @@ from alpha_cli._crypto_snapshot_members import (
     resolve_creation_members,
 )
 from alpha_cli.crypto_catalog_cmds import catalog_app
+from alpha_cli.crypto_feature_cmds import feature_app
+from alpha_cli.crypto_quality_cmds import quality_app
 from alpha_cli.crypto_storage_cmds import storage_app
 from alpha_core import DataError
 from alpha_core.config import AlphaSettings
@@ -74,7 +63,6 @@ from alpha_data.crypto.asset_master import (
 from alpha_data.crypto.contracts import (
     CryptoDatasetIdentityV1,
     CryptoFamily,
-    CryptoQualityReportV1,
     CryptoSnapshotV1,
 )
 from alpha_data.crypto.ingestion import ingest_provider_pages, ingest_provider_payload
@@ -97,8 +85,6 @@ crypto_data_app = typer.Typer(
     help="Provider-native crypto acquisition, qualification, snapshots, and storage."
 )
 _acquire_app = typer.Typer()
-_quality_app = typer.Typer()
-_feature_app = typer.Typer()
 _snapshot_app = typer.Typer()
 _backfill_app = typer.Typer()
 
@@ -570,299 +556,6 @@ def acquire(
     _emit(result, json_out=json_out)
 
 
-@_quality_app.command("coverage")
-def coverage(
-    json_out: bool = typer.Option(False, "--json", help="emit JSON"),
-    metadata_only: bool = typer.Option(
-        False, "--metadata-only", help="discover without artifact verification"
-    ),
-) -> None:
-    """Show exact normalized family coverage and qualification without provider probes."""
-    try:
-        store = _bulk_store()
-    except BulkVolumeUnconfigured:
-        _emit(
-            {
-                "items": [],
-                "count": 0,
-                "canonical_next_action": "Configure the reviewed Expansion volume UUID.",
-                "automatic_fallback": False,
-                "execution_authority": False,
-            },
-            json_out=json_out,
-        )
-        return
-    except DataError as exc:
-        plain_error(exc)
-    try:
-        if metadata_only:
-            store.verify_readable()
-        items = [
-            _coverage_row(manifest, store=None if metadata_only else store)
-            for manifest in (store.metadata_inventory() if metadata_only else store.inventory())
-            if manifest.get("artifact_kind") == "normalized"
-        ]
-    except DataError as exc:
-        plain_error(exc)
-    items.sort(
-        key=lambda row: (str(row["family"]), str(row["instrument"]), str(row["manifest_id"]))
-    )
-    _emit(
-        {
-            "items": items,
-            "verification": "metadata_only" if metadata_only else "artifact_verified",
-            "count": len(items),
-            "canonical_next_action": (
-                "Select qualified families for a snapshot."
-                if any(item["state"] == "qualified" for item in items)
-                else "Acquire and qualify one bounded dataset."
-            ),
-            "automatic_fallback": False,
-            "execution_authority": False,
-        },
-        json_out=json_out,
-    )
-
-
-@_quality_app.command("quality")
-def quality(
-    manifest_id: str,
-    json_out: bool = typer.Option(False, "--json", help="emit JSON"),
-    coverage_start: str | None = typer.Option(
-        None, help="explicit expected daily grid start, ISO-8601"
-    ),
-    coverage_end: str | None = typer.Option(
-        None, help="explicit exclusive daily grid end, ISO-8601"
-    ),
-    as_of: str | None = typer.Option(None, help="closure cutoff; not a source availability claim"),
-    expected_cadence_seconds: int | None = typer.Option(
-        None, min=1, help="must match native 1d: 86400"
-    ),
-    max_verify_artifact_bytes: int | None = typer.Option(
-        None, min=1, help="required hash cap for grid audit"
-    ),
-    max_input_bytes: int | None = typer.Option(None, min=1, max=32 * 1024 * 1024),
-    max_rows: int | None = typer.Option(None, min=1, max=50000),
-    max_missing_ranges: int | None = typer.Option(None, min=1, max=1000),
-    max_verify_metadata_bytes: int | None = typer.Option(None, min=1),
-) -> None:
-    """Reverify and display one normalized artifact's mechanical quality report."""
-    if any(
-        value is not None
-        for value in (
-            coverage_start,
-            coverage_end,
-            as_of,
-            expected_cadence_seconds,
-            max_verify_artifact_bytes,
-            max_input_bytes,
-            max_rows,
-            max_missing_ranges,
-            max_verify_metadata_bytes,
-        )
-    ):
-        if any(
-            value is None
-            for value in (
-                coverage_start,
-                coverage_end,
-                as_of,
-                expected_cadence_seconds,
-                max_verify_artifact_bytes,
-            )
-        ):
-            raise typer.BadParameter(
-                "grid audit requires coverage-start/end, as-of, cadence and hash cap"
-            )
-        from alpha_cli._crypto_bar_coverage import retained_daily_bar_audit
-        from alpha_data.crypto.contracts import require_utc
-
-        assert coverage_start is not None and coverage_end is not None and as_of is not None  # noqa: S101
-        assert expected_cadence_seconds is not None and max_verify_artifact_bytes is not None  # noqa: S101
-        try:
-            first, final, cutoff = (
-                require_utc(datetime.fromisoformat(value.replace("Z", "+00:00")), "grid instant")
-                for value in (coverage_start, coverage_end, as_of)
-            )
-            result = retained_daily_bar_audit(
-                _bulk_store(),
-                manifest_id,
-                start=first,
-                end=final,
-                as_of=cutoff,
-                cadence_seconds=expected_cadence_seconds,
-                max_hash_bytes=max_verify_artifact_bytes,
-                max_input_bytes=max_input_bytes or 32 * 1024 * 1024,
-                max_rows=max_rows or 50000,
-                max_missing_ranges=max_missing_ranges or 1000,
-                max_metadata_bytes=max_verify_metadata_bytes or DEFAULT_METADATA_READ_BYTES,
-            )
-        except (DataError, OSError, ValueError, RecursionError):
-            result = {
-                "audit_state": "unavailable",
-                "reason": "RETAINED_BAR_AUDIT_UNAVAILABLE",
-                "execution_authority": False,
-                "inspection_provider_calls": 0,
-            }
-        _emit(result, json_out=json_out)
-        if (
-            result["audit_state"] != "inspected"
-            or not result["row_audit"]["declared_grid_satisfied"]
-        ):
-            raise typer.Exit(code=1)
-        return
-    try:
-        manifest = _bulk_store().verify_manifest(manifest_id)
-        if manifest.get("artifact_kind") != "normalized":
-            raise DataError("crypto quality requires a normalized manifest")
-        row = _coverage_row(manifest, store=_bulk_store())
-        report = CryptoQualityReportV1.from_dict(manifest.get("quality"))
-    except DataError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    _emit(
-        {
-            "manifest_id": manifest_id,
-            "dataset": {
-                key: row[key]
-                for key in (
-                    "provider",
-                    "venue",
-                    "market_type",
-                    "family",
-                    "instrument",
-                    "base_asset",
-                    "quote_asset",
-                    "frequency",
-                    "units",
-                    "timestamp_convention",
-                )
-            },
-            "quality": report.to_dict(),
-            "next_action": (
-                "Select this dataset for a frozen snapshot."
-                if report.state == "qualified"
-                else "Resolve the reported failures or warnings; do not substitute another venue."
-            ),
-        },
-        json_out=json_out,
-    )
-
-
-def _create_feature(
-    feature_name: str,
-    *,
-    inputs: tuple[tuple[str, str], ...],
-    available_at: datetime | None,
-) -> dict[str, object]:
-    return _create_feature_with_store(
-        _bulk_store(), feature_name, inputs=inputs, available_at=available_at
-    )
-
-
-@_feature_app.command("feature-create")
-def feature_create(
-    feature_name: str,
-    inputs: Annotated[
-        list[str] | None,
-        typer.Option("--input", help="repeat exact NAME=MANIFEST_ID"),
-    ] = None,
-    available_at: Annotated[
-        str | None,
-        typer.Option(
-            "--available-at",
-            help="exact UTC availability; defaults to the ordered inputs' own bound",
-        ),
-    ] = None,
-    json_out: bool = typer.Option(False, "--json", help="emit JSON"),
-) -> None:
-    """Materialize one immutable provenance-bound research feature."""
-    availability: datetime | None = None
-    if available_at is not None:
-        try:
-            availability = datetime.fromisoformat(available_at.replace("Z", "+00:00"))
-        except ValueError as exc:
-            raise typer.BadParameter("feature availability is invalid") from exc
-        if availability.tzinfo is None or availability.utcoffset() is None:
-            raise typer.BadParameter("feature availability must be timezone-aware")
-    parsed: list[tuple[str, str]] = []
-    for value in inputs or ():
-        if "=" not in value:
-            raise typer.BadParameter("feature input must be NAME=MANIFEST_ID")
-        name, manifest_id = value.split("=", 1)
-        if _SHA256.fullmatch(manifest_id) is None:
-            raise typer.BadParameter("feature input manifest id is invalid")
-        parsed.append((name, manifest_id))
-    expected = _feature_input_names(feature_name)
-    if expected is None:
-        raise typer.BadParameter("crypto feature name is unsupported")
-    by_name = dict(parsed)
-    if len(by_name) != len(parsed) or set(by_name) != set(expected):
-        raise typer.BadParameter(
-            f"crypto {feature_name} feature requires inputs: {', '.join(expected)}"
-        )
-    ordered = tuple((name, by_name[name]) for name in expected)
-    try:
-        result = _create_feature(feature_name, inputs=ordered, available_at=availability)
-    except DataError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    _emit(result, json_out=json_out)
-
-
-@_feature_app.command("features")
-def features(json_out: bool = typer.Option(False, "--json", help="emit JSON")) -> None:
-    """List immutable derived crypto features after full lineage re-verification."""
-    try:
-        store = _bulk_store()
-    except BulkVolumeUnconfigured:
-        _emit(
-            {
-                "items": [],
-                "count": 0,
-                "research_authority": False,
-                "execution_authority": False,
-                "next_action": "Configure the reviewed Expansion volume UUID.",
-            },
-            json_out=json_out,
-        )
-        return
-    except DataError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    try:
-        items = [
-            _feature_projection(store, store.verify_manifest(str(manifest["manifest_id"])))
-            for manifest in store.metadata_inventory()
-            if manifest.get("artifact_kind") == "derived"
-            and manifest.get("derived_kind") == "crypto-feature"
-        ]
-    except DataError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    items.sort(key=lambda item: (str(item["feature_name"]), str(item["manifest_id"])))
-    _emit(
-        {
-            "items": items,
-            "count": len(items),
-            "research_authority": False,
-            "execution_authority": False,
-            "next_action": "Create only a feature supported by exact qualified inputs.",
-        },
-        json_out=json_out,
-    )
-
-
-@_feature_app.command("feature-show")
-def feature_show(
-    manifest_id: str,
-    json_out: bool = typer.Option(False, "--json", help="emit JSON"),
-) -> None:
-    """Reverify one immutable derived feature and its exact input lineage."""
-    try:
-        store = _bulk_store()
-        result = _feature_projection(store, store.verify_manifest(manifest_id))
-    except DataError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    _emit(result, json_out=json_out)
-
-
 _DEFAULT_BINANCE_HOURLY_SCOPES: Final = (
     ("spot", "USDT"),
     ("linear", "USDT"),
@@ -1268,7 +961,7 @@ def backfill_status(
 crypto_data_app.add_typer(catalog_app)
 crypto_data_app.add_typer(storage_app)
 crypto_data_app.add_typer(_acquire_app)
-crypto_data_app.add_typer(_quality_app)
-crypto_data_app.add_typer(_feature_app)
+crypto_data_app.add_typer(quality_app)
+crypto_data_app.add_typer(feature_app)
 crypto_data_app.add_typer(_snapshot_app)
 crypto_data_app.add_typer(_backfill_app)

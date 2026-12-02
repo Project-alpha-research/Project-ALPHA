@@ -15,6 +15,7 @@ from alpha_cli import (
     _crypto_fetch_geckoterminal,
     _crypto_snapshot_files,
     crypto_data_cmds,
+    crypto_quality_cmds,
     crypto_storage_cmds,
 )
 from alpha_cli.main import app
@@ -464,6 +465,7 @@ def test_crypto_data_acquire_freezes_one_bounded_bybit_family_offline(
         }
     ).encode()
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(crypto_quality_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(

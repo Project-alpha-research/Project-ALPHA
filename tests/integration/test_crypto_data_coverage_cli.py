@@ -9,7 +9,7 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import crypto_data_cmds
+from alpha_cli import crypto_data_cmds, crypto_feature_cmds
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import (
     CryptoDatasetIdentityV1,
@@ -75,7 +75,7 @@ def test_feature_create_persists_and_reverifies_exact_lineage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     store, source_id, now = _funding_feature_fixture(tmp_path)
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(crypto_feature_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(crypto_data_cmds, "_now", lambda: now)
 
     created = runner.invoke(
@@ -129,7 +129,7 @@ def test_feature_create_is_idempotent_for_identical_inputs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     store, source_id, now = _funding_feature_fixture(tmp_path)
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(crypto_feature_cmds, "_bulk_store", lambda: store)
     command = [
         "crypto-data",
         "feature-create",

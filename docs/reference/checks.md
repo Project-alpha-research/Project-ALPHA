@@ -48,7 +48,7 @@ is PR, but only when the job's files, workflow or gate changed.
 | `tests/acceptance` (inside `tests`, no marker) | the gauntlet, threshold and execution contracts break | PR | in `tests` |
 | `smoke` marker (inside `tests`) | the installed `alpha` and `alpha-web` programs break end to end (crypto: offline recorded provider) | PR | in `tests` |
 | `platform` marker (inside `tests`) | nothing extra: it only moves files out of the fast local check | PR | in `tests` |
-| code size (`tests/unit/test_code_size.py`, in `tests`) | a new file over 1,500 lines or function over 150, growth, a baseline entry added | PR | 3 s |
+| code size (`tests/unit/test_code_size.py`, in `tests`) | a new file over 800 lines or function over 80, growth, a baseline entry added | PR | 3 s |
 | readability (`tests/unit/test_complexipy_snapshot.py`, in `tests`) | a new function over complexity 60, growth, a snapshot entry added | PR | ~1 s |
 | dead code (vulture, in `tests`) | unused arguments, variables, unreachable code | PR | ~20 s |
 | copied code (jscpd, in `tests`) | a new copied block | PR | ~1 s |

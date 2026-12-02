@@ -309,7 +309,7 @@ def test_storage_status_reports_cloud_backend_and_identity_failure(
     _write_config(control, bulk)
     _observe(monkeypatch, _identity(bulk))
     settings = AlphaSettings(_env_file=None, data_dir=control)
-    monkeypatch.setattr("alpha_cli.crypto_data_cmds.AlphaSettings", lambda: settings)
+    monkeypatch.setattr("alpha_cli.crypto_storage_cmds.AlphaSettings", lambda: settings)
     monkeypatch.setattr("alpha_cli._crypto_bulk_access.AlphaSettings", lambda: settings)
     runner = CliRunner()
     result = runner.invoke(app, ["crypto-data", "storage", "--metadata-only", "--json"])
@@ -343,7 +343,7 @@ def test_storage_status_does_not_present_incomplete_cloud_config_as_missing_mac_
         bulk_storage_backend="cloud_root_identity",
         bulk_data_dir=tmp_path / "fixture-bulk",
     )
-    monkeypatch.setattr("alpha_cli.crypto_data_cmds.AlphaSettings", lambda: settings)
+    monkeypatch.setattr("alpha_cli.crypto_storage_cmds.AlphaSettings", lambda: settings)
     monkeypatch.setattr("alpha_cli._crypto_bulk_access.AlphaSettings", lambda: settings)
     result = CliRunner().invoke(app, ["crypto-data", "storage", "--metadata-only", "--json"])
     assert result.exit_code == 0, result.output

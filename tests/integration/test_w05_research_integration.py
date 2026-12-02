@@ -60,7 +60,6 @@ def forbid_external_io(monkeypatch: pytest.MonkeyPatch) -> None:
 def bulk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CryptoBulkStore:
     store = _store(tmp_path)
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
-    monkeypatch.setattr(crypto_data_cmds, "_snapshot_root", lambda: tmp_path / "snapshots")
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_bulk_access, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_snapshot_files, "_snapshot_root", lambda: tmp_path / "snapshots")

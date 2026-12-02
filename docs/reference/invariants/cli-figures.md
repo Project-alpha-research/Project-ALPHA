@@ -3,12 +3,17 @@ owner: command line figures
 sources:
   - apps/alpha-cli/src/alpha_cli/figure*.py
   - apps/alpha-cli/src/alpha_cli/figures/*.py
+  - apps/alpha-cli/src/alpha_cli/market_overview_cmds.py
+  - apps/alpha-cli/src/alpha_cli/propfirm_cmds.py
   - tests/unit/test_figure*.py
 ---
 
 # Command line figures invariants
 How `alpha figures` builds, caches and draws the figure pack. The drawing itself is in
 [research invariants](research.md#figures-and-charts).
+
+This page also routes `alpha validate`, `alpha rules`, `alpha scan`, `alpha chart`, `alpha lookalike`, `alpha unusual` and
+`alpha propfirm`. Their run rules are in [command line runs](cli-runs.md).
 
 ## Figures
 - Figures are a derived cache under `data_dir/figures/<run_id>/`, never run artifacts. Writing into a run directory would break the manifest's exact file set.

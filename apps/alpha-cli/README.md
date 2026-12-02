@@ -44,6 +44,14 @@ do not add a private copy.
 - The owning document: the sub-area's `docs/reference/invariants/cli-*.md` file (`alpha context` includes offline Bybit import/read:
   [data layer § Context data](../../docs/reference/project/components/data-layer.md#context-data));
   no stored command page to update.
+- Register a new root:
+  - add it to the `GROUPS` or `COMMANDS` tuple in `src/alpha_cli/main.py` (`tests/unit/test_cli_registry.py` imports every entry);
+  - give it a class in `src/alpha_cli/catalog.py`: one of `_SAFE_ROOTS`, `_EMPIRICAL_ROOTS` or `_OWNER_ONLY_ROOTS`, or its own branch in
+    `classify_generic_command` when its verbs differ (`tests/unit/test_generic_command_catalog.py::test_every_served_root_is_classified`);
+  - if `alpha info commands` lists it (group or single command), add it to `GROUP_MENU` in
+    `apps/alpha-web/frontend/src/shell/menuModel.ts` (`tests/unit/test_web_menu_groups.py`; an unmapped one blanks the menu bar);
+  - add its `*_cmds.py` to the front-matter `sources` of the owning page, and name `alpha <root>` above the first `##` heading of
+    one routed `cli-*.md` page. The [invariants router](../../docs/reference/invariants/README.md) is full: add no row there.
 
 ## Approvals bind structure
 

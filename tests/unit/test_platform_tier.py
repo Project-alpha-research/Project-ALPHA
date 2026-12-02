@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
         "tests/integration/test_study_crypto_acceptance.py",
         "tests/unit/test_web_contracts.py",
         "tests/unit/test_claude_harness_gate.py",
-        "tests/unit/test_control_store.py",
+        "tests/integration/test_control_cli.py",
         "tests/unit/test_crypto_binance.py",
         "tests/unit/test_owner_auth.py",
         "tests/unit/test_forecast_kronos.py",

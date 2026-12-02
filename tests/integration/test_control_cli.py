@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli.control_store import ControlStore, parse_timestamp
+from alpha_cli.job_rows import insert_job
+from alpha_cli.job_store import JobStore
 from alpha_cli.main import app
 
 runner = CliRunner()
@@ -17,13 +18,7 @@ runner = CliRunner()
 
 def test_job_cli_projections(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    project = ControlStore(tmp_path).create_project(
-        name="CLI operations",
-        hypothesis="A testable hypothesis.",
-        falsification_criterion="Reject on failed OOS.",
-        at=parse_timestamp("2026-07-19T07:00:00Z"),
-    )
-    project_id = str(project["project_id"])
+    project_id = "24a6ba1b-c5e5-4a93-9c39-8d8901c46d53"
     for option in ("--project-id", "--experiment-id"):
         bound = runner.invoke(
             app, ["project", "job-create", "validation_suite", option, project_id, "--json"]
@@ -124,36 +119,39 @@ def test_job_cli_projections(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert plain_jobs.exit_code == 0
 
 
+def _research_job(store: JobStore) -> dict[str, object]:
+    """A queued `research:event-study` job, inserted: the generic create refuses that kind."""
+    job_id = "00000000-0000-4000-8000-0000000000aa"
+    now = "2026-07-19T07:00:00.000000Z"
+    with store._transaction(write=True) as connection:
+        return insert_job(
+            connection,
+            job_id=job_id,
+            kind="research:event-study",
+            project_id=None,
+            experiment_id=None,
+            request_json="{}",
+            timestamp=now,
+        )
+
+
 def test_job_status_cannot_close_a_research_job(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Generic create_job refuses this kind, so the job comes from its governed path."""
-    from tests.unit.test_research_control_store import PROJECT_ID, _approved_deep_case, _project
-
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    store = ControlStore(tmp_path)
-    _project(store)
-    contract_id, _ = _approved_deep_case(store)
-    job = store.create_research_job(
-        PROJECT_ID, contract_id=contract_id, request={"stage": "deep", "contract_id": contract_id}
-    )
+    store = JobStore(tmp_path)
+    job = _research_job(store)
     job_id = str(job["job_id"])
     refused = runner.invoke(app, ["project", "job-status", job_id, "failed"])
     assert refused.exit_code != 0
     assert "generic job-status cannot release research capacity" in refused.output
-    assert ControlStore(tmp_path).get_job(job_id)["status"] == job["status"]
+    assert store.get_job(job_id)["status"] == job["status"]
 
 
 def test_stale_reconcile_keeps_a_research_job_and_its_capacity(tmp_path: Path) -> None:
     """A local PID miss cannot prove a remote research owner stopped, so reconcile skips it."""
-    from tests.unit.test_research_control_store import PROJECT_ID, _approved_deep_case, _project
-
-    store = ControlStore(tmp_path)
-    _project(store)
-    contract_id, _ = _approved_deep_case(store)
-    job = store.create_research_job(
-        PROJECT_ID, contract_id=contract_id, request={"stage": "deep", "contract_id": contract_id}
-    )
+    store = JobStore(tmp_path)
+    job = _research_job(store)
     assert store.heavyweight_job_capacity()["active_count"] == 1
     heartbeat = datetime.fromisoformat(str(job["heartbeat_at"]).replace("Z", "+00:00"))
     reconciled = store.reconcile_interrupted_jobs(

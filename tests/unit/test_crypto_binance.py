@@ -6,7 +6,7 @@ import json
 import urllib.error
 import urllib.request
 import zipfile
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 import polars as pl
@@ -23,8 +23,6 @@ from alpha_data.crypto.providers.binance import (
     parse_binance_exchange_info,
     parse_binance_klines,
     parse_binance_trades,
-    point_in_time_liquid_markets,
-    point_in_time_liquid_universe,
     reconcile_archive_tail,
     verify_archive_checksum,
 )
@@ -32,8 +30,6 @@ from alpha_data.crypto.providers.binance_archive_download import (
     fetch_binance_archive,
     fetch_binance_checksum,
 )
-
-DAY = timedelta(days=1)
 
 
 def test_checksum_http_error_reports_status_and_cause(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -578,113 +574,6 @@ def test_checksum_url_and_reconciliation_validate_contracts() -> None:
         reconcile_archive_tail(empty, empty)
 
 
-@pytest.mark.bias_guard
-def test_liquid_universe_uses_only_the_prior_available_day() -> None:
-    frame = pl.DataFrame(
-        {
-            "session": [
-                datetime(2026, 1, 1, tzinfo=UTC),
-                datetime(2026, 1, 1, tzinfo=UTC),
-                datetime(2026, 1, 2, tzinfo=UTC),
-                datetime(2026, 1, 2, tzinfo=UTC),
-                datetime(2026, 1, 3, tzinfo=UTC),
-            ],
-            "symbol": ["AAA", "BBB", "AAA", "BBB", "ZZZ"],
-            "quote_volume": [10.0, 20.0, 30.0, 5.0, 1_000_000.0],
-        }
-    )
-    as_of = datetime(2026, 1, 3, tzinfo=UTC)
-    selected = point_in_time_liquid_universe(frame, as_of=as_of, limit=1, cadence=DAY)
-    poisoned = frame.with_columns(
-        pl.when(pl.col("session") >= as_of)
-        .then(pl.lit(9_999_999.0))
-        .otherwise(pl.col("quote_volume"))
-        .alias("quote_volume")
-    )
-
-    assert selected == ("AAA",)
-    assert point_in_time_liquid_universe(poisoned, as_of=as_of, limit=1, cadence=DAY) == selected
-
-
-@pytest.mark.bias_guard
-def test_liquid_universe_excludes_the_open_session() -> None:
-    """``session`` is a period start: a session still open at ``as_of`` is not yet observable."""
-    frame = pl.DataFrame(
-        {
-            "session": [
-                datetime(2026, 1, 2, tzinfo=UTC),
-                datetime(2026, 1, 2, tzinfo=UTC),
-                datetime(2026, 1, 3, tzinfo=UTC),
-            ],
-            "symbol": ["AAA", "BBB", "ZZZ"],
-            "quote_volume": [10.0, 5.0, 1_000_000.0],
-        }
-    )
-    as_of = datetime(2026, 1, 3, 1, tzinfo=UTC)
-
-    assert point_in_time_liquid_universe(frame, as_of=as_of, limit=1, cadence=DAY) == ("AAA",)
-
-
-@pytest.mark.bias_guard
-def test_liquid_markets_rank_within_one_exact_unit_scope() -> None:
-    as_of = datetime(2026, 1, 3, tzinfo=UTC)
-    frame = pl.DataFrame(
-        {
-            "session": [
-                datetime(2026, 1, 2, tzinfo=UTC),
-                datetime(2026, 1, 2, tzinfo=UTC),
-                datetime(2026, 1, 3, tzinfo=UTC),
-            ],
-            "category": ["inverse", "inverse", "inverse"],
-            "symbol": ["BTCUSD_PERP", "ETHUSD_PERP", "FUTUREUSD_PERP"],
-            "base_asset": ["BTC", "ETH", "FUTURE"],
-            "quote_asset": ["USD", "USD", "USD"],
-            "base_volume": [10.0, 50.0, 1_000_000.0],
-            "quote_volume": [0.1, 1.0, 1_000_000.0],
-            "contract_size": [100.0, 10.0, 100.0],
-        }
-    )
-
-    selected = point_in_time_liquid_markets(
-        frame,
-        as_of=as_of,
-        category="inverse",
-        quote_asset="USD",
-        limit=2,
-        cadence=DAY,
-    )
-
-    assert selected.select("rank", "symbol", "liquidity_score").rows() == [
-        (1, "BTCUSD_PERP", 1_000.0),
-        (2, "ETHUSD_PERP", 500.0),
-    ]
-    assert selected["liquidity_units"].unique().to_list() == ["USD_contract_notional"]
-
-
-def test_liquid_markets_reject_cross_quote_or_incomplete_contract_units() -> None:
-    as_of = datetime(2026, 1, 3, tzinfo=UTC)
-    frame = pl.DataFrame(
-        {
-            "session": [datetime(2026, 1, 2, tzinfo=UTC)],
-            "category": ["inverse"],
-            "symbol": ["BTCUSD_PERP"],
-            "base_asset": ["BTC"],
-            "quote_asset": ["USD"],
-            "base_volume": [10.0],
-            "quote_volume": [0.1],
-            "contract_size": [None],
-        }
-    )
-    with pytest.raises(DataError, match="contract size"):
-        point_in_time_liquid_markets(
-            frame, as_of=as_of, category="inverse", quote_asset="USD", limit=1, cadence=DAY
-        )
-    with pytest.raises(DataError, match="scope"):
-        point_in_time_liquid_markets(
-            frame, as_of=as_of, category="inverse", quote_asset="USDT", limit=1, cadence=DAY
-        )
-
-
 @pytest.mark.parametrize(
     ("url", "timeout", "message"),
     (
@@ -1111,57 +1000,6 @@ def test_resumable_archive_quarantines_checksum_mismatch(
     assert tuple((tmp_path / "staging" / "downloads").glob("*.corrupt-*"))
 
 
-def test_liquidity_selection_rejects_invalid_contracts() -> None:
-    now = datetime(2026, 1, 3, tzinfo=UTC)
-    with pytest.raises(DataError, match="schema"):
-        point_in_time_liquid_universe(pl.DataFrame({"bad": [1]}), as_of=now, limit=1, cadence=DAY)
-    frame = pl.DataFrame(
-        {
-            "session": [datetime(2026, 1, 2, tzinfo=UTC)],
-            "symbol": ["BTCUSDT"],
-            "quote_volume": [1.0],
-        }
-    )
-    with pytest.raises(DataError, match="timezone"):
-        point_in_time_liquid_universe(frame, as_of=datetime(2026, 1, 3), limit=1, cadence=DAY)
-    with pytest.raises(DataError, match="limit"):
-        point_in_time_liquid_universe(frame, as_of=now, limit=0, cadence=DAY)
-    with pytest.raises(DataError, match="positive duration"):
-        point_in_time_liquid_universe(frame, as_of=now, limit=1, cadence=timedelta(0))
-    with pytest.raises(DataError, match="before as_of"):
-        point_in_time_liquid_universe(
-            frame, as_of=datetime(2026, 1, 1, tzinfo=UTC), limit=1, cadence=DAY
-        )
-    duplicated = pl.concat([frame, frame])
-    with pytest.raises(DataError, match="duplicate"):
-        point_in_time_liquid_universe(duplicated, as_of=now, limit=2, cadence=DAY)
-
-    market = frame.with_columns(
-        pl.lit("spot").alias("category"),
-        pl.lit("BTC").alias("base_asset"),
-        pl.lit("USDT").alias("quote_asset"),
-        pl.lit(1.0).alias("base_volume"),
-        pl.lit(None).alias("contract_size"),
-    )
-    for kwargs, message in (
-        ({"category": "bad", "quote_asset": "USDT", "limit": 1}, "category"),
-        ({"category": "spot", "quote_asset": "../USD", "limit": 1}, "quote asset"),
-        ({"category": "spot", "quote_asset": "USDT", "limit": 0}, "limit"),
-    ):
-        with pytest.raises(DataError, match=message):
-            point_in_time_liquid_markets(
-                market,
-                as_of=now,
-                cadence=DAY,
-                **kwargs,  # type: ignore[arg-type]
-            )
-    invalid_volume = market.with_columns(pl.lit(float("nan")).alias("quote_volume"))
-    with pytest.raises(DataError, match="volume"):
-        point_in_time_liquid_markets(
-            invalid_volume, as_of=now, category="spot", quote_asset="USDT", limit=1, cadence=DAY
-        )
-
-
 def test_remaining_binance_parser_edges_are_explicit() -> None:
     now = datetime(2026, 8, 15, tzinfo=UTC)
     assert parse_binance_trades(b"1,2,3,6,1704067200000,false\n")["buyer_is_maker"][0] is False
@@ -1241,9 +1079,7 @@ def test_remaining_binance_parser_edges_are_explicit() -> None:
         parse_binance_archive_zip(one.getvalue(), family="bad")  # type: ignore[arg-type]
 
 
-def test_remaining_binance_fetch_and_liquidity_edges(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_remaining_binance_fetch_edges(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     url = "https://data.binance.vision/data/file.zip"
     with pytest.raises(DataError, match="identify a ZIP"):
         fetch_binance_archive("https://data.binance.vision/data/file")
@@ -1271,46 +1107,6 @@ def test_remaining_binance_fetch_and_liquidity_edges(
     public_url = binance_public_api_url("spot", "depth", {"symbol": "BTCUSDT", "limit": 1})
     with pytest.raises(DataError, match="request failed"):
         fetch_binance_public_api(public_url)
-
-    market = pl.DataFrame(
-        {
-            "session": [datetime(2026, 1, 2, tzinfo=UTC)] * 2,
-            "category": ["spot"] * 2,
-            "symbol": ["BTCUSDT"] * 2,
-            "base_asset": ["BTC"] * 2,
-            "quote_asset": ["USDT"] * 2,
-            "base_volume": [1.0] * 2,
-            "quote_volume": [2.0] * 2,
-            "contract_size": [None] * 2,
-        }
-    )
-    with pytest.raises(DataError, match="duplicate"):
-        point_in_time_liquid_markets(
-            market,
-            as_of=datetime(2026, 1, 3, tzinfo=UTC),
-            category="spot",
-            quote_asset="USDT",
-            limit=2,
-            cadence=DAY,
-        )
-    with pytest.raises(DataError, match="schema"):
-        point_in_time_liquid_markets(
-            pl.DataFrame({"bad": [1]}),
-            as_of=datetime(2026, 1, 3, tzinfo=UTC),
-            category="spot",
-            quote_asset="USDT",
-            limit=1,
-            cadence=DAY,
-        )
-    with pytest.raises(DataError, match="timezone"):
-        point_in_time_liquid_markets(
-            market.head(1),
-            as_of=datetime(2026, 1, 3),
-            category="spot",
-            quote_asset="USDT",
-            limit=1,
-            cadence=DAY,
-        )
 
 
 def test_seconds_resolution_timestamp_fails_loud() -> None:

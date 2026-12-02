@@ -28,6 +28,7 @@ sources:
 What must not break when changing `alpha results check` and `alpha results compare`: the mechanical check of a
 drafted answer against stored run facts, and the computed differences between runs. Stored facts themselves:
 [command line runs § Stored facts and diagnostics](cli-runs.md#stored-facts-and-diagnostics).
+Also owns `alpha partner` and `alpha diagnose`.
 
 ## Draft checks and run comparisons
 

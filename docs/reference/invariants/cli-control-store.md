@@ -8,6 +8,9 @@ sources:
   - apps/alpha-cli/src/alpha_cli/home_db.py
   - apps/alpha-cli/src/alpha_cli/jobs_cmds.py
   - apps/alpha-cli/src/alpha_cli/reserved_slots.py
+  - apps/alpha-cli/src/alpha_cli/confirm_cmds.py
+  - apps/alpha-cli/src/alpha_cli/info_cmds.py
+  - apps/alpha-cli/src/alpha_cli/provider_cmds.py
   - tests/unit/test_durable_job_lease.py
   - tests/unit/test_job_capacity.py
   - tests/unit/test_job_store.py
@@ -22,6 +25,9 @@ What must not break when changing the SQLite file of the data home (`home_db.py`
 reserved-period slots. The old control store (`ControlStore`, its schema, migrations and research-case tables) is gone
 from the code; an old home's file still holds its tables, which no code reads, migrates or versions.
 [ADR-0014](../../adr/0014-cli-owned-development-control-plane.md) is the dated record of the old design.
+
+This page owns the roots `alpha project`, `alpha confirm` ([the final check](../project/reserved-period.md)), `alpha info`
+and `alpha provider`. It also routes `alpha strategy-candidate`, whose rules are in [command line research](cli-research.md).
 
 ## One mutable authority
 

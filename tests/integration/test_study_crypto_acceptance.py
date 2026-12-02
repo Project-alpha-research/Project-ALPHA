@@ -5,11 +5,9 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-import polars as pl
 import pytest
 
 from alpha_core import DataError
-from alpha_data.crypto.providers.binance import point_in_time_liquid_markets
 from alpha_research import ResearchArtifactRef
 from alpha_research.crypto_crowding import (
     CryptoCrowdingObservationV1,
@@ -97,37 +95,6 @@ def test_crypto_crowding_study_selects_only_pit_event_inputs() -> None:
             poisoned[380],
             premium_available_at=poisoned[380].funding_time + timedelta(seconds=1),
         )
-
-
-def test_cross_sectional_crypto_study_binds_exact_universe_and_quote() -> None:
-    available_at = ORIGIN + timedelta(hours=24, minutes=2)
-    observations = pl.DataFrame(
-        {
-            "session": [ORIGIN, ORIGIN, ORIGIN + timedelta(days=1)],
-            "category": ["spot", "spot", "spot"],
-            "symbol": ["BTCUSDT", "ETHUSDT", "FUTUREUSDT"],
-            "base_asset": ["BTC", "ETH", "FUTURE"],
-            "quote_asset": ["USDT", "USDT", "USDT"],
-            "base_volume": [10.0, 50.0, 1_000_000.0],
-            "quote_volume": [1_000.0, 500.0, 1_000_000.0],
-            "contract_size": [None, None, None],
-        }
-    )
-    selected = point_in_time_liquid_markets(
-        observations,
-        as_of=available_at,
-        category="spot",
-        quote_asset="USDT",
-        limit=2,
-        cadence=timedelta(days=1),
-    )
-
-    assert set(selected["symbol"]) == {"BTCUSDT", "ETHUSDT"}
-    assert selected.select("category", "quote_asset", "liquidity_units").unique().row(0) == (
-        "spot",
-        "USDT",
-        "USDT_quote_volume",
-    )
 
 
 def test_factor_value_rejects_future_source_poison() -> None:

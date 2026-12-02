@@ -2,12 +2,15 @@
 owner: command line runs and validation
 sources:
   - apps/alpha-cli/src/alpha_cli/results_cmds.py
+  - apps/alpha-cli/src/alpha_cli/risk_cmds.py
   - apps/alpha-cli/src/alpha_cli/spine/book.py
   - tests/unit/test_results_correlate.py
   - tests/unit/test_book_math.py
 ---
 
 # Command line run correlations invariants
+
+This page also owns the root `alpha risk`: stress scenarios over one stored run's returns.
 
 ## Run correlations
 

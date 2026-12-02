@@ -495,46 +495,6 @@ def parse_price_klines(payload: bytes, *, family: PriceFamily) -> pl.DataFrame:
     return _unique_sorted(rows, "timestamp", f"Bybit {family} kline history")
 
 
-def price_bundle_diagnostics(
-    *, mark: pl.DataFrame, index: pl.DataFrame, premium: pl.DataFrame
-) -> pl.DataFrame:
-    """Align native close values and expose, but never rewrite, their basis discrepancy."""
-    keys = ["timestamp", "category", "symbol"]
-
-    def projection(frame: pl.DataFrame, family: str, close_name: str) -> pl.DataFrame:
-        required = {*keys, "family", "close"}
-        if frame.is_empty() or not required.issubset(frame.columns):
-            raise DataError(f"Bybit {family} diagnostic input is invalid")
-        if set(frame["family"].unique().to_list()) != {family}:
-            raise DataError(f"Bybit {family} diagnostic family is invalid")
-        if frame.select(keys).n_unique() != frame.height:
-            raise DataError(f"Bybit {family} diagnostic keys are duplicated")
-        return frame.select(*keys, pl.col("close").alias(close_name))
-
-    joined = projection(mark, "mark", "mark_close").join(
-        projection(index, "index", "index_close"), on=keys, how="inner", validate="1:1"
-    )
-    joined = joined.join(
-        projection(premium, "premium", "reported_premium"),
-        on=keys,
-        how="inner",
-        validate="1:1",
-    )
-    if (
-        joined.height != mark.height
-        or joined.height != index.height
-        or joined.height != premium.height
-    ):
-        raise DataError("Bybit mark/index/premium observations are not exactly aligned")
-    return joined.with_columns(
-        (pl.col("mark_close") / pl.col("index_close") - 1).alias("observed_mark_index_basis")
-    ).with_columns(
-        (pl.col("observed_mark_index_basis") - pl.col("reported_premium")).alias(
-            "basis_premium_difference"
-        )
-    )
-
-
 def parse_historical_volatility(
     payload: bytes, *, base_coin: str, quote_coin: Literal["USD", "USDT"]
 ) -> pl.DataFrame:

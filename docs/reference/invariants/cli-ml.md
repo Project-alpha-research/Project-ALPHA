@@ -5,6 +5,7 @@ sources:
   - apps/alpha-cli/src/alpha_cli/_ml_*.py
   - apps/alpha-cli/src/alpha_cli/_forecast*.py
   - apps/alpha-cli/src/alpha_cli/forecast_cmds.py
+  - apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py
   - tests/unit/test_ml_*.py
   - tests/unit/test_qlib_isolation.py
   - tests/unit/test_forecast_*.py
@@ -17,6 +18,9 @@ sources:
 What must not break when changing the isolated Qlib exchange (`alpha ml ...`, `ml_*` and `_ml_*` modules) and the
 Kronos forecast composition (`alpha forecast ...`, `_forecast*` modules). Project-wide rule:
 [research integrity § Models and isolated workers](research-integrity.md#models-and-isolated-workers).
+
+This page also routes `alpha monte-carlo` ([Monte Carlo](../project/components/monte-carlo.md)) and `alpha labels`
+([worker rules](workers.md)).
 
 ## Qlib worker boundary
 

@@ -2,6 +2,7 @@
 owner: data layer
 sources:
   - packages/alpha-data/src/alpha_data/options/**
+  - apps/alpha-cli/src/alpha_cli/options_cmds.py
   - tests/unit/test_options_schema.py
   - tests/unit/test_options_store.py
   - tests/unit/test_options_held_back.py

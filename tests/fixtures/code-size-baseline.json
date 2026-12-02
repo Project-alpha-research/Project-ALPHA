@@ -1,7 +1,7 @@
 {
   "files": {
     "apps/alpha-cli/src/alpha_cli/control_store.py": 12700,
-    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 2088
+    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 1771
   },
   "functions": {
     "apps/alpha-cli/src/alpha_cli/_artifacts.py::write_execution_trace": 325,
@@ -32,7 +32,6 @@
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.reserve_d1_native_research_launch": 170,
     "apps/alpha-cli/src/alpha_cli/control_store.py::ControlStore.transition_research_phase": 167,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py::_acquire_result": 234,
-    "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py::_fetch_binance": 272,
     "apps/alpha-cli/src/alpha_cli/forecast_cmds.py::evaluate": 210,
     "apps/alpha-cli/src/alpha_cli/forecast_cmds.py::run": 156,
     "apps/alpha-cli/src/alpha_cli/ml_native_plan.py::_completed_bindings": 186,

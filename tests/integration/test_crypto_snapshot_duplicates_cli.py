@@ -13,7 +13,12 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _crypto_binance_tail, _crypto_snapshot_files, crypto_data_cmds
+from alpha_cli import (
+    _crypto_binance_tail,
+    _crypto_fetch_binance,
+    _crypto_snapshot_files,
+    crypto_data_cmds,
+)
 from alpha_cli.main import app
 from alpha_data.crypto.contracts import (
     CryptoDatasetIdentityV1,
@@ -69,9 +74,9 @@ def _acquire(
             zipfile.ZipInfo(f"BTCUSDT-1d-2025-{month:02d}.csv"), ",".join(map(str, row)) + "\n"
         )
     payload = zipped.getvalue()
-    monkeypatch.setattr(crypto_data_cmds, "fetch_binance_archive", lambda *_: payload)
+    monkeypatch.setattr(_crypto_fetch_binance, "fetch_binance_archive", lambda *_: payload)
     monkeypatch.setattr(
-        crypto_data_cmds,
+        _crypto_fetch_binance,
         "fetch_binance_checksum",
         lambda *_: f"{hashlib.sha256(payload).hexdigest()} file.zip\n".encode(),
     )

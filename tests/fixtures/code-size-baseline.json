@@ -1,7 +1,6 @@
 {
   "files": {},
   "functions": {
-    "apps/alpha-cli/src/alpha_cli/_crypto_backfill_inspection.py::inspect_backfill": 280,
     "apps/alpha-cli/src/alpha_cli/_gauntlet.py::run_gauntlet": 211,
     "apps/alpha-cli/src/alpha_cli/_ml_replay.py::run_ml_replay": 172,
     "apps/alpha-cli/src/alpha_cli/_native_tearsheet.py::native_tearsheet_frames": 210,

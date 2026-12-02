@@ -26,43 +26,24 @@ from alpha_data.crypto.verification import (
 )
 
 
-def inspect_backfill(
+def _new_report(
     *,
     provider: str,
     family: CryptoFamily,
-    symbols: Sequence[str],
-    quote: str,
     category: str,
     frequency: str,
+    quote: str,
     start: date,
     end: date,
-    ledger_path: Path,
     now: datetime,
     max_ledger_bytes: int,
     max_windows: int,
     max_verify_artifact_bytes: int,
-    load_store: Callable[[], CryptoBulkStore],
-    max_verify_metadata_bytes: int = DEFAULT_METADATA_READ_BYTES,
+    max_verify_metadata_bytes: int,
+    metadata_json_nesting: int,
 ) -> dict[str, Any]:
-    """Inspect one requested scope without writes or calls; resume remains advisory.
-
-    Limits cover ledger bytes, topology visits, artifact hashes and manifest/retirement JSON.
-    Config/identity queries, decoded-object overhead and wall time remain outside the counters.
-    No return value authorizes retries, quota use, acquisition or research.
-    """
-    for limit in (
-        max_ledger_bytes,
-        max_windows,
-        max_verify_artifact_bytes,
-        max_verify_metadata_bytes,
-    ):
-        if type(limit) is not int or limit < 1:
-            raise DataError("backfill inspection limits must be positive integers")
-    if now.tzinfo is None:
-        raise DataError("backfill inspection time must be timezone-aware")
-    budget = ArtifactVerificationBudget(max_verify_artifact_bytes)
-    metadata_budget = MetadataVerificationBudget(max_verify_metadata_bytes)
-    report: dict[str, Any] = {
+    """The blocked report that every later step fills in."""
+    return {
         "inspection_state": "blocked",
         "reason": None,
         "execution_authority": False,
@@ -96,7 +77,7 @@ def inspect_backfill(
             "window_visits": max_windows,
             "artifact_hash_bytes": max_verify_artifact_bytes,
             "manifest_retirement_json_bytes": max_verify_metadata_bytes,
-            "metadata_json_nesting": metadata_budget.max_depth,
+            "metadata_json_nesting": metadata_json_nesting,
         },
         "limit_exclusions": [
             "root config (separately bounded to 8192 bytes)",
@@ -106,48 +87,39 @@ def inspect_backfill(
         ],
     }
 
-    def finish(reason: str) -> dict[str, Any]:
-        report["reason"] = reason
-        report["artifact_bytes_reserved"] = budget.reserved_bytes
-        report["artifact_bytes_read"] = budget.bytes_read
-        report["artifact_verification_aborted"] = budget.failed
-        report["metadata_bytes_reserved"] = metadata_budget.reserved_bytes
-        report["metadata_bytes_read"] = metadata_budget.bytes_read
-        report["metadata_verification_aborted"] = metadata_budget.failed
-        return report
 
-    if not symbols or len(symbols) > max_windows or len(set(symbols)) != len(symbols):
-        return finish("INVALID_SYMBOLS_OR_WINDOW_LIMIT")
-    report["scope"]["symbols"] = list(symbols)
-    try:
-        for symbol in symbols:
-            split_symbol(symbol, quote=quote)
-        roots = plan_windows(
-            provider, family, frequency, start=start, end=end, now=now, max_windows=max_windows
-        )
-        if len(roots) * len(symbols) > max_windows:
-            raise BackfillInspectionLimit("requested windows exceed inspection limit")
-    except BackfillInspectionLimit:
-        report["truncated"] = True
-        return finish("WINDOW_LIMIT")
-    except (DataError, ValueError, OSError):
-        return finish("INVALID_REQUEST")
-    try:
-        ledger = Ledger.open(
-            ledger_path,
-            provider=provider,
-            family=family,
-            category=category,
-            frequency=frequency,
-            max_bytes=max_ledger_bytes,
-        )
-    except BackfillInspectionLimit:
-        return finish("LEDGER_BYTE_LIMIT")
-    except (DataError, OSError, ValueError, RecursionError):
-        return finish("LEDGER_UNREADABLE_OR_INVALID")
-    report["ledger_sha256"] = ledger.source_sha256
-    if ledger.source_sha256 is None:
-        return finish("LEDGER_MISSING")
+def _plan_requested_roots(
+    *,
+    provider: str,
+    family: CryptoFamily,
+    symbols: Sequence[str],
+    quote: str,
+    frequency: str,
+    start: date,
+    end: date,
+    now: datetime,
+    max_windows: int,
+) -> Sequence[BackfillWindow]:
+    """Check each symbol, then plan the root windows within the window limit."""
+    for symbol in symbols:
+        split_symbol(symbol, quote=quote)
+    roots = plan_windows(
+        provider, family, frequency, start=start, end=end, now=now, max_windows=max_windows
+    )
+    if len(roots) * len(symbols) > max_windows:
+        raise BackfillInspectionLimit("requested windows exceed inspection limit")
+    return roots
+
+
+def _requested_leaves(
+    report: dict[str, Any],
+    ledger: Ledger,
+    symbols: Sequence[str],
+    roots: Sequence[BackfillWindow],
+    *,
+    max_windows: int,
+) -> list[tuple[str, BackfillWindow]]:
+    """Walk the recorded splits under each root, counting visits on the report."""
 
     def visit() -> None:
         if report["window_visits"] >= max_windows:
@@ -155,18 +127,30 @@ def inspect_backfill(
         report["window_visits"] += 1
 
     leaves: list[tuple[str, BackfillWindow]] = []
-    try:
-        for symbol in symbols:
-            for window in roots:
-                leaves.extend(
-                    (symbol, leaf) for leaf in ledger.requested_leaves(symbol, window, visit=visit)
-                )
-    except BackfillInspectionLimit:
-        report["truncated"] = True
-        return finish("WINDOW_LIMIT")
-    except (DataError, ValueError, RecursionError):
-        return finish("TOPOLOGY_OR_ENTRY_INVALID")
+    for symbol in symbols:
+        for window in roots:
+            leaves.extend(
+                (symbol, leaf) for leaf in ledger.requested_leaves(symbol, window, visit=visit)
+            )
+    return leaves
 
+
+def _inspect_windows(
+    report: dict[str, Any],
+    ledger: Ledger,
+    leaves: Sequence[tuple[str, BackfillWindow]],
+    *,
+    provider: str,
+    family: CryptoFamily,
+    category: str,
+    frequency: str,
+    quote: str,
+    now: datetime,
+    budget: ArtifactVerificationBudget,
+    metadata_budget: MetadataVerificationBudget,
+    load_store: Callable[[], CryptoBulkStore],
+) -> tuple[list[dict[str, Any]], bool]:
+    """Add one row per leaf; return the verified rows and whether any check was blocked."""
     store: CryptoBulkStore | None = None
     storage_failed = False
     blocked = False
@@ -237,6 +221,20 @@ def inspect_backfill(
         else:
             raise AssertionError("requested leaves must not retain split state")
         report["windows"].append(row)
+    return verified, blocked
+
+
+def _ledger_unchanged(
+    ledger: Ledger,
+    ledger_path: Path,
+    *,
+    provider: str,
+    family: CryptoFamily,
+    category: str,
+    frequency: str,
+    max_ledger_bytes: int,
+) -> bool:
+    """Read the progress file again; unreadable counts as changed."""
     try:
         current = Ledger.open(
             ledger_path,
@@ -246,9 +244,19 @@ def inspect_backfill(
             frequency=frequency,
             max_bytes=max_ledger_bytes,
         )
-        unchanged = current.source_sha256 == ledger.source_sha256
+        return current.source_sha256 == ledger.source_sha256
     except (DataError, OSError, ValueError, RecursionError):
-        unchanged = False
+        return False
+
+
+def _conclude(
+    report: dict[str, Any],
+    *,
+    unchanged: bool,
+    verified: Sequence[dict[str, Any]],
+    blocked: bool,
+) -> str:
+    """Count the rows, set the advice on the report and return the reason."""
     report["ledger_unchanged_at_recheck"] = unchanged
     report["counts"] = {
         state: sum(r["status"] == state for r in report["windows"])
@@ -268,11 +276,11 @@ def inspect_backfill(
     if not unchanged:
         report["next_action"] = "repeat_inspection_after_progress_change"
         report["resume_evidence"] = "stale"
-        return finish("LEDGER_CHANGED_DURING_INSPECTION")
+        return "LEDGER_CHANGED_DURING_INSPECTION"
     if blocked:
         report["resume_evidence"] = "blocked"
         report["next_action"] = "reconcile_storage_evidence_and_inspection_limits"
-        return finish("RETAINED_EVIDENCE_NOT_VERIFIED")
+        return "RETAINED_EVIDENCE_NOT_VERIFIED"
     report["inspection_state"] = "complete"
     report["resume_evidence"] = "recorded_completions_verified_only"
     report["next_action"] = (
@@ -280,7 +288,24 @@ def inspect_backfill(
         if report["counts"]["pending_unrecorded"] or report["counts"]["recorded_failure"]
         else "no_unfinished_work_recorded_for_request"
     )
-    report["safe_next_command_argv"] = [
+    return "INSPECTION_COMPLETE"
+
+
+def _dry_run_argv(
+    *,
+    provider: str,
+    family: CryptoFamily,
+    symbols: Sequence[str],
+    quote: str,
+    category: str,
+    frequency: str,
+    start: date,
+    end: date,
+    ledger_path: Path,
+    max_verify_artifact_bytes: int,
+) -> list[str]:
+    """The advisory resume command, dry run only."""
+    return [
         "alpha",
         "crypto-data",
         "backfill",
@@ -305,4 +330,150 @@ def inspect_backfill(
         "--dry-run",
         "--json",
     ]
-    return finish("INSPECTION_COMPLETE")
+
+
+def inspect_backfill(
+    *,
+    provider: str,
+    family: CryptoFamily,
+    symbols: Sequence[str],
+    quote: str,
+    category: str,
+    frequency: str,
+    start: date,
+    end: date,
+    ledger_path: Path,
+    now: datetime,
+    max_ledger_bytes: int,
+    max_windows: int,
+    max_verify_artifact_bytes: int,
+    load_store: Callable[[], CryptoBulkStore],
+    max_verify_metadata_bytes: int = DEFAULT_METADATA_READ_BYTES,
+) -> dict[str, Any]:
+    """Inspect one requested scope without writes or calls; resume remains advisory.
+
+    Limits cover ledger bytes, topology visits, artifact hashes and manifest/retirement JSON.
+    Config/identity queries, decoded-object overhead and wall time remain outside the counters.
+    No return value authorizes retries, quota use, acquisition or research.
+    """
+    for limit in (
+        max_ledger_bytes,
+        max_windows,
+        max_verify_artifact_bytes,
+        max_verify_metadata_bytes,
+    ):
+        if type(limit) is not int or limit < 1:
+            raise DataError("backfill inspection limits must be positive integers")
+    if now.tzinfo is None:
+        raise DataError("backfill inspection time must be timezone-aware")
+    budget = ArtifactVerificationBudget(max_verify_artifact_bytes)
+    metadata_budget = MetadataVerificationBudget(max_verify_metadata_bytes)
+    report = _new_report(
+        provider=provider,
+        family=family,
+        category=category,
+        frequency=frequency,
+        quote=quote,
+        start=start,
+        end=end,
+        now=now,
+        max_ledger_bytes=max_ledger_bytes,
+        max_windows=max_windows,
+        max_verify_artifact_bytes=max_verify_artifact_bytes,
+        max_verify_metadata_bytes=max_verify_metadata_bytes,
+        metadata_json_nesting=metadata_budget.max_depth,
+    )
+
+    def finish(reason: str) -> dict[str, Any]:
+        report["reason"] = reason
+        report["artifact_bytes_reserved"] = budget.reserved_bytes
+        report["artifact_bytes_read"] = budget.bytes_read
+        report["artifact_verification_aborted"] = budget.failed
+        report["metadata_bytes_reserved"] = metadata_budget.reserved_bytes
+        report["metadata_bytes_read"] = metadata_budget.bytes_read
+        report["metadata_verification_aborted"] = metadata_budget.failed
+        return report
+
+    if not symbols or len(symbols) > max_windows or len(set(symbols)) != len(symbols):
+        return finish("INVALID_SYMBOLS_OR_WINDOW_LIMIT")
+    report["scope"]["symbols"] = list(symbols)
+    try:
+        roots = _plan_requested_roots(
+            provider=provider,
+            family=family,
+            symbols=symbols,
+            quote=quote,
+            frequency=frequency,
+            start=start,
+            end=end,
+            now=now,
+            max_windows=max_windows,
+        )
+    except BackfillInspectionLimit:
+        report["truncated"] = True
+        return finish("WINDOW_LIMIT")
+    except (DataError, ValueError, OSError):
+        return finish("INVALID_REQUEST")
+    try:
+        ledger = Ledger.open(
+            ledger_path,
+            provider=provider,
+            family=family,
+            category=category,
+            frequency=frequency,
+            max_bytes=max_ledger_bytes,
+        )
+    except BackfillInspectionLimit:
+        return finish("LEDGER_BYTE_LIMIT")
+    except (DataError, OSError, ValueError, RecursionError):
+        return finish("LEDGER_UNREADABLE_OR_INVALID")
+    report["ledger_sha256"] = ledger.source_sha256
+    if ledger.source_sha256 is None:
+        return finish("LEDGER_MISSING")
+
+    try:
+        leaves = _requested_leaves(report, ledger, symbols, roots, max_windows=max_windows)
+    except BackfillInspectionLimit:
+        report["truncated"] = True
+        return finish("WINDOW_LIMIT")
+    except (DataError, ValueError, RecursionError):
+        return finish("TOPOLOGY_OR_ENTRY_INVALID")
+
+    verified, blocked = _inspect_windows(
+        report,
+        ledger,
+        leaves,
+        provider=provider,
+        family=family,
+        category=category,
+        frequency=frequency,
+        quote=quote,
+        now=now,
+        budget=budget,
+        metadata_budget=metadata_budget,
+        load_store=load_store,
+    )
+    unchanged = _ledger_unchanged(
+        ledger,
+        ledger_path,
+        provider=provider,
+        family=family,
+        category=category,
+        frequency=frequency,
+        max_ledger_bytes=max_ledger_bytes,
+    )
+    reason = _conclude(report, unchanged=unchanged, verified=verified, blocked=blocked)
+    if reason == "INSPECTION_COMPLETE":
+        report["safe_next_command_argv"] = _dry_run_argv(
+            provider=provider,
+            family=family,
+            symbols=symbols,
+            quote=quote,
+            category=category,
+            frequency=frequency,
+            start=start,
+            end=end,
+            ledger_path=ledger_path,
+            max_verify_artifact_bytes=max_verify_artifact_bytes,
+        )
+    return finish(reason)

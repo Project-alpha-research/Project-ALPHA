@@ -2,8 +2,9 @@
 
 Scope: ``CLAUDE.md``, ``AGENTS.md``, every ``CONTEXT.md``, ``docs/reference/**/*.md`` (not the
 dated logs ``owner-decisions*.md`` and ``file-system-measurement.md``), ``.claude/agents/*.md``,
-``.claude/rules/*.md``, ``.claude/skills/*/SKILL.md`` and the READMEs of ``apps/*`` and
-``packages/*``. Fenced code blocks are skipped, as in ``test_docs_links``.
+``.claude/rules/*.md``, ``.claude/skills/*/SKILL.md``, ``docs/roadmap/refactors/*.md`` and the
+READMEs of ``apps/*`` and ``packages/*``. Fenced code blocks are skipped, as in
+``test_docs_links``.
 
 Each inline code span is checked. A span with no space:
 
@@ -105,6 +106,8 @@ def in_scope(path: str) -> bool:
         return True
     if path.startswith("docs/reference/") and name.endswith(".md"):
         return not name.startswith("owner-decisions") and name not in DATED_LOGS
+    if posixpath.dirname(path) == "docs/roadmap/refactors":
+        return name.endswith(".md")
     if len(parts) == 3 and parts[0] == ".claude" and parts[1] in ("agents", "rules"):
         return name.endswith(".md")
     if len(parts) == 4 and parts[:2] == [".claude", "skills"]:
@@ -255,6 +258,7 @@ def test_may_be_absent_only_shrinks() -> None:
 def test_context_pages_name_what_exists() -> None:
     scope = pages()
     assert "CLAUDE.md" in scope and "CONTEXT.md" in scope
+    assert "docs/roadmap/refactors/README.md" in scope
     assert not any("owner-decisions" in p for p in scope)
     problems = [problem for page in scope for problem in page_problems(page)]
     assert not problems, f"{len(problems)} names that do not exist. {FIX}\n" + "\n".join(problems)

@@ -48,16 +48,6 @@
     ]
   },
   {
-    "path": "apps/alpha-cli/src/alpha_cli/_crypto_backfill_inspection.py",
-    "file_name": "_crypto_backfill_inspection.py",
-    "functions": [
-      {
-        "name": "inspect_backfill",
-        "complexity": 68
-      }
-    ]
-  },
-  {
     "path": "apps/alpha-cli/src/alpha_cli/_factor_eval_screen.py",
     "file_name": "_factor_eval_screen.py",
     "functions": [

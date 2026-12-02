@@ -4,8 +4,8 @@
 
 ## Scope
 
-`tests/fixtures/code-size-baseline.json` caps 94 functions over the 150-line limit (2026-11-14, `def` line
-to last line; `tests/unit/test_code_size.py` enforces it): 52 of 151-200 lines, 31 of 201-300,
+On 2026-11-14 `tests/fixtures/code-size-baseline.json` capped 94 functions over the then 150-line limit (`def` line
+to last line; `tests/unit/test_code_size.py` now enforces 80): 52 of 151-200 lines, 31 of 201-300,
 11 over 300, 20,661 lines in all. Largest: `_suite.py::build_suite_plan` 889,
 `alpha_qlib_worker/real.py::_fold_model` 394, `tabular_adapters.py::fit_tabular` 329,
 `research_intake.py::draft_exploration_contract` 325, `_artifacts.py::write_execution_trace` 325,
@@ -56,7 +56,7 @@ parameters (`crypto_data_cmds.py::_acquire_result` takes 22).
    `_implementation_hashes` and `_byte_code_hash` untouched, and no research approval changes.
    Superseded: `research_cmds.py`, those functions and the golden test were deleted by research-commands-gone.
 3. **The rest of the unbound group** only when a feature edits the function: the feature's pull
-   request splits it below 150 lines (the size test then requires removing its baseline entry).
+   request splits it to 80 lines or fewer (the size test then requires removing its baseline entry).
 4. **Bound groups** in a renewal window the owner chooses (`_artifacts.py`,
    `artifact_contract.py`, native files) or a research re-approval the owner schedules
    (`alpha_research`; `research_intake.py` was deleted by research-helpers-gone).

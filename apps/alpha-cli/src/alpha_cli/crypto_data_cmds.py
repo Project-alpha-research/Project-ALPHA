@@ -35,7 +35,7 @@ from alpha_cli._crypto_asset_master_sources import (
     builtin_asset_master,
     verify_asset_master_sources,
 )
-from alpha_cli._crypto_bulk_access import BulkVolumeUnconfigured, _asset_master_root, _snapshot_root
+from alpha_cli._crypto_bulk_access import BulkVolumeUnconfigured, _asset_master_root
 from alpha_cli._crypto_bulk_access import _bulk_store as _bulk_store
 from alpha_cli._crypto_cli_io import _emit, _family, _now
 from alpha_cli._crypto_fetch_binance import _fetch_binance
@@ -52,7 +52,6 @@ from alpha_cli._crypto_fetch_result import (
 )
 from alpha_cli._crypto_snapshot_files import (
     _SHA256,
-    _integrity_verified_snapshot,
     _qualified_normalized_frame,
     _read_asset_master,
     _verified_asset_master,
@@ -63,6 +62,7 @@ from alpha_cli._crypto_snapshot_files import (
 from alpha_cli._crypto_snapshot_members import (
     resolve_creation_members,
 )
+from alpha_cli.crypto_storage_cmds import storage_app
 from alpha_core import DataError
 from alpha_core.config import AlphaSettings
 from alpha_data.crypto.asset_master import (
@@ -98,6 +98,11 @@ from alpha_data.crypto.verification import DEFAULT_METADATA_READ_BYTES
 crypto_data_app = typer.Typer(
     help="Provider-native crypto acquisition, qualification, snapshots, and storage."
 )
+_acquire_app = typer.Typer()
+_quality_app = typer.Typer()
+_feature_app = typer.Typer()
+_snapshot_app = typer.Typer()
+_backfill_app = typer.Typer()
 
 # Historical test and composition seams remain available while implementation lives privately.
 _bybit_plan = bybit_plan
@@ -385,231 +390,6 @@ def market_catalog(
             "total_matches": len(matches),
             "markets": matches[:limit],
             "next_action": "Select a pair, then acquire its exact venue and interval history.",
-        },
-        json_out=json_out,
-    )
-
-
-def _storage_blocker(message: str) -> str:
-    if "free-space reserve" in message:
-        return "bulk_storage_reserve_blocked"
-    if "disposable" in message:
-        return "bulk_cloud_root_disposable"
-    if "cloud bulk root" in message and ("identity" in message or "symlink" in message):
-        return "bulk_cloud_root_identity_mismatch"
-    if "configuration" in message or "cannot also configure" in message:
-        return "bulk_storage_configuration_invalid"
-    if "not mounted" in message:
-        return "bulk_volume_not_mounted"
-    if "UUID" in message:
-        return "bulk_volume_uuid_mismatch"
-    if "reserve" in message:
-        return "bulk_storage_reserve_blocked"
-    if "writable" in message:
-        return "bulk_volume_not_writable"
-    return "bulk_storage_verification_failed"
-
-
-@crypto_data_app.command("storage")
-def storage(
-    json_out: bool = typer.Option(False, "--json", help="emit JSON"),
-    metadata_only: bool = typer.Option(
-        False, "--metadata-only", help="mounted identity and metadata only"
-    ),
-) -> None:
-    """Verify the configured bulk identity and inventory without probing providers."""
-    from alpha_cli.crypto_bulk_store import ConfiguredCryptoBulkStore
-
-    settings = AlphaSettings()
-    label = settings.bulk_data_dir.name or "bulk"
-    backend = settings.bulk_storage_backend
-    try:
-        store = _bulk_store()
-        label = store.bulk_root.name or "bulk"
-        backend = "cloud_root_identity" if store.cloud_root_identity else "macos_volume_uuid"
-        capacity = (
-            store.verify_readable() if metadata_only else store.verify_ready(required_bytes=0)
-        )
-        inventory = store.metadata_inventory() if metadata_only else store.inventory()
-        advisory = (
-            store.low_space_advisory(capacity)
-            if isinstance(store, ConfiguredCryptoBulkStore)
-            else None
-        )
-    except BulkVolumeUnconfigured:
-        _emit(
-            {
-                "state": "blocked",
-                "blocker": "bulk_volume_uuid_not_configured",
-                "identity_backend": backend,
-                "bulk_root_label": label,
-                "manifest_count": 0,
-                "cache_bytes": 0,
-                "next_action": "Configure a reviewed Mac volume or an explicit durable cloud root.",
-            },
-            json_out=json_out,
-        )
-        return
-    except DataError as exc:
-        if "cloud control_root" in str(exc):
-            backend = "cloud_root_identity"
-        blocker = _storage_blocker(str(exc))
-        _emit(
-            {
-                "state": "blocked",
-                "blocker": blocker,
-                "identity_backend": backend,
-                "bulk_root_label": label,
-                "manifest_count": 0,
-                "cache_bytes": 0,
-                "next_action": (
-                    "REFUSED: free space is below the configured reserve. " + str(exc)
-                    if blocker == "bulk_storage_reserve_blocked"
-                    else "Resolve the configured storage identity or capacity, then recheck."
-                ),
-            },
-            json_out=json_out,
-        )
-        return
-    _emit(
-        {
-            "state": "ready",
-            "identity_backend": backend,
-            "verification": "metadata_only" if metadata_only else "artifact_verified",
-            "blocker": None,
-            "bulk_root_label": label,
-            "free_bytes": capacity.free_bytes,
-            "total_bytes": capacity.total_bytes,
-            "reserve_fraction": store.reserve_fraction,
-            "minimum_free_bytes": store.minimum_free_bytes,
-            "manifest_count": len(inventory),
-            "cache_bytes": store.cache_size(),
-            "next_action": (advisory + " " if advisory else "")
-            + (
-                "Mounted identity and discovery metadata checked; "
-                "run storage-verify for an artifact audit."
-                if metadata_only
-                else "Estimate one bounded dataset acquisition."
-            ),
-        },
-        json_out=json_out,
-    )
-
-
-@crypto_data_app.command("storage-inventory")
-def storage_inventory(json_out: bool = typer.Option(False, "--json", help="emit JSON")) -> None:
-    """Inventory immutable artifacts and removable cache without exposing private paths."""
-    try:
-        store = _bulk_store()
-    except BulkVolumeUnconfigured:
-        _emit(
-            {
-                "manifest_count": 0,
-                "snapshot_count": 0,
-                "counts_by_kind": {},
-                "bytes_by_kind": {},
-                "cache_bytes": 0,
-                "staging_count": 0,
-                "private_paths_exposed": False,
-                "next_action": "Configure the reviewed Expansion volume UUID.",
-            },
-            json_out=json_out,
-        )
-        return
-    except DataError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    try:
-        store.verify_ready(required_bytes=0)
-        inventory = store.inventory(include_retired=True)
-        counts: dict[str, int] = {}
-        artifact_bytes: dict[str, int] = {}
-        for manifest in inventory:
-            kind = str(manifest.get("artifact_kind", "unknown"))
-            counts[kind] = counts.get(kind, 0) + 1
-            size = manifest.get("artifact_bytes")
-            if not isinstance(size, int) or isinstance(size, bool):
-                raise DataError("crypto manifest artifact size is invalid")
-            artifact_bytes[kind] = artifact_bytes.get(kind, 0) + size
-        snapshots = (
-            tuple(sorted(_snapshot_root().glob("*.json"))) if _snapshot_root().exists() else ()
-        )
-    except DataError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    _emit(
-        {
-            "manifest_count": len(inventory),
-            "snapshot_count": len(snapshots),
-            "counts_by_kind": counts,
-            "bytes_by_kind": artifact_bytes,
-            "cache_bytes": store.cache_size(),
-            "staging_count": len(tuple(store.staging_root.rglob("staging.json")))
-            + len(tuple(store.staging_root.rglob("download.json"))),
-            "private_paths_exposed": False,
-            "next_action": "Run storage-verify before relying on frozen snapshots.",
-        },
-        json_out=json_out,
-    )
-
-
-@crypto_data_app.command("storage-verify")
-def storage_verify(json_out: bool = typer.Option(False, "--json", help="emit JSON")) -> None:
-    """Re-hash every manifest artifact and rederive every frozen snapshot membership."""
-    try:
-        store = _bulk_store()
-        store.verify_ready(required_bytes=0)
-        inventory = store.inventory(include_retired=True)
-        snapshot_count = 0
-        eligible_count = 0
-        asset_master_count = 0
-        if _asset_master_root().exists():
-            for path in sorted(_asset_master_root().glob("*.json")):
-                master = _read_asset_master(path.stem)
-                if master.version != path.stem:
-                    raise DataError("crypto asset-master filename identity is mismatched")
-                asset_master_count += 1
-        if _snapshot_root().exists():
-            for path in sorted(_snapshot_root().glob("*.json")):
-                snapshot, eligible = _integrity_verified_snapshot(path.stem)
-                snapshot_count += 1
-                eligible_count += int(eligible and snapshot.snapshot_id == path.stem)
-    except DataError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    _emit(
-        {
-            "state": "verified",
-            "manifest_count": len(inventory),
-            "snapshot_count": snapshot_count,
-            "research_eligible_snapshot_count": eligible_count,
-            "asset_master_count": asset_master_count,
-            "cache_bytes": store.cache_size(),
-            "private_paths_exposed": False,
-            "next_action": "Continue with one bounded acquisition or exact snapshot selection.",
-        },
-        json_out=json_out,
-    )
-
-
-@crypto_data_app.command("cache-clean")
-def cache_clean(
-    confirm: bool = typer.Option(False, "--confirm", help="confirm disposable cache deletion"),
-    json_out: bool = typer.Option(False, "--json", help="emit JSON"),
-) -> None:
-    """Delete only the explicitly disposable external cache; immutable data is untouched."""
-    if not confirm:
-        raise typer.BadParameter("--confirm is required to delete the removable cache")
-    try:
-        store = _bulk_store()
-        store.verify_ready(required_bytes=0)
-        removed = store.clean_cache()
-    except DataError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    _emit(
-        {
-            "state": "cleaned",
-            "removed_bytes": removed,
-            "immutable_artifacts_removed": 0,
-            "private_paths_exposed": False,
-            "next_action": "Run storage-inventory to confirm current capacity.",
         },
         json_out=json_out,
     )
@@ -1036,7 +816,7 @@ def _acquire_result(
     }
 
 
-@crypto_data_app.command("acquire")
+@_acquire_app.command("acquire")
 def acquire(
     provider: str,
     family: str,
@@ -1076,7 +856,7 @@ def acquire(
     _emit(result, json_out=json_out)
 
 
-@crypto_data_app.command("coverage")
+@_quality_app.command("coverage")
 def coverage(
     json_out: bool = typer.Option(False, "--json", help="emit JSON"),
     metadata_only: bool = typer.Option(
@@ -1130,7 +910,7 @@ def coverage(
     )
 
 
-@crypto_data_app.command("quality")
+@_quality_app.command("quality")
 def quality(
     manifest_id: str,
     json_out: bool = typer.Option(False, "--json", help="emit JSON"),
@@ -1265,7 +1045,7 @@ def _create_feature(
     )
 
 
-@crypto_data_app.command("feature-create")
+@_feature_app.command("feature-create")
 def feature_create(
     feature_name: str,
     inputs: Annotated[
@@ -1314,7 +1094,7 @@ def feature_create(
     _emit(result, json_out=json_out)
 
 
-@crypto_data_app.command("features")
+@_feature_app.command("features")
 def features(json_out: bool = typer.Option(False, "--json", help="emit JSON")) -> None:
     """List immutable derived crypto features after full lineage re-verification."""
     try:
@@ -1355,7 +1135,7 @@ def features(json_out: bool = typer.Option(False, "--json", help="emit JSON")) -
     )
 
 
-@crypto_data_app.command("feature-show")
+@_feature_app.command("feature-show")
 def feature_show(
     manifest_id: str,
     json_out: bool = typer.Option(False, "--json", help="emit JSON"),
@@ -1376,7 +1156,7 @@ _DEFAULT_BINANCE_HOURLY_SCOPES: Final = (
 )
 
 
-@crypto_data_app.command("asset-master-create")
+@_snapshot_app.command("asset-master-create")
 def asset_master_create(
     coingecko_manifest_id: Annotated[
         str, typer.Option("--coingecko-manifest-id", help="qualified asset_metadata manifest")
@@ -1431,7 +1211,7 @@ def asset_master_create(
     )
 
 
-@crypto_data_app.command("asset-master-verify")
+@_snapshot_app.command("asset-master-verify")
 def asset_master_verify(
     version: str,
     json_out: bool = typer.Option(False, "--json", help="emit JSON"),
@@ -1457,7 +1237,7 @@ def asset_master_verify(
     )
 
 
-@crypto_data_app.command("asset-masters")
+@_snapshot_app.command("asset-masters")
 def asset_masters(json_out: bool = typer.Option(False, "--json", help="emit JSON")) -> None:
     """List verified asset masters without exposing internal paths or requiring opaque input."""
     try:
@@ -1502,7 +1282,7 @@ def asset_masters(json_out: bool = typer.Option(False, "--json", help="emit JSON
     )
 
 
-@crypto_data_app.command("snapshot-create")
+@_snapshot_app.command("snapshot-create")
 def snapshot_create(
     manifest_ids: Annotated[
         list[str], typer.Option("--manifest-id", help="normalized manifest id")
@@ -1546,7 +1326,7 @@ def snapshot_create(
     )
 
 
-@crypto_data_app.command("snapshot-verify")
+@_snapshot_app.command("snapshot-verify")
 def snapshot_verify(
     snapshot_id: str,
     required_families: Annotated[
@@ -1619,7 +1399,7 @@ def _backfill_acquire(
         raise DataError(str(exc)) from exc
 
 
-@crypto_data_app.command("backfill")
+@_backfill_app.command("backfill")
 def backfill(
     provider: str,
     family: str,
@@ -1713,7 +1493,7 @@ def backfill(
         raise typer.Exit(code=1)
 
 
-@crypto_data_app.command("backfill-status")
+@_backfill_app.command("backfill-status")
 def backfill_status(
     provider: str,
     family: str,
@@ -1769,3 +1549,11 @@ def backfill_status(
     _emit(summary, json_out=json_out)
     if summary["inspection_state"] != "complete":
         raise typer.Exit(code=1)
+
+
+crypto_data_app.add_typer(storage_app)
+crypto_data_app.add_typer(_acquire_app)
+crypto_data_app.add_typer(_quality_app)
+crypto_data_app.add_typer(_feature_app)
+crypto_data_app.add_typer(_snapshot_app)
+crypto_data_app.add_typer(_backfill_app)

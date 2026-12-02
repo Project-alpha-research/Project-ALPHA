@@ -393,7 +393,7 @@ forbidden_modules = [
     "alpha_cli.assistant_cmds", "alpha_cli.backtest_cmds", "alpha_cli.chart_cmds",
     "alpha_cli.confirm_cmds", "alpha_cli.context_cmds", "alpha_cli.context_derived_cmds",
     "alpha_cli.context_free_cmds", "alpha_cli.context_sources_cmds", "alpha_cli.crypto_data_cmds",
-    "alpha_cli.data_cmds", "alpha_cli.data_update_cmds",
+    "alpha_cli.crypto_storage_cmds", "alpha_cli.data_cmds", "alpha_cli.data_update_cmds",
     "alpha_cli.figures_cmds", "alpha_cli.follow_cmds", "alpha_cli.forecast_cmds",
     "alpha_cli.home_cmds", "alpha_cli.idea_cmds", "alpha_cli.info_cmds", "alpha_cli.jobs_cmds",
     "alpha_cli.labels_cmds", "alpha_cli.ledger_cmds", "alpha_cli.library_cmds",
@@ -460,7 +460,7 @@ forbidden_modules = [
     "alpha_cli.assistant_cmds", "alpha_cli.backtest_cmds", "alpha_cli.chart_cmds",
     "alpha_cli.confirm_cmds", "alpha_cli.context_cmds", "alpha_cli.context_derived_cmds",
     "alpha_cli.context_free_cmds", "alpha_cli.context_sources_cmds", "alpha_cli.crypto_data_cmds",
-    "alpha_cli.data_cmds", "alpha_cli.data_update_cmds",
+    "alpha_cli.crypto_storage_cmds", "alpha_cli.data_cmds", "alpha_cli.data_update_cmds",
     "alpha_cli.figures_cmds", "alpha_cli.follow_cmds", "alpha_cli.forecast_cmds",
     "alpha_cli.home_cmds", "alpha_cli.idea_cmds", "alpha_cli.info_cmds", "alpha_cli.jobs_cmds",
     "alpha_cli.labels_cmds", "alpha_cli.ledger_cmds", "alpha_cli.library_cmds",
@@ -581,8 +581,9 @@ layers = [
     alpha_cli.assistant_cmds : alpha_cli.backtest_cmds : alpha_cli.backtest_cross_sectional_cmds :
     alpha_cli.chart_cmds : alpha_cli.confirm_cmds : alpha_cli.context_cmds :
     alpha_cli.context_derived_cmds : alpha_cli.context_free_cmds : alpha_cli.context_sources_cmds :
-    alpha_cli.crypto_data_cmds : alpha_cli.data_cmds : alpha_cli.data_display_cmds :
-    alpha_cli.data_snapshots_cmds : alpha_cli.data_universe_cmds : alpha_cli.data_update_cmds :
+    alpha_cli.crypto_data_cmds : alpha_cli.crypto_storage_cmds : alpha_cli.data_cmds :
+    alpha_cli.data_display_cmds : alpha_cli.data_snapshots_cmds : alpha_cli.data_universe_cmds :
+    alpha_cli.data_update_cmds :
     alpha_cli.figures_cmds : alpha_cli.follow_cmds : alpha_cli.forecast_cmds : alpha_cli.home_cmds :
     alpha_cli.idea_cmds : alpha_cli.info_cmds : alpha_cli.jobs_cmds : alpha_cli.labels_cmds :
     alpha_cli.ledger_cmds : alpha_cli.library_cmds : alpha_cli.library_papers_cmds :

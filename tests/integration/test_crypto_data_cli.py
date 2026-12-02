@@ -15,6 +15,7 @@ from alpha_cli import (
     _crypto_fetch_geckoterminal,
     _crypto_snapshot_files,
     crypto_data_cmds,
+    crypto_storage_cmds,
 )
 from alpha_cli.main import app
 from alpha_core import DataError
@@ -157,8 +158,8 @@ def test_crypto_storage_inventory_verify_and_confirmed_cache_cleanup(
     protected = store.bulk_root / "normalized" / "protected.parquet"
     protected.parent.mkdir()
     protected.write_bytes(b"protected")
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
-    monkeypatch.setattr(crypto_data_cmds, "_snapshot_root", lambda: tmp_path / "snapshots")
+    monkeypatch.setattr(crypto_storage_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(crypto_storage_cmds, "_snapshot_root", lambda: tmp_path / "snapshots")
 
     inventory = runner.invoke(app, ["crypto-data", "storage-inventory", "--json"])
     verified = runner.invoke(app, ["crypto-data", "storage-verify", "--json"])
@@ -192,7 +193,6 @@ def test_cross_provider_asset_master_freezes_verifies_and_binds_snapshot(
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_fetch_geckoterminal, "_pause_geckoterminal_page", lambda: None)
     monkeypatch.setattr(crypto_data_cmds, "_asset_master_root", lambda: tmp_path / "masters")
-    monkeypatch.setattr(crypto_data_cmds, "_snapshot_root", lambda: tmp_path / "snapshots")
     monkeypatch.setattr(_crypto_snapshot_files, "_bulk_store", lambda: store)
     monkeypatch.setattr(_crypto_snapshot_files, "_asset_master_root", lambda: tmp_path / "masters")
     monkeypatch.setattr(_crypto_snapshot_files, "_snapshot_root", lambda: tmp_path / "snapshots")
@@ -885,8 +885,8 @@ def test_storage_inventory_rejects_unsized_manifest(
         minimum_free_bytes=100,
     )
     store.bulk_root.mkdir()
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: store)
-    monkeypatch.setattr(crypto_data_cmds, "_snapshot_root", lambda: tmp_path / "snapshots")
+    monkeypatch.setattr(crypto_storage_cmds, "_bulk_store", lambda: store)
+    monkeypatch.setattr(crypto_storage_cmds, "_snapshot_root", lambda: tmp_path / "snapshots")
     monkeypatch.setattr(
         CryptoBulkStore, "inventory", lambda _self, **_kwargs: ({"artifact_kind": "normalized"},)
     )

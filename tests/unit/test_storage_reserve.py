@@ -15,7 +15,7 @@ from alpha_cli.crypto_bulk_store import (
     OwnerStorageReserveV1,
     configured_crypto_bulk_store,
 )
-from alpha_cli.crypto_data_cmds import _storage_blocker
+from alpha_cli.crypto_storage_cmds import _storage_blocker
 from alpha_core import DataError
 from alpha_data.crypto.storage import Capacity
 

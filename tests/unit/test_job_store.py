@@ -13,10 +13,12 @@ from typing import cast
 import pytest
 
 from alpha_cli.home_db import DATABASE_NAME
+from alpha_cli.job_rows import JobStatus
 from alpha_cli.job_store import JobStore
 from alpha_core import DataError
 
 JOB_ID = "d5429915-8f7a-430b-b575-0667873179ab"
+RUN_ID = "0123456789abcdef"
 START = datetime(2026, 7, 19, 10, 0, tzinfo=UTC)
 
 
@@ -79,6 +81,57 @@ def test_finished_job_refuses_a_status_change_or_an_added_result(tmp_path: Path)
     job = store.get_job(JOB_ID)
     assert job["status"] == "succeeded"
     assert job["last_sequence"] == 3
+
+
+def test_job_id_that_already_exists_is_refused(tmp_path: Path) -> None:
+    store = JobStore(tmp_path)
+    store.create_job(kind="test", request={}, job_id=JOB_ID, at=START)
+    with pytest.raises(DataError, match="already exists"):
+        store.create_job(kind="test", request={}, job_id=JOB_ID)
+
+
+def test_reserved_created_event_type_is_refused(tmp_path: Path) -> None:
+    store = JobStore(tmp_path)
+    store.create_job(kind="test", request={}, job_id=JOB_ID, at=START)
+    with pytest.raises(DataError, match="event type"):
+        store.append_job_event(JOB_ID, event_type="created", payload={})
+
+
+def test_unknown_job_status_is_refused(tmp_path: Path) -> None:
+    store = JobStore(tmp_path)
+    store.create_job(kind="test", request={}, job_id=JOB_ID, at=START)
+    with pytest.raises(DataError, match="unsupported job status"):
+        store.set_job_status(JOB_ID, cast(JobStatus, "unknown"))
+
+
+def test_failed_job_needs_a_terminal_error(tmp_path: Path) -> None:
+    store = JobStore(tmp_path)
+    store.create_job(kind="test", request={}, job_id=JOB_ID, at=START)
+    with pytest.raises(DataError, match="requires terminal_error"):
+        store.set_job_status(JOB_ID, "failed")
+
+
+def test_error_and_result_run_are_only_allowed_on_failed_and_succeeded_jobs(
+    tmp_path: Path,
+) -> None:
+    run_dir = tmp_path / "runs" / RUN_ID
+    run_dir.mkdir(parents=True)
+    (run_dir / "manifest.json").write_text("{}", encoding="utf-8")
+    store = JobStore(tmp_path)
+    store.create_job(kind="test", request={}, job_id=JOB_ID, at=START)
+    with pytest.raises(DataError, match="only valid for failed"):
+        store.set_job_status(JOB_ID, "running", terminal_error="bad")
+    with pytest.raises(DataError, match="only valid for succeeded"):
+        store.set_job_status(JOB_ID, "running", result_run_id=RUN_ID)
+    assert store.get_job(JOB_ID)["status"] == "queued"
+
+
+def test_invalid_job_transition_is_refused(tmp_path: Path) -> None:
+    store = JobStore(tmp_path)
+    store.create_job(kind="test", request={}, job_id=JOB_ID, at=START)
+    with pytest.raises(DataError, match="invalid job transition"):
+        store.set_job_status(JOB_ID, "succeeded", at=START)
+    assert store.get_job(JOB_ID)["status"] == "queued"
 
 
 def test_concurrent_direct_heavyweight_requests_admit_exactly_one(tmp_path: Path) -> None:

@@ -114,13 +114,13 @@ gauntlet and is not promotion-eligible. Single-asset ML equivalence is also not 
 Shelved (2026-11-14, triage card A): not wired in, kept as the groundwork for running Qlib models
 through RD-Agent research cases (W09) after the daily rule study.
 
-The CLI-owned planning API (`ml_native_plan`, removed from the tree)
-binds declared project/experiment/contract and request/panel/snapshot references to
-`W09ProtocolV1` and an exact `W09ManifestV1` operation graph. V1 describes existing
-LightGBM computation; v2 additionally describes the train-only ridge member and fixed
-rank assembly. Assembly is not a learned fit, and operation counts are not approved
-resource units or independent trials. These are declared references, not record lookups
-or verified panels. The planning API adds no CLI command, native registry entry or dispatch.
+The CLI-owned planning API (`ml_native_plan`) is removed from the tree. It used to
+bind declared project/experiment/contract and request/panel/snapshot references to
+`W09ProtocolV1` and an exact `W09ManifestV1` operation graph. V1 described existing
+LightGBM computation; v2 additionally described the train-only ridge member and fixed
+rank assembly. Assembly was not a learned fit, and operation counts were not approved
+resource units or independent trials. These were declared references, not record lookups
+or verified panels. The planning API added no CLI command, native registry entry or dispatch.
 
 The fingerprint covers the supported first-party worker package, schemas, project and
 lock, including rank-ensemble code. Source reads are bounded and mutation-checked; this
@@ -147,21 +147,23 @@ the detached `FitInvocation.snapshot()` stays in memory unless a caller separate
 its diagnostics. It is not a new worker exchange artifact or durable accounting record.
 The existing declarative diagnostic `fit_count` is not observed spend or a fit allowance.
 
-`ml_native_plan.bind_worker_observations` joins complete diagnostic call sequences to
-declared W09 component IDs. It checks request/fold/lock bindings, preprocessing and model
-state links, train-only ridge inputs and current first-party dependency identity. Polars
-member/prediction/diagnostic frames are hashed through their JSON representation, including
-columns, row order, keys, lineage and scores. Assembly remains deterministic computation,
-not another learned fit. Failure/partial snapshots remain inspectable but cannot pass the
-complete structural binding check. Planned identities alone cannot pass it either.
+The removed `ml_native_plan.bind_worker_observations` used to join complete diagnostic call
+sequences to declared W09 component IDs. It checked request/fold/lock bindings, preprocessing
+and model state links, train-only ridge inputs and current first-party dependency identity.
+Polars member/prediction/diagnostic frames were hashed through their JSON representation,
+including columns, row order, keys, lineage and scores. Assembly stayed deterministic
+computation, not another learned fit. Failure/partial snapshots stayed inspectable but could
+not pass the complete structural binding check, and planned identities alone could not pass it
+either.
 
-Structural matching is not authentication or proof that calls occurred. Current-file
-fingerprinting is distinct from the source/binaries actually used by a past invocation;
-runtime identity remains `UNVERIFIED`. The older W11 source fingerprint has a different
-domain and is not treated as the W09 dependency identity. Binding reports keep fitted-state
+That structural matching was not authentication or proof that calls occurred. Current-file
+fingerprinting was distinct from the source/binaries actually used by a past invocation;
+runtime identity stayed `UNVERIFIED`. The older W11 source fingerprint has a different
+domain and was not treated as the W09 dependency identity. Binding reports kept fitted-state
 verification, durable accounting, execution, reuse and promotion false, with no approved
-resource units or independent-trial count. No durable store holds these records; there is no native registration,
-resource-policy change, retry/refund/reuse authorization or research dispatch here. V3/W11 computation and reference graph classification stay
+resource units or independent-trial count. No durable store holds these records now, and
+there is no native registration, resource-policy change, retry/refund/reuse authorization or
+research dispatch here. V3/W11 computation and reference graph classification stay
 unchanged. See the [bounded observation plan](https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-02-w09-component-observations.md).
 
 ## Durable diagnostic associations

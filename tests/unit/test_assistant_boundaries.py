@@ -409,7 +409,7 @@ def test_verified_run_unknown_cutoff_and_snapshot_drift_rejected(
     )
     manifest["artifacts"] = artifact_contract(directory)
     path.write_text(json.dumps(manifest))
-    monkeypatch.setattr("alpha_cli._run_bar_store.verified_snapshot_hash", lambda *args: "b" * 64)
+    monkeypatch.setattr("alpha_cli._runner.verified_snapshot_hash", lambda *args: "b" * 64)
     with pytest.raises(ValueError, match="snapshot identity changed"):
         assemble_context(context, tmp_path)
     with pytest.raises(ValueError, match="snapshot does not match"):

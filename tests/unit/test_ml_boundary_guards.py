@@ -913,9 +913,7 @@ def test_export_input_reports_a_concurrent_publish(
         }
     ).select(PANEL_COLUMNS)
     monkeypatch.setattr(ml_input, "_read_spec", lambda *args: experiment)
-    monkeypatch.setattr(
-        "alpha_cli.ml_input._run_bar_store.verified_snapshot_hash", lambda *args: "a" * 64
-    )
+    monkeypatch.setattr("alpha_cli.ml_input._runner.verified_snapshot_hash", lambda *args: "a" * 64)
     monkeypatch.setattr(ml_input, "_aligned_panel", lambda **kwargs: (panel, tuple(sessions)))
 
     def accept_contract(

@@ -18,7 +18,7 @@ from typing import Any
 import polars as pl
 import typer
 
-from alpha_cli import _artifacts, _forecast, _forecast_eval, _run_bar_store, _runner
+from alpha_cli import _artifacts, _forecast, _forecast_eval, _runner
 from alpha_cli._artifacts import sanitize
 from alpha_cli._progress import heartbeat
 from alpha_cli.spine import reserve
@@ -152,7 +152,7 @@ def run(
     identity = _runner.run_identity_for(
         payload,
         source_fingerprint=_runner.source_fingerprint(bars),
-        snapshot_hash=_run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot_id),
+        snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot_id),
     )
     run_id = identity.run_id
     rdir = settings.data_dir / "forecast" / run_id
@@ -440,7 +440,7 @@ def evaluate(
     identity = _runner.run_identity_for(
         payload,
         source_fingerprint=_runner.source_fingerprint(bars),
-        snapshot_hash=_run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot_id),
+        snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot_id),
     )
     run_id = identity.run_id
     rdir = settings.data_dir / "forecast" / run_id

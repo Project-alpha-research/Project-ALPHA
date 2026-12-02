@@ -9,7 +9,7 @@ import pytest
 
 from alpha_cli import _hypothesis_scan, follow_replay
 
-GLUE = {"_runner.py", "_run_bar_store.py", "_run_options.py"}
+GLUE = {"_runner.py", "_run_bar_store.py", "_run_options.py", "_run_oos_scope.py"}
 
 
 @pytest.mark.parametrize(

@@ -11,7 +11,7 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli import _run_bar_store, _runner
+from alpha_cli import _runner
 from alpha_cli._identity import RunIdentity
 from alpha_cli.main import app
 from alpha_cli.spine.stores import periods_per_year
@@ -277,8 +277,8 @@ def test_intraday_snapshot_hash_uses_stored_timeframe(
         calls.append({"timeframe": timeframe})
         return "hash"
 
-    monkeypatch.setattr(_run_bar_store, "snapshot_manifest_hash", snapshot_hash)
-    assert _run_bar_store.verified_snapshot_hash(tmp_path, "snapshot", timeframe="5m") == "hash"
+    monkeypatch.setattr(_runner, "snapshot_manifest_hash", snapshot_hash)
+    assert _runner.verified_snapshot_hash(tmp_path, "snapshot", timeframe="5m") == "hash"
     assert calls == [{"timeframe": "5m"}]
 
 

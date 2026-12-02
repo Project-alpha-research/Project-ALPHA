@@ -13,7 +13,7 @@ from typing import cast
 
 import polars as pl
 
-from alpha_cli import _run_bar_store, _runner
+from alpha_cli import _runner
 from alpha_cli.ml_contract import (
     DECISION_CLOSE_OFFSET,
     MIN_ALIGNED_SESSIONS,
@@ -321,7 +321,7 @@ def export_input(
     universe = sorted(cast(list[str], universe_value))
     if len(universe) < MIN_SYMBOLS:
         raise DataError(f"Qlib starter requires at least {MIN_SYMBOLS} frozen symbols")
-    snapshot_hash = _run_bar_store.verified_snapshot_hash(data_dir, snapshot_id)
+    snapshot_hash = _runner.verified_snapshot_hash(data_dir, snapshot_id)
     if snapshot_hash is None:  # pragma: no cover - snapshot_id is required above.
         raise DataError("experiment snapshot hash is unavailable")
     held = reserve.hold_many(universe, data_dir, as_of, snapshot_id)

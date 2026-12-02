@@ -18,7 +18,6 @@ import pytest
 from typer.testing import CliRunner
 
 from alpha_cli import (
-    _run_bar_store,
     _runner,
     research_crypto_strategy,
     strategy_candidate_cmds,
@@ -192,7 +191,7 @@ class Candidate:
 def candidate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Candidate:
     seen = Candidate()
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(_run_bar_store, "verified_snapshot_hash", lambda *_: "e" * 64)
+    monkeypatch.setattr(_runner, "verified_snapshot_hash", lambda *_: "e" * 64)
 
     def observations(_: str, *, before_reserved: bool = True) -> tuple[()]:
         seen.loads.append(before_reserved)

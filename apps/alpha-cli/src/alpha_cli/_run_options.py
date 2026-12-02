@@ -1,4 +1,4 @@
-"""Resolve the run options a command was given: shorting, strategy params, cutoff, annualisation."""
+"""Resolve the time options a command was given: the cutoff and the annualisation."""
 
 from __future__ import annotations
 
@@ -8,43 +8,6 @@ from datetime import UTC, datetime
 from alpha_cli._runner import parse_as_of
 from alpha_core import Bar, DataError
 from alpha_data.timeframe import DAILY, BarTimeframe
-
-
-def resolve_allow_short(allow_short: bool | None, account_type: str) -> bool:
-    """Resolve the CLI's tri-state ``--allow-short`` default from the account type.
-
-    ``None`` (flag omitted) becomes ``True`` on MARGIN and ``False`` on CASH — the only
-    combination a CASH account can actually hold is long-flat. An explicit ``--allow-short`` on
-    CASH is passed through so ``run_full_backtest`` fails loud instead of silently coercing.
-    """
-    if allow_short is None:
-        return account_type.upper() == "MARGIN"
-    return allow_short
-
-
-def parse_strategy_params(
-    strategy_name: str, items: Sequence[str] | None
-) -> tuple[tuple[str, float], ...]:
-    """Parse repeatable ``name=value`` CLI options into the spec's sorted ``strategy_params`` shape.
-
-    Sorted by name so the same params in any CLI order produce the same ``RunSpec`` (and run id).
-    Fails loud (``DataError``) on a malformed item or a non-numeric value.
-    """
-    from alpha_cli._schemas import normalize_params
-
-    parsed: list[tuple[str, float]] = []
-    for item in items or ():
-        if "=" not in item:
-            raise DataError(f"strategy param must be name=value, got {item!r}")
-        name, _, raw = item.partition("=")
-        name = name.strip()
-        if not name:
-            raise DataError(f"strategy param has empty name: {item!r}")
-        try:
-            parsed.append((name, float(raw)))
-        except ValueError:
-            raise DataError(f"strategy param {name!r} must be numeric, got {raw!r}") from None
-    return normalize_params(strategy_name, tuple(parsed))
 
 
 def parse_cutoff(value: str | None) -> datetime | None:

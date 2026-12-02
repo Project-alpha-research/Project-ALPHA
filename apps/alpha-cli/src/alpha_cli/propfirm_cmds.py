@@ -17,14 +17,7 @@ from typing import Any
 
 import typer
 
-from alpha_cli import (
-    _analytics_artifacts,
-    _artifacts,
-    _propfirm,
-    _run_bar_store,
-    _run_options,
-    _runner,
-)
+from alpha_cli import _analytics_artifacts, _artifacts, _propfirm, _runner
 from alpha_cli._artifacts import sanitize
 from alpha_core import DataError
 from alpha_core.config import AlphaSettings
@@ -115,7 +108,7 @@ def run(
         target_vol=target_vol,
         rebalance_every=rebalance_every,
         max_leverage=max_leverage,
-        allow_short=_run_options.resolve_allow_short(allow_short, account_type),
+        allow_short=_runner.resolve_allow_short(allow_short, account_type),
         periods_per_year=periods_per_year,
         fee_bps=fee_bps,
         slippage_bps=slippage_bps,
@@ -126,7 +119,7 @@ def run(
         embargo=5,
         anchored=False,
         strategy_name=strategy,
-        strategy_params=_run_options.parse_strategy_params(strategy, param),
+        strategy_params=_runner.parse_strategy_params(strategy, param),
         size_on_equity=size_on_equity,
         halt_drawdown=halt_drawdown,
     )
@@ -168,7 +161,7 @@ def run(
     identity = _runner.run_identity_for(
         payload,
         source_fingerprint=out.source_fingerprint,
-        snapshot_hash=_run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot),
+        snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot),
     )
     run_id = identity.run_id
     rdir = settings.data_dir / "propfirm" / run_id

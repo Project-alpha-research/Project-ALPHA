@@ -27,7 +27,9 @@ import numpy as np
 
 from alpha_cli._identity import RunIdentity, execution_fingerprint, strategy_fingerprint
 from alpha_cli._run_bar_store import _bar_store
+from alpha_cli._run_oos_scope import _normalized_curve, _scope_execution
 from alpha_core import Bar, CorporateAction, DataError
+from alpha_data.snapshot import snapshot_manifest_hash
 from alpha_data.timeframe import DAILY, BarTimeframe, parse_timeframe
 from alpha_validation import (
     FloatArray,
@@ -105,6 +107,43 @@ class RunSpec:
         from alpha_cli import _strategies
 
         return _strategies.warmup_for(self)
+
+
+def resolve_allow_short(allow_short: bool | None, account_type: str) -> bool:
+    """Resolve the CLI's tri-state ``--allow-short`` default from the account type.
+
+    ``None`` (flag omitted) becomes ``True`` on MARGIN and ``False`` on CASH — the only
+    combination a CASH account can actually hold is long-flat. An explicit ``--allow-short`` on
+    CASH is passed through so ``run_full_backtest`` fails loud instead of silently coercing.
+    """
+    if allow_short is None:
+        return account_type.upper() == "MARGIN"
+    return allow_short
+
+
+def parse_strategy_params(
+    strategy_name: str, items: Sequence[str] | None
+) -> tuple[tuple[str, float], ...]:
+    """Parse repeatable ``name=value`` CLI options into the spec's sorted ``strategy_params`` shape.
+
+    Sorted by name so the same params in any CLI order produce the same ``RunSpec`` (and run id).
+    Fails loud (``DataError``) on a malformed item or a non-numeric value.
+    """
+    from alpha_cli._schemas import normalize_params
+
+    parsed: list[tuple[str, float]] = []
+    for item in items or ():
+        if "=" not in item:
+            raise DataError(f"strategy param must be name=value, got {item!r}")
+        name, _, raw = item.partition("=")
+        name = name.strip()
+        if not name:
+            raise DataError(f"strategy param has empty name: {item!r}")
+        try:
+            parsed.append((name, float(raw)))
+        except ValueError:
+            raise DataError(f"strategy param {name!r} must be numeric, got {raw!r}") from None
+    return normalize_params(strategy_name, tuple(parsed))
 
 
 def parse_as_of(value: str | None) -> datetime | None:
@@ -350,80 +389,6 @@ def walk_forward_oos_for_spec(
         anchored=spec.anchored,
         periods_per_year=spec.periods_per_year,
         min_train=spec.min_train,
-    )
-
-
-def _normalized_curve(
-    rows: Sequence[tuple[datetime, float]], *, label: str
-) -> list[tuple[datetime, float]]:
-    if len(rows) < 2:
-        raise DataError(f"{label} contains fewer than two scored sessions")
-    first = float(rows[0][1])
-    if not math.isfinite(first) or first <= 0.0:
-        raise DataError(f"{label} begins with invalid equity {first!r}")
-    return [(ts, float(value) / first) for ts, value in rows]
-
-
-def _scope_execution(
-    result: BacktestResult,
-    *,
-    equity: Sequence[tuple[datetime, float]],
-    execution_dates: set[date],
-    decision_dates: set[date],
-) -> BacktestResult:
-    """Keep only evidence which can affect the explicitly scored execution sessions."""
-    orders = [row for row in result.order_trace if row.ts.date() in execution_dates]
-    order_ids = {row.sequence_id: index for index, row in enumerate(orders, start=1)}
-    scoped_orders = tuple(
-        dataclasses.replace(row, sequence_id=order_ids[row.sequence_id]) for row in orders
-    )
-    scoped_fills = tuple(
-        dataclasses.replace(
-            row,
-            sequence_id=index,
-            order_sequence_id=order_ids[row.order_sequence_id],
-        )
-        for index, row in enumerate(
-            (fill for fill in result.fill_trace if fill.order_sequence_id in order_ids),
-            start=1,
-        )
-    )
-    scoped_rejections = tuple(
-        row for row in result.execution_rejections if row.ts.date() in execution_dates
-    )
-    trades = [
-        trade
-        for trade in result.trades
-        if trade.entry_ts.date() in execution_dates and trade.exit_ts.date() in execution_dates
-    ]
-    benchmark = [row for row in result.benchmark_curve if row[0].date() in execution_dates]
-    if benchmark:
-        baseline = benchmark[0][1]
-        benchmark = [(ts, value / baseline) for ts, value in benchmark]
-    return dataclasses.replace(
-        result,
-        orders=len(scoped_orders),
-        fills=len(scoped_fills),
-        rejected=sum(row.status.upper() in {"DENIED", "REJECTED"} for row in scoped_orders)
-        + len(scoped_rejections),
-        trades=trades,
-        equity_curve=list(equity),
-        decision_trace=tuple(
-            row for row in result.decision_trace if row.ts.date() in decision_dates
-        ),
-        indicator_trace=tuple(
-            row for row in result.indicator_trace if row.ts.date() in decision_dates
-        ),
-        chart_annotations=tuple(
-            row for row in result.chart_annotations if row.decision_ts.date() in decision_dates
-        ),
-        order_trace=scoped_orders,
-        fill_trace=scoped_fills,
-        execution_rejections=scoped_rejections,
-        portfolio_state_trace=tuple(
-            row for row in result.portfolio_state_trace if row.ts.date() in execution_dates
-        ),
-        benchmark_curve=tuple(benchmark),
     )
 
 
@@ -677,6 +642,34 @@ def run_identity_for(
         strategy_fingerprint=strategy,
         source_fingerprint=source,
         snapshot_hash=snapshot_hash,
+    )
+
+
+def verified_snapshot_hash(
+    data_dir: Path, snapshot_id: str | None, *, timeframe: str = "1D"
+) -> str | None:
+    """Resolve one frozen snapshot to the exact verified manifest digest used by run identity."""
+    if snapshot_id is None:
+        return None
+    crypto_path = data_dir / "crypto" / "snapshots" / f"{snapshot_id}.json"
+    if crypto_path.exists():
+        if crypto_path.is_symlink() or not crypto_path.is_file():
+            raise DataError("crypto snapshot manifest path is unsafe")
+        from alpha_data.crypto.contracts import CryptoSnapshotV1
+
+        try:
+            raw = crypto_path.read_bytes()
+            parsed: object = json.loads(raw)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise DataError("crypto snapshot manifest is unavailable or corrupt") from exc
+        snapshot = CryptoSnapshotV1.from_dict(parsed)
+        if snapshot.snapshot_id != snapshot_id:
+            raise DataError("crypto snapshot manifest identity does not match its filename")
+        return hashlib.sha256(raw).hexdigest()
+    from alpha_data.snapshot import resolve_snapshot_dir
+
+    return snapshot_manifest_hash(
+        resolve_snapshot_dir(data_dir / "snapshots", snapshot_id), timeframe=timeframe
     )
 
 

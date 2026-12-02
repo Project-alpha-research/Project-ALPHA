@@ -11,8 +11,7 @@ import numpy as np
 import pytest
 
 from alpha_cli import _strategies
-from alpha_cli._run_options import parse_strategy_params
-from alpha_cli._runner import RunSpec
+from alpha_cli._runner import RunSpec, parse_strategy_params
 from alpha_core import DataError
 
 

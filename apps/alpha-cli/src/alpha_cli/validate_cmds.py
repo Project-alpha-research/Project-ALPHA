@@ -19,8 +19,6 @@ from alpha_cli import (
     _artifacts,
     _forecast_cache,
     _gauntlet,
-    _run_bar_store,
-    _run_options,
     _run_sidecars,
     _runner,
     rules_cmds,
@@ -114,7 +112,7 @@ def validate(
         target_vol=target_vol,
         rebalance_every=rebalance_every,
         max_leverage=max_leverage,
-        allow_short=_run_options.resolve_allow_short(allow_short, account_type),
+        allow_short=_runner.resolve_allow_short(allow_short, account_type),
         periods_per_year=periods_per_year,
         fee_bps=fee_bps,
         slippage_bps=slippage_bps,
@@ -125,7 +123,7 @@ def validate(
         embargo=embargo,
         anchored=anchored,
         strategy_name=strategy,
-        strategy_params=_run_options.parse_strategy_params(strategy, param),
+        strategy_params=_runner.parse_strategy_params(strategy, param),
         rules_spec=rules_spec,
     )
     gparams = _gauntlet.GauntletParams(
@@ -181,7 +179,7 @@ def validate(
                 **gauntlet_knobs,
             },
             source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
-            snapshot_hash=_run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot_id),
+            snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot_id),
         )
         run_id = identity.run_id
         out = _gauntlet.run_gauntlet(

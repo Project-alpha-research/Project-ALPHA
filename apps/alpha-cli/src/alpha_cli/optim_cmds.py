@@ -11,16 +11,7 @@ from typing import Annotated, Any
 
 import typer
 
-from alpha_cli import (
-    _analytics_artifacts,
-    _artifacts,
-    _mcpt,
-    _optim,
-    _run_bar_store,
-    _run_options,
-    _runner,
-    _seeds,
-)
+from alpha_cli import _analytics_artifacts, _artifacts, _mcpt, _optim, _runner, _seeds
 from alpha_cli._artifacts import sanitize
 from alpha_cli.spine import reserve
 from alpha_core import DataError
@@ -123,7 +114,7 @@ def grid(
         target_vol=target_vol,
         rebalance_every=rebalance_every,
         max_leverage=max_leverage,
-        allow_short=_run_options.resolve_allow_short(allow_short, account_type),
+        allow_short=_runner.resolve_allow_short(allow_short, account_type),
         periods_per_year=periods_per_year,
         fee_bps=fee_bps,
         slippage_bps=slippage_bps,
@@ -134,7 +125,7 @@ def grid(
         embargo=embargo,
         anchored=anchored,
         strategy_name=strategy,
-        strategy_params=_run_options.parse_strategy_params(strategy, param),
+        strategy_params=_runner.parse_strategy_params(strategy, param),
     )
     try:
         held = reserve.hold(symbol, data_dir=settings.data_dir, as_of=as_of, snapshot_id=snapshot)
@@ -166,7 +157,7 @@ def grid(
             **vars(base),
         },
         source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
-        snapshot_hash=_run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot_id),
+        snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot_id),
     )
     run_id = identity.run_id
     try:
@@ -374,7 +365,7 @@ def mcpt(
         target_vol=target_vol,
         rebalance_every=rebalance_every,
         max_leverage=max_leverage,
-        allow_short=_run_options.resolve_allow_short(allow_short, account_type),
+        allow_short=_runner.resolve_allow_short(allow_short, account_type),
         periods_per_year=periods_per_year,
         fee_bps=fee_bps,
         slippage_bps=slippage_bps,
@@ -385,7 +376,7 @@ def mcpt(
         embargo=embargo,
         anchored=anchored,
         strategy_name=strategy,
-        strategy_params=_run_options.parse_strategy_params(strategy, param),
+        strategy_params=_runner.parse_strategy_params(strategy, param),
     )
     try:
         held = reserve.hold(symbol, data_dir=settings.data_dir, as_of=as_of, snapshot_id=snapshot)
@@ -411,7 +402,7 @@ def mcpt(
             **vars(base),
         },
         source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
-        snapshot_hash=_run_bar_store.verified_snapshot_hash(settings.data_dir, snapshot_id),
+        snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot_id),
     )
     run_id = identity.run_id
     try:

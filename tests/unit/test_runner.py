@@ -15,9 +15,9 @@ import numpy as np
 import pytest
 
 from alpha_backtest.results import BacktestResult, OrderTrace
+from alpha_cli._run_oos_scope import _scope_execution
 from alpha_cli._runner import (
     RunSpec,
-    _scope_execution,
     run_identity_for,
     source_fingerprint,
     walk_forward_oos,
@@ -187,7 +187,7 @@ def test_run_id_rejects_non_finite_payloads() -> None:
 
 
 def test_resolve_allow_short_defaults_follow_account_type() -> None:
-    from alpha_cli._run_options import resolve_allow_short
+    from alpha_cli._runner import resolve_allow_short
 
     assert resolve_allow_short(None, "MARGIN") is True
     assert resolve_allow_short(None, "CASH") is False

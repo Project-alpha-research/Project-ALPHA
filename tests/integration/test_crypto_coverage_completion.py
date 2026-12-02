@@ -14,6 +14,7 @@ from alpha_cli import (
     _crypto_fetch_geckoterminal,
     _crypto_fetch_result,
     _crypto_snapshot_files,
+    crypto_catalog_cmds,
     crypto_data_cmds,
     crypto_storage_cmds,
 )
@@ -340,6 +341,7 @@ def test_crypto_cli_surfaces_storage_and_artifact_failures_without_tracebacks(
     def blocked(*_args: object, **_kwargs: object) -> object:
         raise DataError("fixture storage is unavailable")
 
+    monkeypatch.setattr(crypto_catalog_cmds, "_bulk_store", blocked)
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", blocked)
     monkeypatch.setattr(crypto_storage_cmds, "_bulk_store", blocked)
     commands = (
@@ -583,7 +585,7 @@ def test_crypto_capabilities_uses_discovery_metadata_not_full_artifact_inventory
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Opening a capability view must not hash every archive artifact on the volume."""
-    from alpha_cli import crypto_data_cmds
+    from alpha_cli import crypto_catalog_cmds
     from alpha_data.crypto.storage import Capacity
 
     class DiscoveryStore:
@@ -597,7 +599,7 @@ def test_crypto_capabilities_uses_discovery_metadata_not_full_artifact_inventory
         def inventory(self) -> tuple[dict[str, object], ...]:
             raise AssertionError("capability discovery must not verify every artifact")
 
-    monkeypatch.setattr(crypto_data_cmds, "_bulk_store", lambda: DiscoveryStore())
+    monkeypatch.setattr(crypto_catalog_cmds, "_bulk_store", lambda: DiscoveryStore())
 
     result = runner.invoke(app, ["crypto-data", "capabilities", "--json"])
 
@@ -645,6 +647,7 @@ def test_read_only_projections_still_fail_loud_when_storage_is_unavailable(
     def blocked(*_args: object, **_kwargs: object) -> object:
         raise DataError("fixture storage is unavailable")
 
+    monkeypatch.setattr(crypto_catalog_cmds, "_bulk_store", blocked)
     monkeypatch.setattr(crypto_data_cmds, "_bulk_store", blocked)
     monkeypatch.setattr(crypto_storage_cmds, "_bulk_store", blocked)
     for command in ("capabilities", "coverage", "features", "storage-inventory"):

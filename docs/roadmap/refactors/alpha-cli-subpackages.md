@@ -32,7 +32,7 @@ seams, is mostly learnable by reading imports.
   under the [owner yes](../../reference/project/owner-decisions-6.md#2026-11-26-refactor-the-whole-product-through-the-team)
   of 2026-11-27, "Yes, for that edit only".
 - **Approval binding.** Stored research approvals hashed four research modules under the label
-  `alpha_cli/<name>.py`. The code that recomputed that hash went with `research_cmds.py`, so a move no
+  `alpha_cli/<name>.py`. The code that recomputed that hash went with research_cmds.py, so a move no
   longer has a binding to edit. No daily-rule approval binds an `alpha_cli` file any more.
 - **Run identity.** `_identity.execution_fingerprint` labels each file by its package-relative path,
   so every move changes new runs' execution fingerprint (as any `alpha_cli` edit does).

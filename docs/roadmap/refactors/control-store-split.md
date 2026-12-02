@@ -1,6 +1,6 @@
 # Split control_store.py behind the unchanged ControlStore facade
 
-**Status:** Done, historical. `control_store.py` was deleted by control-store-gone instead of split; jobs live in
+**Status:** Done, historical. control_store.py was deleted by control-store-gone instead of split; jobs live in
 `job_store.py`, the data home in `home_db.py`. The numbers below were measured before the deletion.
 Do not order steps from this page; see [README.md](README.md#how-to-find-your-next-step).
 
@@ -8,10 +8,10 @@ Do not order steps from this page; see [README.md](README.md#how-to-find-your-ne
 
 ## Scope
 
-`apps/alpha-cli/src/alpha_cli/control_store.py`: 14,025 lines (measured with `ast`, 2026-11-14,
+apps/alpha-cli/src/alpha_cli/control_store.py: 14,025 lines (measured with `ast`, 2026-11-14,
 main at `89c7706c`). One class, `ControlStore` (lines 2014-13976, 11,963 lines, 221 methods, 95
 public), 64 module-level functions, 84 module constants and 19 type aliases. Schema version 7;
-DDL lives in `_control_schema.py`. 18 of its methods are over the 150-line limit
+DDL lives in _control_schema.py. 18 of its methods are over the 150-line limit
 (`tests/fixtures/code-size-baseline.json`). Ten commits touched it between 2026-10-15 and 2026-11-14.
 
 | Section | Lines | What |
@@ -68,7 +68,7 @@ the 34 waiting features, and its 18 oversized methods hold 3,599 of the 21,389 l
 
 ## Approvals: what a split invalidates
 
-- No approval binds `control_store.py` any more: the daily approval binding
+- No approval binds control_store.py any more: the daily approval binding
   ([ADR-0048](../../adr/0048-daily-rule-lane-binding-and-named-months.md)) is gone, so a split
   invalidates no daily-rule approval. Research-lane approvals are not affected (control_store is
   not in the research hash).
@@ -79,11 +79,11 @@ the 34 waiting features, and its 18 oversized methods hold 3,599 of the 21,389 l
 1. **Characterisation, no product change.** A public-API snapshot test (every `ControlStore`
    public method name and signature, `__all__`, the private names product code imports); a test
    that each of the six patched module attributes is still read through `control_store`.
-   Migration tests from versions 1-6 already exist in `tests/unit/test_research_control_store.py`.
-2. **Module helpers out** (519-907 and 1797-2011, about 600 lines) to `_control_values.py`,
+   Migration tests from versions 1-6 already exist in tests/unit/test_research_control_store.py.
+2. **Module helpers out** (519-907 and 1797-2011, about 600 lines) to _control_values.py,
    re-exported from `control_store` so the modules that import these helpers keep their import lines. Proof: the
    step 1 tests, `gate.py check --all`, smoke.
-3. **Schema and migrations out** (910-1794, about 880 lines) to `_control_migrations.py`; move the
+3. **Schema and migrations out** (910-1794, about 880 lines) to _control_migrations.py; move the
    six patch targets' tests to patch the new module in the same change (step 1's test fails until
    they do). Proof: migration tests from every version, the backup tests.
 4. **Self-contained areas, one per change, delegating like `record_w09_diagnostic`:** O owner auth,
@@ -91,10 +91,10 @@ the 34 waiting features, and its 18 oversized methods hold 3,599 of the 21,389 l
    method as a one-line delegate with the same signature. Proof: the API snapshot, the area's tests,
    the ledger append-only tests for O.
 5. **The core-dependent areas last** (G, H, I, J, K, L), after A, B and C sit in
-   `_control_core.py` with the transaction and append helpers. Split oversized methods while moving
+   _control_core.py with the transaction and append helpers. Split oversized methods while moving
    them (validation prefix, SQL block, projection: see `oversized-functions.md`).
 
-Each step after 1 changes `control_store.py` and so the daily-rule binding; batching steps 2-5 into
+Each step after 1 changes control_store.py and so the daily-rule binding; batching steps 2-5 into
 one short window costs the owner one renewal instead of several. Target: a facade under 1,500 lines
 and no method over 150 lines.
 

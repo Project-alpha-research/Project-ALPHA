@@ -43,7 +43,7 @@ A function over the limit cannot be reviewed or tested in isolation; the worst h
 ## Plan
 
 1. **Done in #153.** The suite-plan builder was split first, on its own; its file has since been deleted.
-2. **Done on main:** no `research_cmds.py` function has a baseline entry; research-commands-gone deleted
+2. **Done on main:** no research_cmds.py function has a baseline entry; research-commands-gone deleted
    the file.
 3. **The rest** only when a feature edits the function: the feature's pull request splits it to within
    `FUNCTION_LIMIT` in `tests/unit/test_code_size.py` (the size test then requires removing its baseline entry).

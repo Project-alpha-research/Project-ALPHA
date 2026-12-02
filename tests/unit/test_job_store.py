@@ -53,6 +53,34 @@ def test_job_status_and_event_journal_are_atomic_and_terminal(tmp_path: Path) ->
         store.append_job_event(JOB_ID, event_type="log", payload={"message": "late"})
 
 
+def test_backdated_job_event_is_refused(tmp_path: Path) -> None:
+    store = JobStore(tmp_path)
+    store.create_job(kind="validation_suite", request={}, job_id=JOB_ID, at=START)
+    store.set_job_status(JOB_ID, "running", at=START + timedelta(seconds=5))
+    with pytest.raises(DataError, match="precedes prior job update"):
+        store.append_job_event(
+            JOB_ID, event_type="heartbeat", payload={}, at=START + timedelta(seconds=1)
+        )
+    with pytest.raises(DataError, match="precedes prior job update"):
+        store.set_job_status(JOB_ID, "succeeded", at=START + timedelta(seconds=1))
+    events = cast(list[dict[str, object]], store.get_job(JOB_ID)["events"])
+    assert [row["event_type"] for row in events] == ["created", "status"]
+
+
+def test_finished_job_refuses_a_status_change_or_an_added_result(tmp_path: Path) -> None:
+    store = JobStore(tmp_path)
+    store.create_job(kind="validation_suite", request={}, job_id=JOB_ID, at=START)
+    store.set_job_status(JOB_ID, "running", at=START + timedelta(seconds=1))
+    store.set_job_status(JOB_ID, "succeeded", at=START + timedelta(seconds=2))
+    with pytest.raises(DataError, match="cannot transition terminal job"):
+        store.set_job_status(JOB_ID, "running", at=START + timedelta(seconds=3))
+    with pytest.raises(DataError, match="cannot append to terminal job"):
+        store.append_job_result(JOB_ID, {"ok": True}, at=START + timedelta(seconds=3))
+    job = store.get_job(JOB_ID)
+    assert job["status"] == "succeeded"
+    assert job["last_sequence"] == 3
+
+
 def test_concurrent_direct_heavyweight_requests_admit_exactly_one(tmp_path: Path) -> None:
     assert JobStore(tmp_path).heavyweight_job_capacity()["active_count"] == 0
     barrier = threading.Barrier(2)

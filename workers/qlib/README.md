@@ -174,21 +174,13 @@ call. A lost completion acknowledgement preserves the completed observation and
 stops continuation. Checkpoint delivery for unsupported/unbound invocations,
 including v3, fails before fitted calls; ordinary v3 behavior remains unchanged.
 
-The removed `record_w09_diagnostic` associated these diagnostics with an existing
-inert D1 reservation in the existing job journal. It rejected rule/native-owner jobs,
-cross-scope records and conflicting or regressive deliveries. Exact duplicates are
-idempotent. Delta writes and the job cursor commit together. `read_w09_diagnostic`
-can recover the declared manifest from the initial journal entry without worker
-files; incomplete calls stay unknown, and earlier completions survive later failure.
-Planned IDs alone have no observed state. Existing attempt/run references remain
-explicitly unverified; no run artifact verification follows from the association.
-
-This is a local trusted-writer diagnostic mechanism, not execution authentication,
-Qlib admission or proof that the reservation covers these fits. It creates no attempt,
-changes no charge/refund/retry/reuse policy, and enables no native dispatch. The
-current slice has isolated synthetic engineering tests. Its bounded delivery has an
-absence-only private-suite exception: private coverage stays UNVERIFIED, while all
-public checks, the 93% floor and independent final-tree review remain mandatory. See the [durable diagnostic plan](https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-02-w09-durable-observations.md).
+The removed `record_w09_diagnostic` used to associate these diagnostics with an existing
+inert D1 reservation in the job journal, and the removed `read_w09_diagnostic` used to recover
+the declared manifest from the initial journal entry. Both went with the w09 observation store
+(2026-12-02), and so did their synthetic engineering tests. Nothing in the repository now
+persists these checkpoints: a caller that wants them must store them itself. The checkpoint
+option above creates no attempt, changes no charge/refund/retry/reuse policy, and enables no
+native dispatch. See the [durable diagnostic plan](https://github.com/tradingsystem1880-eng/Project-ALPHA/blob/pre-thin-2026-11-14/docs/work/archive/2026-11/2026-11-02-w09-durable-observations.md).
 
 ## Gate
 

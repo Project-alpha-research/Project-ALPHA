@@ -113,9 +113,7 @@ These still read bars from the date on.
 - Still to cover. Do not assume these hold anything back:
   - `alpha scan check`: the alert watcher is forward use, so it reads the latest bars on purpose (tested:
     `test_alert_check_is_forward_use_and_still_reads_the_latest_bar`).
-  - Research dataset registration (`ControlStore.register_research_dataset`) does not check a dataset's end date against the boundary.
-    No command reaches it since alpha research went.
-    `alpha backtest holdout` is the revealed holdout itself.
+  - `alpha backtest holdout` is the revealed holdout itself.
   - `alpha strategy-candidate run --analysis holdout`: it reads its own sealed window as given, and that window may lie past the boundary. Owner to decide.
 - Label only (display or forward use): `alpha chart`, `alpha data` reads, the assistant context.
 - Exempt (forward paper use): `alpha follow`.

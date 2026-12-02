@@ -1,7 +1,6 @@
 """Durable jobs: the seam the ML lab and the job monitor use (`alpha project job-*`).
 
-These commands reach the `jobs` tables here, never through the old control store. The old
-`ControlStore` delegates its job methods to this module until it is deleted.
+These commands reach the `jobs` tables here.
 """
 
 from __future__ import annotations

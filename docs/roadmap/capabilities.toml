@@ -714,15 +714,13 @@ name = "Research cases from idea to decision"
 codes = ["D0", "D1", "D2"]
 what = "Turn one sentence of market idea into a tracked case, test it in fixed stages, and record your decision."
 see_it = ["nothing to see yet — internal only"]
-entry_points = [
-  "code: apps/alpha-cli/src/alpha_cli/control_store.py",
-]
+entry_points = []
 proof_synthetic = [
 ]
 real_data = "not yet confirmed (to check on the Mac later)"
 needs = []
 state = "Being removed"
-missing = "being removed after a private export: the alpha research commands are gone and the store that holds cases goes next; use alpha test, ideas, Setup Lab, alpha follow and alpha confirm instead"
+missing = "being removed after a private export: the alpha research commands and the store that held cases are gone; use alpha test, ideas, Setup Lab, alpha follow and alpha confirm instead"
 removal = "docs/reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first"
 docs = ["docs/reference/project/components/research-cases-and-approval.md"]
 
@@ -771,14 +769,12 @@ id = "paper-to-experiment"
 name = "Link paper claims to experiments and keep the original PDFs"
 what = "Tie a screened claim, with its page number, to the data and experiment that test it, and keep the original PDF to download again."
 see_it = ["nothing to see yet — internal only"]
-entry_points = [
-  "code: apps/alpha-cli/src/alpha_cli/control_store.py",
-]
+entry_points = []
 proof_synthetic = []
 real_data = "not yet confirmed (to check on the Mac later)"
 needs = []
 state = "Being removed"
-missing = "the owner dropped the link from a paper claim to an experiment; the alpha research import-pdf and sources commands are gone and the store that holds them goes next"
+missing = "the owner dropped the link from a paper claim to an experiment; the alpha research import-pdf and sources commands and the store that held them are gone"
 removal = "docs/reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first"
 # owner's delegation, 2026-11-14 ("Build whatever you believe is the right decision"): keep; fits how research is done
 triage = { card = "6", recommendation = "KEEP", owner_decision = "KEEP" }
@@ -1003,15 +999,12 @@ name = "Qlib models inside research cases"
 codes = ["W09"]
 what = "Run the existing Qlib models through the same staged research-case process as rule strategies."
 see_it = ["nothing to see yet — internal only"]
-entry_points = [
-  "code: apps/alpha-cli/src/alpha_cli/ml_native_plan.py",
-  "code: apps/alpha-cli/src/alpha_cli/_ml_observation_store.py",
-]
+entry_points = []
 proof_synthetic = []
 real_data = "not yet confirmed (to check on the Mac later)"
 needs = []
 state = "Being removed"
-missing = "unused groundwork, never wired in; retired with the research cases it ran inside"
+missing = "unused groundwork, never wired in; its code is gone with the research cases it ran inside"
 removal = "docs/reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first"
 # owner's delegation, 2026-11-14 ("Build whatever you believe is the right decision"): shelve, not delete: it routes Qlib through RD-Agent, which the owner declared core after the sheet was written
 triage = { card = "A", recommendation = "DELETE", owner_decision = "SHELVE" }

@@ -7,7 +7,6 @@ import importlib.util
 import pytest
 
 from alpha_cli import _native_rule_environment
-from alpha_cli.control_store import ControlStore
 from alpha_core import DataError
 
 REMOVED_NATIVE_MODULES = (
@@ -36,7 +35,6 @@ def test_daily_draft_command_and_native_entry_modules_are_gone() -> None:
 def test_daily_binding_and_native_readers_are_gone() -> None:
     for module in REMOVED_NATIVE_MODULES:
         assert importlib.util.find_spec(module) is None, module
-    assert not hasattr(ControlStore, "daily_rule_history")
     for name in ("DAILY_GUARD_FILES", "rule_implementation_fingerprints"):
         assert not hasattr(_native_rule_environment, name), name
     assert callable(_native_rule_environment.measure_rule_environment)
@@ -46,9 +44,7 @@ def test_daily_binding_and_native_readers_are_gone() -> None:
     "schema", ["FrozenRulePositionsPlanV1", "FrozenRuleCostedPlanV1", "FrozenDailyRulePlanV1"]
 )
 def test_rule_plan_schemas_have_no_branch_of_their_own(schema: str) -> None:
-    from alpha_cli.control_store import _daily_control_limit
     from alpha_cli.research_analysis_plan import validate_analysis_plan
 
     with pytest.raises(DataError, match="requires schema ResearchAnalysisPlanV1"):
         validate_analysis_plan({"schema": schema}, max_grid_cells=1)
-    assert _daily_control_limit({"analysis_plan": {"schema": schema}}) == 65_536

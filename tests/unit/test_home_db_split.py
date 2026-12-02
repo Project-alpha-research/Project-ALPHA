@@ -1,8 +1,8 @@
-"""The final check's slots and the durable jobs stand on `home_db`, off the old control store.
+"""The final check's slots and the durable jobs stand on `home_db`.
 
 `old_home_store_v7.sqlite3.gz` is a synthetic store made by the code on main before the split
-(the old `ControlStore` and the old slot writer): schema version 7, all old tables and triggers,
-one spent slot with its result and one running job. The new path must read it and append to it
+(the old control store and the old slot writer): schema version 7, all old tables and triggers,
+one spent slot with its result and one running job. The path must read it and append to it
 with no migration, and must not touch its version or its other tables.
 """
 
@@ -12,18 +12,14 @@ import gzip
 import multiprocessing
 import sqlite3
 import uuid
-from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, timezone
 from multiprocessing.queues import Queue
 from multiprocessing.synchronize import Barrier
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings
-from hypothesis import strategies as st
 
-from alpha_cli import _control_json, control_store, home_db, reserved_slots
-from alpha_cli.control_store import ControlStore
+from alpha_cli import home_db, reserved_slots
 from alpha_cli.job_store import JobStore
 from alpha_core import DataError
 
@@ -84,10 +80,7 @@ def test_an_old_home_reads_and_appends_with_no_migration(tmp_path: Path) -> None
     assert [row["job_id"] for row in jobs.list_jobs()] == sorted([OLD_JOB, str(new["job_id"])])
 
     assert _schema(home) == before
-    # The old store still opens the same file, as it must until it is deleted.
-    store = ControlStore(home)
-    assert store.get_job(OLD_JOB)["status"] == "succeeded"
-    with store._readonly_transaction() as connection:
+    with sqlite3.connect(home / DB) as connection:
         assert tuple(connection.execute("SELECT count(*) FROM jobs").fetchone()) == (2,)
 
 
@@ -109,15 +102,8 @@ def test_a_fresh_home_with_only_the_final_check_gets_only_the_slot_tables(tmp_pa
         "reserved_slot_receipts",
         "reserved_slot_results",
     }
-    # Until it is deleted, the old store can still build its schema around the kept tables.
-    store = ControlStore(tmp_path)
-    store.list_active_owner_credentials()
-    assert _schema(tmp_path)[0] == 7
-    assert len(store.list_jobs()) == 1
+    assert len(JobStore(tmp_path).list_jobs()) == 1
     assert len(reserved_slots.receipts(tmp_path)) == 1
-    with store._readonly_transaction() as connection:
-        count = connection.execute("SELECT count(*) FROM reserved_slot_receipts").fetchone()
-        assert tuple(count) == (1,)
 
 
 def test_the_slot_read_never_creates_or_writes(tmp_path: Path) -> None:
@@ -133,60 +119,61 @@ def test_the_slot_read_never_creates_or_writes(tmp_path: Path) -> None:
         reserved_slots.receipts(tmp_path / "linked")
 
 
-_JSON = st.recursive(
-    st.none()
-    | st.booleans()
-    | st.integers()
-    | st.floats()
-    | st.text(max_size=8)
-    | st.binary(max_size=4),
-    lambda inner: (
-        st.lists(inner, max_size=4)
-        | st.tuples(inner)
-        | st.dictionaries(st.text(max_size=4) | st.integers(), inner, max_size=4)
-    ),
-    max_leaves=30,
-)
+def test_the_json_codec_keeps_sorted_compact_finite_objects() -> None:
+    clean = home_db.json_object({"b": [1, 2.5, None, True], "a": {"x": "y"}}, "job request")
+    assert home_db.canonical_json(clean, "job request") == '{"a":{"x":"y"},"b":[1,2.5,null,true]}'
+    assert home_db.decode_json('{"b":[1],"a":null}', "job request") == {"a": None, "b": [1]}
+    too_deep: object = "leaf"
+    for _ in range(17):
+        too_deep = {"k": too_deep}
+    for bad, words in (
+        ({"n": float("nan")}, "finite JSON values"),
+        ({"n": float("inf")}, "finite JSON values"),
+        ({1: "x"}, "non-empty strings"),
+        ({"": "x"}, "non-empty strings"),
+        ({"a\x00": 1}, "non-empty strings"),
+        ({"n": object()}, "finite JSON values"),
+        (too_deep, "nesting exceeds 16 levels"),
+        ({"big": "x" * 65_536}, "exceeds 65536 bytes"),
+    ):
+        with pytest.raises(DataError, match=words):
+            home_db.json_object(bad, "job request")  # type: ignore[arg-type]
+    with pytest.raises(DataError, match="expected a JSON object"):
+        home_db.json_object([1], "job request")  # type: ignore[arg-type]
+    for stored, words in (
+        (b"{}", "is not text"),
+        (None, "is not text"),
+        ("{", "invalid job request"),
+    ):
+        with pytest.raises(DataError, match=words):
+            home_db.decode_json(stored, "job request")
 
 
-def _outcome(function: Callable[..., object], *args: object) -> tuple[str, object]:
-    try:
-        return "ok", function(*args)
-    except DataError as exc:
-        return "error", str(exc)
+def test_the_row_checks_reject_unsafe_text_ids_and_pages() -> None:
+    assert home_db.required_text("  kind  ", "kind") == "kind"
+    for bad in (1, None, "", "   ", "a\x00b", "x" * 8_193):
+        with pytest.raises(DataError, match="invalid control kind"):
+            home_db.required_text(bad, "kind")
+    canonical = "9f1c2b3a-4d5e-4f60-8a7b-0c1d2e3f4a5b"
+    assert home_db.canonical_uuid(canonical, "id") == canonical
+    assert home_db.new_uuid(canonical, "id") == canonical
+    assert uuid.UUID(home_db.new_uuid(None, "id")).version == 4
+    for bad_id in (canonical.upper(), canonical.replace("-", ""), "nope", ""):
+        with pytest.raises(DataError, match="canonical UUID"):
+            home_db.canonical_uuid(bad_id, "id")
+    assert home_db.page(500, 0) == (500, 0)
+    for limit, offset in ((0, 0), (501, 0), (True, 0), (1, -1), (1, True)):
+        with pytest.raises(DataError, match="control query"):
+            home_db.page(limit, offset)
 
 
-@settings(max_examples=400, deadline=None)
-@given(value=_JSON, text=st.text(max_size=12) | st.none() | st.integers())
-def test_the_copied_codec_and_row_checks_match_the_old_ones(value: object, text: object) -> None:
-    payload = {"p": value}
-    old_json = _outcome(_control_json._json_object, payload, "job request")
-    assert old_json == _outcome(home_db.json_object, payload, "job request")
-    if old_json[0] == "ok":
-        stored = _control_json._canonical_json(old_json[1], "job request")
-        assert stored == home_db.canonical_json(old_json[1], "job request")
-        old_decoded = _outcome(_control_json._decode_json, stored, "job request")
-        assert old_decoded == _outcome(home_db.decode_json, stored, "job request")
-    raw = text if isinstance(text, str) else value
-    assert _outcome(_control_json._decode_json, raw, "x") == _outcome(home_db.decode_json, raw, "x")
-    assert _outcome(control_store._required_text, raw, "f") == _outcome(
-        home_db.required_text, raw, "f"
-    )
-    if isinstance(raw, str):
-        for candidate in (raw, str(uuid.UUID(int=len(raw))), str(uuid.UUID(int=7)).upper()):
-            assert _outcome(control_store._canonical_uuid, candidate, "id") == _outcome(
-                home_db.canonical_uuid, candidate, "id"
-            )
-    if isinstance(value, int):
-        assert _outcome(control_store._page, value, value) == _outcome(home_db.page, value, value)
-
-
-def test_the_copied_timestamp_matches_the_old_one() -> None:
-    for moment in (NOW, datetime(2026, 2, 1, 3, 4, 5, 6, tzinfo=timezone(timedelta(hours=-5)))):
-        assert control_store._at(moment) == home_db.stamp(moment)
-    for function in (control_store._at, home_db.stamp):
-        with pytest.raises(DataError, match="timezone-aware"):
-            function(datetime(2026, 2, 1))
+def test_the_timestamp_is_utc_microseconds_and_needs_a_zone() -> None:
+    assert home_db.stamp(NOW) == "2026-02-01T00:00:00.000000Z"
+    local = datetime(2026, 2, 1, 3, 4, 5, 6, tzinfo=timezone(timedelta(hours=-5)))
+    assert home_db.stamp(local) == "2026-02-01T08:04:05.000006Z"
+    assert home_db.stamp().endswith("Z")
+    with pytest.raises(DataError, match="timezone-aware"):
+        home_db.stamp(datetime(2026, 2, 1))
 
 
 def _race(home: str, n: int, barrier: Barrier, queue: Queue[str]) -> None:
@@ -213,23 +200,3 @@ def test_two_processes_racing_for_the_last_slot_spend_it_once(tmp_path: Path) ->
     outcomes = sorted(queue.get(timeout=5) for _ in racers)
     assert outcomes[1] == "won" and "all 10 reserved-period slots are used" in outcomes[0]
     assert [row["slot"] for row in reserved_slots.receipts(tmp_path)] == list(range(1, 11))
-
-
-def test_the_old_store_first_then_the_new_path_keeps_the_version(tmp_path: Path) -> None:
-    ControlStore(tmp_path).list_active_owner_credentials()
-    before = _schema(tmp_path)
-    assert before[0] == 7
-    reserved_slots.take_slot(tmp_path, frozen=_frozen(1), now=NOW)
-    JobStore(tmp_path).create_job(kind="ml:synthetic", request={}, at=NOW)
-    slot_tables = [("table", name) for name in reserved_slots.TABLES]
-    assert _schema(tmp_path) == (7, sorted(before[1] + slot_tables, key=lambda row: row[1]))
-    with sqlite3.connect(tmp_path / DB) as connection:
-        foreign = connection.execute("PRAGMA foreign_key_list(jobs)").fetchall()
-    assert {row[2] for row in foreign} == {"projects", "experiment_specs"}
-
-
-def test_a_home_with_only_slots_upgrades_under_the_old_store(tmp_path: Path) -> None:
-    reserved_slots.take_slot(tmp_path, frozen=_frozen(1), now=NOW)
-    ControlStore(tmp_path).list_active_owner_credentials()
-    assert _schema(tmp_path)[0] == 7
-    assert len(reserved_slots.receipts(tmp_path)) == 1

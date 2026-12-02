@@ -1,4 +1,4 @@
-"""Public synthetic ControlStore/native-loop integration; no scientific admission."""
+"""Public synthetic native-loop integration; no scientific admission."""
 
 from __future__ import annotations
 

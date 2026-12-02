@@ -110,13 +110,11 @@ select = [
 "packages/alpha-validation/src/alpha_validation/regimes.py" = ["BLE001"]
 ".claude/statusline.py" = ["BLE001"]
 # Recorded asserts (S101) in files that may not carry a noqa comment: hash-bound research code,
-# a protected harness file, CLI bytes bound into approval digests and strategy bytes bound into
-# run ids. This list may only shrink.
+# a protected harness file and strategy bytes bound into run ids. This list may only shrink.
 "packages/alpha-research/src/alpha_research/figures/render.py" = ["S101"]
 "packages/alpha-research/src/alpha_research/pip_miner.py" = ["S101"]
 "packages/alpha-research/src/alpha_research/topology.py" = ["S101"]
 "scripts/harness_awareness.py" = ["S101"]
-"apps/alpha-cli/src/alpha_cli/_structural_digest.py" = ["S101"]
 "packages/alpha-strategies/src/alpha_strategies/base.py" = ["S101"]
 
 [tool.ruff.lint.isort]
@@ -374,9 +372,6 @@ source_modules = [
 ]
 forbidden_modules = [
     "alpha_cli._native_rule_environment",
-    "alpha_cli.research_readiness", "alpha_cli.paper_resources", "alpha_cli.control_store",
-    "alpha_cli._control_schema", "alpha_cli._control_json", "alpha_cli._ml_observation_store",
-    "alpha_cli.ml_native_plan", "alpha_cli._structural_digest",
 ]
 
 # The layers inside alpha_cli, from the bottom: core (`_*`) and store modules, then figures and
@@ -501,7 +496,6 @@ ignore_imports = [
     "alpha_cli._factor_eval_screen -> alpha_cli.toolbox.reserve",
     "alpha_cli._gauntlet -> alpha_cli.spine.deflation",
     "alpha_cli._mc_reading -> alpha_cli.spine.report_readings",
-    "alpha_cli._ml_observation_store -> alpha_cli.control_store",
     "alpha_cli._portfolio -> alpha_cli._gauntlet",
     "alpha_cli._rdagent_checks -> alpha_cli.spine.errors",
     "alpha_cli._rdagent_checks -> alpha_cli.toolbox.declarations",
@@ -574,7 +568,7 @@ ignore_imports = [
 [[tool.importlinter.contracts]]
 # The layers inside alpha_cli, highest first; ` : ` joins modules that may import each other.
 # Every `*_cmds` file is in the first layer and every `_*` module in the last
-# (tests/unit/test_import_cli_layers.py). Other modules (control_store, research_*, rdagent_* and
+# (tests/unit/test_import_cli_layers.py). Other modules (research_*, rdagent_* and
 # more) are in no layer, but a chain through them still counts. Each `ignore_imports` entry is one
 # upward import, or the first hop of an upward chain, that existed when the contract was added
 # (ADR-0057); remove the entry when the import goes. Never add an entry.
@@ -608,8 +602,8 @@ layers = [
     """
     alpha_cli._analytics_artifacts : alpha_cli._archive_bars : alpha_cli._artifacts :
     alpha_cli._backtest_run_inputs : alpha_cli._chart_data : alpha_cli._cli_json :
-    alpha_cli._context_gate : alpha_cli._context_plan : alpha_cli._control_json :
-    alpha_cli._control_schema : alpha_cli._cross_sectional : alpha_cli._crypto_acquisition :
+    alpha_cli._context_gate : alpha_cli._context_plan :
+    alpha_cli._cross_sectional : alpha_cli._crypto_acquisition :
     alpha_cli._crypto_acquisition_errors : alpha_cli._crypto_analysis :
     alpha_cli._crypto_asset_master_sources : alpha_cli._crypto_backfill :
     alpha_cli._crypto_backfill_evidence : alpha_cli._crypto_backfill_inspection :
@@ -627,7 +621,7 @@ layers = [
     alpha_cli._factor_eval_screen : alpha_cli._factor_eval_series : alpha_cli._forecast :
     alpha_cli._forecast_cache : alpha_cli._forecast_eval : alpha_cli._gauntlet :
     alpha_cli._hypothesis_scan : alpha_cli._identity : alpha_cli._lookalike_figures :
-    alpha_cli._mc_reading : alpha_cli._mcpt : alpha_cli._ml_observation_store :
+    alpha_cli._mc_reading : alpha_cli._mcpt :
     alpha_cli._ml_replay : alpha_cli._monte_carlo_frames : alpha_cli._monte_carlo_kronos_report :
     alpha_cli._monte_carlo_sources : alpha_cli._native_rule_environment :
     alpha_cli._native_tearsheet : alpha_cli._optim : alpha_cli._portfolio : alpha_cli._progress :
@@ -638,7 +632,7 @@ layers = [
     alpha_cli._rdagent_twins : alpha_cli._rdagent_universe :
     alpha_cli._run_sidecars : alpha_cli._run_window_bars :
     alpha_cli._runner : alpha_cli._schemas : alpha_cli._screen_trials : alpha_cli._seeds :
-    alpha_cli._setup_spec_build : alpha_cli._strategies : alpha_cli._structural_digest :
+    alpha_cli._setup_spec_build : alpha_cli._strategies :
     alpha_cli._surrogate : alpha_cli._synth :
     alpha_cli.home_db : alpha_cli.run_store : alpha_cli.job_store : alpha_cli.follow_store :
     alpha_cli.crypto_bulk_store
@@ -662,7 +656,6 @@ ignore_imports = [
     "alpha_cli._gauntlet -> alpha_cli.spine.deflation",
     "alpha_cli._hypothesis_scan -> alpha_cli.spine.reserve",
     "alpha_cli._mc_reading -> alpha_cli.spine.report_readings",
-    "alpha_cli._ml_observation_store -> alpha_cli.control_store",
     "alpha_cli._ml_replay -> alpha_cli.spine.reserve",
     "alpha_cli._propfirm -> alpha_cli.spine.reserve",
     "alpha_cli._rdagent_checks -> alpha_cli.spine.errors",

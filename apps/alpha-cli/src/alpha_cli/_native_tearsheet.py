@@ -8,37 +8,14 @@ from datetime import datetime
 import polars as pl
 
 from alpha_core import DataError
-from alpha_validation.native_tearsheet import TradeObservation, build_native_tearsheet
+from alpha_validation.native_tearsheet import (
+    NativeTearSheet,
+    TradeObservation,
+    build_native_tearsheet,
+)
 
 
-def native_tearsheet_frames(
-    equity: Sequence[tuple[datetime, float]],
-    *,
-    periods_per_year: int,
-    gross_exposure: Sequence[float] | None = None,
-    net_exposure: Sequence[float] | None = None,
-    turnover: Sequence[float] | None = None,
-    benchmark_equity: Sequence[float] | None = None,
-    benchmark_kind: str | None = None,
-    trades: Sequence[TradeObservation] | None = None,
-) -> dict[str, pl.DataFrame]:
-    """Build additive v3 analytics sidecars without writing any files."""
-
-    if benchmark_equity is not None and not benchmark_kind:
-        raise DataError("benchmark_equity requires a non-empty benchmark_kind")
-    if benchmark_equity is None and benchmark_kind is not None:
-        raise DataError("benchmark_kind cannot be supplied without benchmark_equity")
-
-    report = build_native_tearsheet(
-        [ts for ts, _ in equity],
-        [value for _, value in equity],
-        periods_per_year=periods_per_year,
-        gross_exposure=gross_exposure,
-        net_exposure=net_exposure,
-        turnover=turnover,
-        benchmark_equity=benchmark_equity,
-        trades=trades,
-    )
+def _calendar_frame(report: NativeTearSheet) -> pl.DataFrame:
     calendar_rows = [
         {
             "period_type": "month",
@@ -56,7 +33,7 @@ def native_tearsheet_frames(
         }
         for row in report.yearly
     ]
-    calendar = pl.DataFrame(
+    return pl.DataFrame(
         calendar_rows,
         schema={
             "period_type": pl.String(),
@@ -66,6 +43,8 @@ def native_tearsheet_frames(
         },
     )
 
+
+def _distribution_frame(report: NativeTearSheet) -> pl.DataFrame:
     distribution_rows = [
         {
             "kind": "histogram",
@@ -91,7 +70,7 @@ def native_tearsheet_frames(
         }
         for index, row in enumerate(report.qq)
     ]
-    distribution = pl.DataFrame(
+    return pl.DataFrame(
         distribution_rows,
         schema={
             "kind": pl.String(),
@@ -105,7 +84,9 @@ def native_tearsheet_frames(
         },
     )
 
-    rolling = pl.DataFrame(
+
+def _rolling_frame(report: NativeTearSheet) -> pl.DataFrame:
+    return pl.DataFrame(
         [
             {
                 "ts": row.ts,
@@ -134,7 +115,10 @@ def native_tearsheet_frames(
             "turnover_available": pl.Boolean(),
         },
     )
-    benchmark = pl.DataFrame(
+
+
+def _benchmark_frame(report: NativeTearSheet, benchmark_kind: str | None) -> pl.DataFrame:
+    return pl.DataFrame(
         [
             {
                 "ts": row.ts,
@@ -163,7 +147,10 @@ def native_tearsheet_frames(
             "unavailable_reason": pl.String(),
         },
     )
-    trade_statistics = pl.DataFrame(
+
+
+def _trade_statistics_frame(report: NativeTearSheet) -> pl.DataFrame:
+    return pl.DataFrame(
         [
             {
                 "metric": row.metric,
@@ -182,7 +169,10 @@ def native_tearsheet_frames(
             "unavailable_reason": pl.String(),
         },
     )
-    exposure_turnover = pl.DataFrame(
+
+
+def _exposure_turnover_frame(report: NativeTearSheet) -> pl.DataFrame:
+    return pl.DataFrame(
         [
             {
                 "start_ts": row.start_ts,
@@ -213,6 +203,42 @@ def native_tearsheet_frames(
             "turnover_unavailable_reason": pl.String(),
         },
     )
+
+
+def native_tearsheet_frames(
+    equity: Sequence[tuple[datetime, float]],
+    *,
+    periods_per_year: int,
+    gross_exposure: Sequence[float] | None = None,
+    net_exposure: Sequence[float] | None = None,
+    turnover: Sequence[float] | None = None,
+    benchmark_equity: Sequence[float] | None = None,
+    benchmark_kind: str | None = None,
+    trades: Sequence[TradeObservation] | None = None,
+) -> dict[str, pl.DataFrame]:
+    """Build additive v3 analytics sidecars without writing any files."""
+
+    if benchmark_equity is not None and not benchmark_kind:
+        raise DataError("benchmark_equity requires a non-empty benchmark_kind")
+    if benchmark_equity is None and benchmark_kind is not None:
+        raise DataError("benchmark_kind cannot be supplied without benchmark_equity")
+
+    report = build_native_tearsheet(
+        [ts for ts, _ in equity],
+        [value for _, value in equity],
+        periods_per_year=periods_per_year,
+        gross_exposure=gross_exposure,
+        net_exposure=net_exposure,
+        turnover=turnover,
+        benchmark_equity=benchmark_equity,
+        trades=trades,
+    )
+    calendar = _calendar_frame(report)
+    distribution = _distribution_frame(report)
+    rolling = _rolling_frame(report)
+    benchmark = _benchmark_frame(report, benchmark_kind)
+    trade_statistics = _trade_statistics_frame(report)
+    exposure_turnover = _exposure_turnover_frame(report)
     return {
         "calendar_returns.parquet": calendar,
         "benchmark_comparison.parquet": benchmark,

@@ -10,7 +10,7 @@ from __future__ import annotations
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import typer
 
@@ -145,86 +145,137 @@ def validate(
             "the kronos strategy"
         )
     try:
-        held = reserve.hold(symbol, data_dir=settings.data_dir, as_of=as_of, snapshot_id=snapshot)
-        bars, snapshot_id = _load_bars(
-            symbol, data_dir=settings.data_dir, snapshot_id=snapshot, as_of=held.as_of
-        )
-        dividends = _load_dividends(
-            symbol, data_dir=settings.data_dir, snapshot_id=snapshot, as_of=held.as_of
-        )
-        spec, forecast_meta = _forecast_cache.prepare_spec_for_engine(
-            bars, spec, data_dir=settings.data_dir, seed=resolved_seed
-        )
-        tier2_spec_for_path = None
-        if tier2_mode == "model":
-            prepared_spec = spec
-
-            def tier2_spec_for_path(path_bars: list[Bar]) -> _runner.RunSpec:
-                return _forecast_cache.prepare_spec_for_engine(
-                    path_bars, prepared_spec, data_dir=settings.data_dir, seed=resolved_seed
-                )[0]
-
-        # max_workers is an execution-only knob (results are order-preserving and identical
-        # serial or pooled), so it must NOT change the run id (same params -> same id).
-        gauntlet_knobs = {k: v for k, v in vars(gparams).items() if k != "max_workers"}
-        identity = _runner.run_identity_for(
-            {
-                "command": "validate",
-                "symbol": symbol,
-                "snapshot_id": snapshot_id,
-                # research_cutoff, and the hold-back record only when bars were held back.
-                **held.identity(),
-                **_artifacts.research_gate_override_identity(research_gate_override),
-                **vars(spec),
-                **gauntlet_knobs,
-            },
-            source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
-            snapshot_hash=_runner.verified_snapshot_hash(settings.data_dir, snapshot_id),
-        )
-        run_id = identity.run_id
-        out = _gauntlet.run_gauntlet(
-            bars,
+        run = _evaluate(
+            symbol,
             spec,
             gparams,
-            run_id=run_id,
-            snapshot_id=snapshot_id,
-            dividends=dividends,
-            tier2_spec_for_path=tier2_spec_for_path,
-            **_ledger_family(settings.data_dir, strategy, spec.periods_per_year, run_id),
+            data_dir=settings.data_dir,
+            seed=resolved_seed,
+            as_of=as_of,
+            snapshot=snapshot,
+            research_gate_override=research_gate_override,
         )
     except DataError as exc:  # no bars, unknown strategy/null-model, train < warmup floor, etc.
         raise typer.BadParameter(str(exc)) from exc
 
-    reserved: dict[str, Any] = {}
-    held.stamp(reserved)
-    rdir, _ = write_validation_run(
+    rdir = _publish(
         settings.data_dir,
+        run,
+        research_gate_override=research_gate_override,
+        tier2_mode=tier2_mode,
+    )
+    _echo_summary(symbol, rdir, run, tier2_mode=tier2_mode)
+
+
+class _Evaluation(NamedTuple):
+    """A finished gauntlet run and the inputs its artifacts are written from."""
+
+    held: reserve.Hold
+    bars: list[Bar]
+    spec: _runner.RunSpec  # as prepared for the engine
+    forecast_meta: dict[str, Any] | None
+    identity: RunIdentity
+    out: _gauntlet.GauntletOutput
+
+
+def _evaluate(
+    symbol: str,
+    spec: _runner.RunSpec,
+    gparams: _gauntlet.GauntletParams,
+    *,
+    data_dir: Path,
+    seed: int,
+    as_of: str | None,
+    snapshot: str | None,
+    research_gate_override: bool,
+) -> _Evaluation:
+    """Load the point-in-time inputs, identify the run and run the gauntlet on them."""
+    held = reserve.hold(symbol, data_dir=data_dir, as_of=as_of, snapshot_id=snapshot)
+    bars, snapshot_id = _load_bars(
+        symbol, data_dir=data_dir, snapshot_id=snapshot, as_of=held.as_of
+    )
+    dividends = _load_dividends(symbol, data_dir=data_dir, snapshot_id=snapshot, as_of=held.as_of)
+    spec, forecast_meta = _forecast_cache.prepare_spec_for_engine(
+        bars, spec, data_dir=data_dir, seed=seed
+    )
+    tier2_spec_for_path = None
+    if gparams.tier2_mode == "model":
+        prepared_spec = spec
+
+        def tier2_spec_for_path(path_bars: list[Bar]) -> _runner.RunSpec:
+            return _forecast_cache.prepare_spec_for_engine(
+                path_bars, prepared_spec, data_dir=data_dir, seed=seed
+            )[0]
+
+    # max_workers is an execution-only knob (results are order-preserving and identical
+    # serial or pooled), so it must NOT change the run id (same params -> same id).
+    gauntlet_knobs = {k: v for k, v in vars(gparams).items() if k != "max_workers"}
+    identity = _runner.run_identity_for(
+        {
+            "command": "validate",
+            "symbol": symbol,
+            "snapshot_id": snapshot_id,
+            # research_cutoff, and the hold-back record only when bars were held back.
+            **held.identity(),
+            **_artifacts.research_gate_override_identity(research_gate_override),
+            **vars(spec),
+            **gauntlet_knobs,
+        },
+        source_fingerprint=_runner.source_fingerprint(bars, dividends=dividends),
+        snapshot_hash=_runner.verified_snapshot_hash(data_dir, snapshot_id),
+    )
+    run_id = identity.run_id
+    out = _gauntlet.run_gauntlet(
         bars,
         spec,
-        out,
-        identity,
-        as_of=held.research_cutoff,
+        gparams,
+        run_id=run_id,
+        snapshot_id=snapshot_id,
+        dividends=dividends,
+        tier2_spec_for_path=tier2_spec_for_path,
+        **_ledger_family(data_dir, spec.strategy_name, spec.periods_per_year, run_id),
+    )
+    return _Evaluation(held, bars, spec, forecast_meta, identity, out)
+
+
+def _publish(
+    data_dir: Path, run: _Evaluation, *, research_gate_override: bool, tier2_mode: str
+) -> Path:
+    """Write the run's artifacts, stamped with any held-back bars; returns the run directory."""
+    reserved: dict[str, Any] = {}
+    run.held.stamp(reserved)
+    rdir, _ = write_validation_run(
+        data_dir,
+        run.bars,
+        run.spec,
+        run.out,
+        run.identity,
+        as_of=run.held.research_cutoff,
         research_gate_override=research_gate_override,
-        forecast_meta=forecast_meta,
+        forecast_meta=run.forecast_meta,
         tier2_mode=tier2_mode,
         extra_manifest=reserved or None,
     )
+    return rdir
 
-    sharpe = out.report.oos_metrics["sharpe"]
+
+def _echo_summary(symbol: str, rdir: Path, run: _Evaluation, *, tier2_mode: str) -> None:
+    """Print the reading, any hold-back note and the kronos cache and overlap notes."""
+    sharpe = run.out.report.oos_metrics["sharpe"]
     typer.echo(
-        f"validate {symbol} -> run {run_id}: reading {run_reading_text(rdir)} "
+        f"validate {symbol} -> run {run.identity.run_id}: reading {run_reading_text(rdir)} "
         f"(OOS Sharpe {sharpe:.3f}, "
-        f"null pct {'/'.join(f'{n.percentile:.2f}' for n in out.report.nulls)}); "
+        f"null pct {'/'.join(f'{n.percentile:.2f}' for n in run.out.report.nulls)}); "
         f"tear sheet at {rdir / 'tearsheet.html'}"
     )
-    if held.say():
-        typer.echo(held.say())
-    if forecast_meta is not None:
-        typer.echo(f"  kronos: cache {forecast_meta['cache_key']}, tier2 policy {tier2_mode}")
-        if forecast_meta["pretrain"]["overlap"]:
+    if run.held.say():
+        typer.echo(run.held.say())
+    if run.forecast_meta is not None:
+        typer.echo(f"  kronos: cache {run.forecast_meta['cache_key']}, tier2 policy {tier2_mode}")
+        if run.forecast_meta["pretrain"]["overlap"]:
             typer.secho(
                 "WARNING: the forecast windows overlap the assumed Kronos pretraining "
-                f"period (<= {forecast_meta['pretrain']['cutoff']}) — the verdict may "
+                f"period (<= {run.forecast_meta['pretrain']['cutoff']}) — the verdict may "
                 "reflect memorization (ADR-0009)",
                 fg=typer.colors.YELLOW,
             )

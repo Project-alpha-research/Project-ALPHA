@@ -91,7 +91,6 @@
     "apps/alpha-cli/src/alpha_cli/results_cmds.py::show_results": 83,
     "apps/alpha-cli/src/alpha_cli/risk_cmds.py::scenario": 119,
     "apps/alpha-cli/src/alpha_cli/run_projection.py::chart_bundle": 128,
-    "apps/alpha-cli/src/alpha_cli/run_projection.py::portfolio_analytics": 212,
     "apps/alpha-cli/src/alpha_cli/setup_cmds.py::run_find": 150,
     "apps/alpha-cli/src/alpha_cli/spine/audit.py::audit": 89,
     "apps/alpha-cli/src/alpha_cli/spine/check.py::check_text": 149,

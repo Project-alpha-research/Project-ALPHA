@@ -349,39 +349,22 @@ def chart_bundle(
     )
 
 
-def portfolio_analytics(
-    run_id: str,
-    *,
-    data_dir: Path,
-    timestamp_limit: int = 2_000,
-    symbol_limit: int = 50,
-) -> dict[str, Any] | None:
-    """Project immutable causal allocations and exact aligned-OOS correlations, bounded."""
-    if (
-        isinstance(timestamp_limit, bool)
-        or not 2 <= timestamp_limit <= MAX_PORTFOLIO_ANALYTICS_TIMESTAMPS
-    ):
-        raise DataError(f"timestamp_limit must be in 2..{MAX_PORTFOLIO_ANALYTICS_TIMESTAMPS}")
-    symbol_limit = _bound("symbol_limit", symbol_limit, MAX_PORTFOLIO_ANALYTICS_SYMBOLS)
-    rdir = _run_dir(run_id, data_dir)
-    manifest = read_manifest(rdir)
-    if manifest.get("command") != "backtest_portfolio":
-        return None
-    allocations = _frame(rdir, "portfolio_allocations.parquet")
-    correlations = _frame(rdir, "correlations.parquet")
-    exposure = _frame(rdir, "exposure_turnover.parquet")
-    if allocations is None or correlations is None:
-        return None
-    if exposure is None:
-        raise DataError(f"portfolio run {run_id!r} has no exposure artifact")
-
+def _portfolio_symbols(manifest: dict[str, Any], run_id: str) -> list[str]:
     symbols_value = manifest.get("symbols")
     if not isinstance(symbols_value, list) or not all(
         isinstance(symbol, str) for symbol in symbols_value
     ):
         raise DataError(f"portfolio run {run_id!r} has invalid symbols")
-    all_symbols = list(symbols_value)
-    symbols = all_symbols[:symbol_limit]
+    return list(symbols_value)
+
+
+def _check_portfolio_artifacts(
+    run_id: str,
+    manifest: dict[str, Any],
+    allocations: pl.DataFrame,
+    correlations: pl.DataFrame,
+) -> None:
+    """Refuse missing columns or rows that disagree with the run's manifest."""
     required_allocations = {
         "source_run_id",
         "snapshot_id",
@@ -431,16 +414,11 @@ def portfolio_analytics(
             if frame.get_column(field).unique().to_list() != [expected]:
                 raise DataError(f"portfolio {label} artifact has inconsistent {field}")
 
-    timestamps = allocations.get_column("ts").unique().sort().to_list()
-    timestamp_indices = _indices(len(timestamps), timestamp_limit)
-    selected_timestamps = [timestamps[index] for index in timestamp_indices]
-    allocation_rows = (
-        allocations.filter(
-            pl.col("symbol").is_in(symbols) & pl.col("ts").is_in(selected_timestamps)
-        )
-        .sort("ts", "symbol")
-        .to_dicts()
-    )
+
+def _correlation_matrix(
+    run_id: str, correlations: pl.DataFrame, symbols: list[str]
+) -> list[dict[str, Any]]:
+    """The complete, correctly labelled correlation rows for the returned symbols."""
     correlation_rows = (
         correlations.filter(pl.col("asset_a").is_in(symbols) & pl.col("asset_b").is_in(symbols))
         .sort("asset_a", "asset_b")
@@ -458,11 +436,12 @@ def portfolio_analytics(
         for row in correlation_rows
     ):
         raise DataError(f"portfolio run {run_id!r} has invalid correlation semantics")
-    exposure_rows = (
-        exposure.filter(pl.col("end_ts").is_in(selected_timestamps)).sort("start_ts").to_dicts()
-    )
+    return correlation_rows
+
+
+def _portfolio_artifact_hashes(manifest: dict[str, Any]) -> dict[str, str]:
     declared = manifest.get("artifacts")
-    artifact_hashes = {
+    return {
         name: declared[name]["sha256"]
         for name in (
             "portfolio_allocations.parquet",
@@ -473,93 +452,176 @@ def portfolio_analytics(
         and isinstance(declared.get(name), dict)
         and isinstance(declared[name].get("sha256"), str)
     }
+
+
+def _allocation_payload(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "start_ts": row["start_ts"].timestamp(),
+            "ts": row["ts"].timestamp(),
+            "symbol": str(row["symbol"]),
+            "weight": float(row["weight"]),
+            "leg_return": float(row["leg_return"]),
+            "contribution": float(row["contribution"]),
+            "leg_gross_exposure": float(row["leg_gross_exposure"]),
+            "leg_net_exposure": float(row["leg_net_exposure"]),
+            "weighted_gross_exposure": float(row["weighted_gross_exposure"]),
+            "weighted_net_exposure": float(row["weighted_net_exposure"]),
+        }
+        for row in rows
+    ]
+
+
+def _correlation_payload(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "asset_a": str(row["asset_a"]),
+            "asset_b": str(row["asset_b"]),
+            "metric_name": "pearson_correlation",
+            "metric_unit": "coefficient",
+            "correlation": float(row["correlation"]) if row["correlation"] is not None else None,
+            "sample_count": int(row["sample_count"]),
+            "aligned_oos": True,
+            "frequency": "1d",
+            "oos_start": row["oos_start"],
+            "oos_end": row["oos_end"],
+            "association_not_causation": True,
+        }
+        for row in rows
+    ]
+
+
+def _exposure_payload(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "start_ts": row["start_ts"].timestamp(),
+            "end_ts": row["end_ts"].timestamp(),
+            "gross_exposure": float(row["gross_exposure"])
+            if row.get("gross_exposure") is not None
+            else None,
+            "net_exposure": float(row["net_exposure"])
+            if row.get("net_exposure") is not None
+            else None,
+            "turnover": float(row["turnover"]) if row.get("turnover") is not None else None,
+            "exposure_available": row.get("exposure_available") is True,
+            "turnover_available": row.get("turnover_available") is True,
+            "exposure_unavailable_reason": row.get("exposure_unavailable_reason"),
+            "turnover_unavailable_reason": row.get("turnover_unavailable_reason"),
+        }
+        for row in rows
+    ]
+
+
+def _portfolio_provenance(
+    run_id: str,
+    manifest: dict[str, Any],
+    timestamps: list[Any],
+    artifact_hashes: dict[str, str],
+) -> dict[str, Any]:
+    return {
+        "source_run_id": run_id,
+        "source_command": "backtest_portfolio",
+        "snapshot_id": manifest.get("snapshot_id"),
+        "snapshot_hash": manifest.get("snapshot_hash"),
+        "research_cutoff": manifest.get("research_cutoff"),
+        "as_of": timestamps[-1].timestamp() if timestamps else None,
+        "timezone": "UTC",
+        "frequency": "1d",
+        "metric_namespace": "alpha_validation.portfolio",
+        "correlation_alignment": "exact_pairwise_oos_timestamp_intersection",
+        "allocation_semantics": "causal_sleeve_weight_at_interval_start",
+        "association_label": "association, not causation",
+        "artifact_contract_version": manifest.get("artifact_contract_version"),
+        "artifact_sha256": artifact_hashes,
+    }
+
+
+def _portfolio_bounds(
+    *,
+    timestamp_limit: int,
+    symbol_limit: int,
+    timestamps: list[Any],
+    selected_timestamps: list[Any],
+    all_symbols: list[str],
+    symbols: list[str],
+) -> dict[str, Any]:
+    return {
+        "timestamp_limit": timestamp_limit,
+        "symbol_limit": symbol_limit,
+        "allocation_timestamps": {
+            "original": len(timestamps),
+            "returned": len(selected_timestamps),
+            "truncated": len(selected_timestamps) < len(timestamps),
+            "sampling": "endpoint_uniform" if len(selected_timestamps) < len(timestamps) else "all",
+        },
+        "symbols": {
+            "original": len(all_symbols),
+            "returned": len(symbols),
+            "truncated": len(symbols) < len(all_symbols),
+            "sampling": "canonical_prefix" if len(symbols) < len(all_symbols) else "all",
+        },
+    }
+
+
+def portfolio_analytics(
+    run_id: str,
+    *,
+    data_dir: Path,
+    timestamp_limit: int = 2_000,
+    symbol_limit: int = 50,
+) -> dict[str, Any] | None:
+    """Project immutable causal allocations and exact aligned-OOS correlations, bounded."""
+    if (
+        isinstance(timestamp_limit, bool)
+        or not 2 <= timestamp_limit <= MAX_PORTFOLIO_ANALYTICS_TIMESTAMPS
+    ):
+        raise DataError(f"timestamp_limit must be in 2..{MAX_PORTFOLIO_ANALYTICS_TIMESTAMPS}")
+    symbol_limit = _bound("symbol_limit", symbol_limit, MAX_PORTFOLIO_ANALYTICS_SYMBOLS)
+    rdir = _run_dir(run_id, data_dir)
+    manifest = read_manifest(rdir)
+    if manifest.get("command") != "backtest_portfolio":
+        return None
+    allocations = _frame(rdir, "portfolio_allocations.parquet")
+    correlations = _frame(rdir, "correlations.parquet")
+    exposure = _frame(rdir, "exposure_turnover.parquet")
+    if allocations is None or correlations is None:
+        return None
+    if exposure is None:
+        raise DataError(f"portfolio run {run_id!r} has no exposure artifact")
+
+    all_symbols = _portfolio_symbols(manifest, run_id)
+    symbols = all_symbols[:symbol_limit]
+    _check_portfolio_artifacts(run_id, manifest, allocations, correlations)
+
+    timestamps = allocations.get_column("ts").unique().sort().to_list()
+    timestamp_indices = _indices(len(timestamps), timestamp_limit)
+    selected_timestamps = [timestamps[index] for index in timestamp_indices]
+    allocation_rows = (
+        allocations.filter(
+            pl.col("symbol").is_in(symbols) & pl.col("ts").is_in(selected_timestamps)
+        )
+        .sort("ts", "symbol")
+        .to_dicts()
+    )
+    correlation_rows = _correlation_matrix(run_id, correlations, symbols)
+    exposure_rows = (
+        exposure.filter(pl.col("end_ts").is_in(selected_timestamps)).sort("start_ts").to_dicts()
+    )
+    artifact_hashes = _portfolio_artifact_hashes(manifest)
     return {
         "symbols": symbols,
-        "allocations": [
-            {
-                "start_ts": row["start_ts"].timestamp(),
-                "ts": row["ts"].timestamp(),
-                "symbol": str(row["symbol"]),
-                "weight": float(row["weight"]),
-                "leg_return": float(row["leg_return"]),
-                "contribution": float(row["contribution"]),
-                "leg_gross_exposure": float(row["leg_gross_exposure"]),
-                "leg_net_exposure": float(row["leg_net_exposure"]),
-                "weighted_gross_exposure": float(row["weighted_gross_exposure"]),
-                "weighted_net_exposure": float(row["weighted_net_exposure"]),
-            }
-            for row in allocation_rows
-        ],
-        "correlations": [
-            {
-                "asset_a": str(row["asset_a"]),
-                "asset_b": str(row["asset_b"]),
-                "metric_name": "pearson_correlation",
-                "metric_unit": "coefficient",
-                "correlation": float(row["correlation"])
-                if row["correlation"] is not None
-                else None,
-                "sample_count": int(row["sample_count"]),
-                "aligned_oos": True,
-                "frequency": "1d",
-                "oos_start": row["oos_start"],
-                "oos_end": row["oos_end"],
-                "association_not_causation": True,
-            }
-            for row in correlation_rows
-        ],
-        "exposure": [
-            {
-                "start_ts": row["start_ts"].timestamp(),
-                "end_ts": row["end_ts"].timestamp(),
-                "gross_exposure": float(row["gross_exposure"])
-                if row.get("gross_exposure") is not None
-                else None,
-                "net_exposure": float(row["net_exposure"])
-                if row.get("net_exposure") is not None
-                else None,
-                "turnover": float(row["turnover"]) if row.get("turnover") is not None else None,
-                "exposure_available": row.get("exposure_available") is True,
-                "turnover_available": row.get("turnover_available") is True,
-                "exposure_unavailable_reason": row.get("exposure_unavailable_reason"),
-                "turnover_unavailable_reason": row.get("turnover_unavailable_reason"),
-            }
-            for row in exposure_rows
-        ],
-        "provenance": {
-            "source_run_id": run_id,
-            "source_command": "backtest_portfolio",
-            "snapshot_id": manifest.get("snapshot_id"),
-            "snapshot_hash": manifest.get("snapshot_hash"),
-            "research_cutoff": manifest.get("research_cutoff"),
-            "as_of": timestamps[-1].timestamp() if timestamps else None,
-            "timezone": "UTC",
-            "frequency": "1d",
-            "metric_namespace": "alpha_validation.portfolio",
-            "correlation_alignment": "exact_pairwise_oos_timestamp_intersection",
-            "allocation_semantics": "causal_sleeve_weight_at_interval_start",
-            "association_label": "association, not causation",
-            "artifact_contract_version": manifest.get("artifact_contract_version"),
-            "artifact_sha256": artifact_hashes,
-        },
-        "bounds": {
-            "timestamp_limit": timestamp_limit,
-            "symbol_limit": symbol_limit,
-            "allocation_timestamps": {
-                "original": len(timestamps),
-                "returned": len(selected_timestamps),
-                "truncated": len(selected_timestamps) < len(timestamps),
-                "sampling": "endpoint_uniform"
-                if len(selected_timestamps) < len(timestamps)
-                else "all",
-            },
-            "symbols": {
-                "original": len(all_symbols),
-                "returned": len(symbols),
-                "truncated": len(symbols) < len(all_symbols),
-                "sampling": "canonical_prefix" if len(symbols) < len(all_symbols) else "all",
-            },
-        },
+        "allocations": _allocation_payload(allocation_rows),
+        "correlations": _correlation_payload(correlation_rows),
+        "exposure": _exposure_payload(exposure_rows),
+        "provenance": _portfolio_provenance(run_id, manifest, timestamps, artifact_hashes),
+        "bounds": _portfolio_bounds(
+            timestamp_limit=timestamp_limit,
+            symbol_limit=symbol_limit,
+            timestamps=timestamps,
+            selected_timestamps=selected_timestamps,
+            all_symbols=all_symbols,
+            symbols=symbols,
+        ),
     }
 
 

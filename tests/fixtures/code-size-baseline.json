@@ -81,7 +81,6 @@
     "apps/alpha-cli/src/alpha_cli/optim_cmds.py::grid": 94,
     "apps/alpha-cli/src/alpha_cli/optim_cmds.py::mcpt": 144,
     "apps/alpha-cli/src/alpha_cli/propfirm_cmds.py::run": 149,
-    "apps/alpha-cli/src/alpha_cli/providers.py::provider_definitions": 275,
     "apps/alpha-cli/src/alpha_cli/rdagent_bench_run.py::_run": 82,
     "apps/alpha-cli/src/alpha_cli/rdagent_discussion.py::proposal_text": 84,
     "apps/alpha-cli/src/alpha_cli/rdagent_factor_eval.py::_evaluate_locked": 147,

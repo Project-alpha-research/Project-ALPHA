@@ -1,15 +1,5 @@
 [
   {
-    "path": "packages/alpha-backtest/src/alpha_backtest/portfolio_replay.py",
-    "file_name": "portfolio_replay.py",
-    "functions": [
-      {
-        "name": "run_weight_replay",
-        "complexity": 99
-      }
-    ]
-  },
-  {
     "path": "packages/alpha-data/src/alpha_data/adapters/alpaca_adapter.py",
     "file_name": "alpaca_adapter.py",
     "functions": [

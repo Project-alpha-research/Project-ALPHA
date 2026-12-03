@@ -21,18 +21,14 @@ from pathlib import Path
 
 import numpy as np
 
-from alpha_cli._gauntlet import safe_sharpe_statistic
+from alpha_cli._portfolio import bootstrap_intervals, headline_metrics
 from alpha_cli._runner import combine_source_fingerprints, load_bars, source_fingerprint
 from alpha_core import DataError
 from alpha_validation import (
     ConfidenceInterval,
     FloatArray,
     annualized_volatility,
-    block_bootstrap_ci,
-    cagr,
     deflated_sharpe,
-    max_drawdown,
-    sharpe_ratio,
 )
 
 
@@ -158,24 +154,13 @@ def run_cross_sectional(
     if returns.size < 2 or float(np.std(returns, ddof=1)) <= 0.0:
         raise DataError("cross-sectional OOS stream is empty or flat — nothing to evaluate")
 
-    equity = np.concatenate(([1.0], np.cumprod(1.0 + returns)))
     dsr_res = deflated_sharpe(returns, threshold=0.95)
-    sharpe_ci = block_bootstrap_ci(
+    sharpe_ci, cagr_ci = bootstrap_intervals(
         returns,
-        safe_sharpe_statistic(periods_per_year),
-        confidence=confidence,
+        periods_per_year,
         n_resamples=n_resamples,
         mean_block=mean_block,
-        seed=seed,
-    )
-    cagr_ci = block_bootstrap_ci(
-        returns,
-        lambda x: cagr(
-            np.concatenate(([1.0], np.cumprod(1.0 + x))), periods_per_year=periods_per_year
-        ),
         confidence=confidence,
-        n_resamples=n_resamples,
-        mean_block=mean_block,
         seed=seed,
     )
     return CrossSectionalResult(
@@ -186,13 +171,7 @@ def run_cross_sectional(
         returns=returns,
         timestamps=out_dates,
         baseline_ts=dates[warmup],  # first decision session; out_dates[0] is one session later
-        metrics={
-            "sharpe": sharpe_ratio(returns, periods_per_year=periods_per_year),
-            "cagr": cagr(equity, periods_per_year=periods_per_year),
-            "annualized_vol": annualized_volatility(returns, periods_per_year=periods_per_year),
-            "max_drawdown": max_drawdown(equity),
-            "total_return": float(equity[-1] / equity[0] - 1.0),
-        },
+        metrics=headline_metrics(returns, periods_per_year),
         psr=dsr_res.psr,
         dsr=dsr_res.dsr,
         sharpe_ci=sharpe_ci,

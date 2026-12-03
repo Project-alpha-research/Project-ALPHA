@@ -92,15 +92,5 @@
         "complexity": 69
       }
     ]
-  },
-  {
-    "path": "scripts/mutation_sweep.py",
-    "file_name": "mutation_sweep.py",
-    "functions": [
-      {
-        "name": "aggregate",
-        "complexity": 113
-      }
-    ]
   }
 ]

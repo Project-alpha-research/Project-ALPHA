@@ -144,8 +144,6 @@
     "packages/alpha-data/src/alpha_data/adapters/tiingo_adapter.py::parse_tiingo_eod": 135,
     "packages/alpha-data/src/alpha_data/context/edgar.py::pull_edgar": 84,
     "packages/alpha-data/src/alpha_data/crypto/profiles.py::_binance_tasks": 87,
-    "packages/alpha-data/src/alpha_data/crypto/providers/_wire.py::fetch_bounded": 185,
-    "packages/alpha-data/src/alpha_data/crypto/providers/_wire.py::fetch_bounded.send": 101,
     "packages/alpha-data/src/alpha_data/crypto/providers/binance.py::parse_binance_exchange_info": 91,
     "packages/alpha-data/src/alpha_data/crypto/providers/binance_archive_download.py::_resume_binance_archive": 139,
     "packages/alpha-data/src/alpha_data/crypto/quality.py::qualify_crypto_frame": 82,

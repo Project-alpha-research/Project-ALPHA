@@ -24,16 +24,6 @@
     ]
   },
   {
-    "path": "packages/alpha-data/src/alpha_data/crypto/providers/_wire.py",
-    "file_name": "_wire.py",
-    "functions": [
-      {
-        "name": "fetch_bounded",
-        "complexity": 110
-      }
-    ]
-  },
-  {
     "path": "packages/alpha-data/src/alpha_data/crypto/quality.py",
     "file_name": "quality.py",
     "functions": [

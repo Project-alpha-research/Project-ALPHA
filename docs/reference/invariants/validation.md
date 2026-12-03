@@ -64,7 +64,7 @@ Gate outcomes are built by `build_outcomes` in `tearsheet.py` (called from `_gau
 - `cpcv_oos`: passes when the mean OOS Sharpe across CPCV folds of the OOS stream is above 0.
 - A flat or zero-variance OOS short-circuits every gate to a clean FAIL, never an undefined-Sharpe crash
   (`tests/integration/test_gauntlet_degenerate.py`). A zero-variance bootstrap resample scores 0.0 through the one
-  statistic `_gauntlet.safe_sharpe_statistic`; portfolio and cross-sectional runs share it via `_portfolio.bootstrap_intervals`.
+  statistic `_gauntlet.safe_sharpe_statistic`; the portfolio and cross-sectional runs reuse it, never a copy.
 - Parameter-sweep statistics (PBO, Reality Check, SPA, and a sweep's own DSR) belong to `alpha optim`
   (`_optim.py`); the gauntlet only counts the ledger family above.
 

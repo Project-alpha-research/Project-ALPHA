@@ -12,7 +12,6 @@ log and pull requests). This page is the one place that lists what was not done,
 |---|---|---|---|
 | List the stale remote branches with a keep-or-delete recommendation; owner signs off | M0 | Missing | [stage 12](production-scope-3.md#12-health-and-hygiene) |
 | Changelog generated from pull-request titles, or dropped | M2 | Missing | [stage 12](production-scope-3.md#12-health-and-hygiene) |
-| Slash commands cut to four, one per delivery stage (seven remain; agents and skills done) | M3 | Missing | here |
 | Measure a fresh agent's navigation before and after: bytes read, right answer | M3 | Missing | [stage 12](production-scope-3.md#12-health-and-hygiene) |
 | Retire the remaining pin tests (harness skills, repo-awareness drift, documentation truth) | M3 | Missing | here |
 | The owner's project documents from the cloud workspace handed over and imported | M3 | Missing (owner) | [owner questions](production-scope-3.md#questions-from-the-file-system-audit) |

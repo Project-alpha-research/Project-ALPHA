@@ -24,7 +24,7 @@ Nautilus harness, its feed encoding, fee model and result schema, and the multi-
   [engineering § Import layers](engineering.md#import-layers).
 - Never import `alpha_strategies`; use the optional `configure_cash_execution` hook found with `getattr`.
 - Treat edits under `packages/alpha-backtest/src` as high risk: ask for an independent review on the pull
-  request. That review is advisory; CI and the owner's merge decide.
+  request. That review is advisory; CI and the merge queue decide.
   [engineering § Checks and commits](engineering.md#checks-and-commits).
 
 ## Next-open fills

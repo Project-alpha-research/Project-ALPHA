@@ -24,33 +24,31 @@ None directly. It protects the loop: the gate, the guards and the oracles stop a
 
 ## Intended design
 
-The build team lives in a separate private repository, `alpha-factory`. The product never imports it. The line, in order:
+The build team lives in a separate private repository, `alpha-factory`. The product never imports it. The line, in order
+([ADR-0059](../../../adr/0059-the-build-line-v3.md)):
 
-1. Work order: one outcome, written down.
-2. The acceptance check is written first and locked.
-3. Code builds the context pack.
-4. One writer builds in a sealed copy.
-5. Code runs the gate.
-6. A reviewer reads the change in a fresh context.
-7. The merge queue runs the full suite on the commit that will land.
-8. A tagged release is cut.
-9. `alpha home update` installs it, checks it and returns to the last good version by itself.
+1. An order is a GitHub issue labelled `order`.
+2. A builder (Claude Code through OpenHands) builds in an isolated work copy with no network and runs
+   `uv run python scripts/gate.py check`.
+3. GitHub's required check `ci-ok` runs.
+4. A separate reviewer session ends with `VERDICT: APPROVE` or `VERDICT: CHANGES`.
+5. A change to a protected path waits until the chat reads it.
+6. The merge queue runs the full suite and merges.
+7. The release workflow tags `main`.
+8. `alpha home update` installs a tag, checks it and returns to the last good version by itself.
 
 | Role | Job |
 |---|---|
-| Planner | Turns the owner's wish into work orders. |
-| Spec writer | Writes the acceptance check first. |
-| Builder | Writes the change in the sealed copy. |
-| Reviewer | Looks for defects in a fresh context. |
-| Quant verifier | Checks research-integrity code against its source. |
-| Sweeper | Finds and removes dead code and stale pages. |
+| Chat | turns the owner's wish into orders, reads protected changes, records lessons |
+| Builder | writes the change and its tests in the work copy |
+| Reviewer | a separate session; its verdict gates the merge queue |
 
 ## What is real today
 
 Stays in this product: `scripts/gate.py check` (the one check); the hooks (chat sessions only: the builder loads no project settings);
 `.github/pull_request_template.md` (the line fills its headings); CI and the merge queue; `scripts/update.sh`. The map tools `scripts/fs*.py` stay too.
 Ledgers kept: `docs/roadmap/capabilities.toml` (one entry per feature) and link-checked routing.
-Work orders are Issues in the build team's repository, not task folders.
+Orders are issues in the build team's repository, not task folders.
 Pages are kept true by the names test and the context coupling step of `gate.py check`
 ([documentation § Document lifecycle](../../invariants/documentation.md#document-lifecycle)); nothing is stamped.
 
@@ -58,7 +56,7 @@ Rules for any agent that works in this repository directly:
 
 - One outcome per change.
 - At most about 400 product lines.
-- Never edit a guarded path without the owner's yes.
+- Never edit a protected path without the owner's yes; the line holds such a change until the chat reads it.
 - The pull request goes through the merge queue. No direct push to `main`.
 
 The weekly health check is a scheduled task, "ALPHA weekly health check" (Mondays 13:23 Australia/Brisbane, on the Dell). It opens small clean-up pull
@@ -70,7 +68,8 @@ requests and never merges ([decision](../owner-decisions-2.md#2026-11-14-a-weekl
 - **Capabilities:** none
 - Code: `scripts/` (gate, file-system tools, update), `tests/`, `.claude/`, `.github/`.
 - Decision records: [ADR-0039](../../../adr/0039-ci-is-the-merge-gate.md), [ADR-0040](../../../adr/0040-one-file-system-atlas-retired.md),
-  [ADR-0041](../../../adr/0041-no-hidden-test-suite.md), [ADR-0056](../../../adr/0056-the-build-team-replaces-the-delivery-pipeline.md).
+  [ADR-0041](../../../adr/0041-no-hidden-test-suite.md), [ADR-0056](../../../adr/0056-the-build-team-replaces-the-delivery-pipeline.md),
+  [ADR-0059](../../../adr/0059-the-build-line-v3.md).
 - How to change it: [scripts/CONTEXT.md](../../../../scripts/CONTEXT.md), [tests/CONTEXT.md](../../../../tests/CONTEXT.md),
   [docs/CONTEXT.md](../../../CONTEXT.md).
 - **Plan:** [stage 12](../../../roadmap/production-scope-3.md#12-health-and-hygiene) of the checklist; [health plan](../../../roadmap/health-plan.md).

@@ -4,6 +4,8 @@
 **Date:** 2026-11-24
 **Deciders:** the owner (recorded in [owner decisions, volume 6](../reference/project/owner-decisions-6.md#2026-11-24-the-build-team-replaces-the-software-team-and-the-delivery-pipeline)); built and reviewed by AI agents
 
+> **Note (2026-12-03):** [ADR-0059](0059-the-build-line-v3.md) supersedes this record's line of stations and its reviewer agents and `factory.toml`; the decision text below is unchanged.
+
 ## Context
 
 The Software Team (October 2026) became a five-stage delivery pipeline (shape, plan, build, verify,

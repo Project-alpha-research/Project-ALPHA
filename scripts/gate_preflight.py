@@ -391,8 +391,8 @@ def mutation_selection(root: Path) -> dict[str, Any]:
     return result
 
 
-def freshness_index_alignment(root: Path) -> dict[str, Any]:
-    """Check only the index alignment of the canonical frontend freshness pathspecs."""
+def _freshness_pathspecs(root: Path) -> list[str] | dict[str, Any]:
+    """The canonical freshness pathspecs, or the check result when their scope is unknown."""
     freshness_names = {"API freshness"}
     try:
         steps = gate_components.component_steps(root, "frontend")
@@ -460,7 +460,11 @@ def freshness_index_alignment(root: Path) -> dict[str, Any]:
             "detail": "canonical frontend freshness pathspecs are unavailable",
         }
 
-    pathspecs = list(dict.fromkeys(target["pathspec"] for target in targets))
+    return list(dict.fromkeys(target["pathspec"] for target in targets))
+
+
+def _freshness_tracked_paths(root: Path, pathspecs: list[str]) -> list[str] | dict[str, Any]:
+    """The tracked files under the pathspecs, or the check result when any target is absent."""
     tracked = _git(root, "ls-files", "-z", "--", *pathspecs)
     if tracked.returncode:
         return {
@@ -501,7 +505,13 @@ def freshness_index_alignment(root: Path) -> dict[str, Any]:
                 + ", ".join(missing)
             ),
         }
+    return tracked_paths
 
+
+def _freshness_index_comparison(
+    root: Path, pathspecs: list[str], tracked_path_count: int
+) -> dict[str, Any]:
+    """The check result of comparing the working tree under the pathspecs with the Git index."""
     changed = _git(root, "diff", "--name-only", "-z", "--", *pathspecs)
     untracked = _git(root, "ls-files", "--others", "--exclude-standard", "-z", "--", *pathspecs)
     if changed.returncode or untracked.returncode:
@@ -525,7 +535,7 @@ def freshness_index_alignment(root: Path) -> dict[str, Any]:
             "issue_type": "index_setup",
             "blocks_preflight": True,
             "pathspecs": pathspecs,
-            "tracked_path_count": len(tracked_paths),
+            "tracked_path_count": tracked_path_count,
             "changed_paths": changed_paths,
             "untracked_paths": untracked_paths,
             "detail": (
@@ -541,7 +551,7 @@ def freshness_index_alignment(root: Path) -> dict[str, Any]:
         "issue_type": None,
         "blocks_preflight": False,
         "pathspecs": pathspecs,
-        "tracked_path_count": len(tracked_paths),
+        "tracked_path_count": tracked_path_count,
         "changed_paths": [],
         "untracked_paths": [],
         "detail": (
@@ -549,6 +559,17 @@ def freshness_index_alignment(root: Path) -> dict[str, Any]:
             "this does not verify generated output bytes"
         ),
     }
+
+
+def freshness_index_alignment(root: Path) -> dict[str, Any]:
+    """Check only the index alignment of the canonical frontend freshness pathspecs."""
+    pathspecs = _freshness_pathspecs(root)
+    if isinstance(pathspecs, dict):
+        return pathspecs
+    tracked_paths = _freshness_tracked_paths(root, pathspecs)
+    if isinstance(tracked_paths, dict):
+        return tracked_paths
+    return _freshness_index_comparison(root, pathspecs, len(tracked_paths))
 
 
 def _candidate_identity(root: Path) -> dict[str, Any]:

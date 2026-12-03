@@ -33,7 +33,7 @@ def test_finance_math_protocol_keeps_evidence_and_authority_separate() -> None:
     )
     for required in (
         "book cover is metadata, not book-text evidence",
-        "sourceanchorv1",
+        "without a verified page anchor (page and exact-text hash) for the relevant text",
         "knowledge evidence",
         "numerical verification",
         "research/promotion authority",

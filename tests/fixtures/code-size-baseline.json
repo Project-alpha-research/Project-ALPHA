@@ -158,7 +158,6 @@
     "scripts/gate_preflight.py::freshness_index_alignment": 158,
     "scripts/gate_preflight.py::mutation_selection": 145,
     "scripts/gate_preflight.py::run_preflight": 89,
-    "scripts/harness_quant.py::mutate": 180,
     "scripts/harness_quant.py::stage_mutation_tree": 107,
     "scripts/mutation_fragment.py::run_fragment": 106,
     "scripts/mutation_sweep.py::aggregate": 158,

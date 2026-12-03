@@ -273,6 +273,248 @@ def _mutation_runner(cmd: list[str], **kwargs: Any) -> tuple[bool, float, str]:
         return command_run(cmd, log=Path(directory) / "command.log", **kwargs)
 
 
+def _unmeasured_requests(modules: list[str], targets: list[str]) -> dict[str, Any]:
+    """Entries for requested modules the quant filter dropped (typo, deleted, not quant)."""
+    return {
+        rel: {"status": "unavailable:not a quant-tier source module"}
+        for rel in sorted(set(modules) - set(targets))
+    }
+
+
+def _settle_staged_tree(
+    run: gate.EnvRunner, root: Path, staging: Path, timeout: float, entry: dict[str, Any]
+) -> tuple[list[str], list[str], float]:
+    """Staged clean run; returns (preflight command, exclusions, seconds).
+
+    It excludes tests that fail only because of the flattened layout and repeats until it names
+    nothing new (see settle_exclusions). Exclusions are recorded in ``entry`` and the config.
+    """
+    preflight = ["uv", "run", "--project", str(root), "pytest", "-q", "-rfE"]
+    preflight += ["-p", "no:cacheprovider", "--continue-on-collection-errors", "tests"]
+    excluded, pre_seconds = settle_exclusions(run, preflight, staging, timeout)
+    if excluded:
+        entry["excluded_tests"] = sorted({t.split("[", 1)[0] for t in excluded[1::2]})
+        pyproject_path = staging / "pyproject.toml"
+        pyproject_path.write_text(
+            pyproject_path.read_text().replace(
+                json.dumps(_MUTATION_PYTEST_ARGS),
+                json.dumps([*_MUTATION_PYTEST_ARGS, *excluded]),
+            )
+        )
+    return preflight, excluded, pre_seconds
+
+
+def _fragment_commands(
+    root: Path,
+    rel: str,
+    staging: Path,
+    backend: str,
+    *,
+    workers: int | None,
+    mutant_inventory: list[str],
+    mutant_names: list[str] | None,
+) -> tuple[list[str], list[str]]:
+    """(run, export) commands of the fragment adapter; writes its assignment into ``staging``."""
+    assignment = staging / "assignment.json"
+    gate.write_json_atomic(assignment, {"expected": mutant_inventory, "assigned": mutant_names})
+    adapter = [
+        "uv",
+        "run",
+        "--project",
+        str(root),
+        "--with",
+        backend,
+        "python",
+        str(root / "scripts/mutation_fragment.py"),
+    ]
+    options = [
+        "--module",
+        f"src/{rel.partition('/src/')[2]}",
+        "--assignment",
+        str(assignment),
+        "--workers",
+        str(workers or 2),
+    ]
+    return [*adapter, "run", *options], [*adapter, "export", *options]
+
+
+def _legacy_commands(
+    root: Path, rel: str, mutmut: list[str], preflight: list[str], excluded: list[str]
+) -> tuple[list[str], list[str]]:
+    """(run, export) commands of the legacy mutmut 2 backend."""
+    # Legacy mutmut measures module-scope constants serially. --CI preserves
+    # report-only scores but still returns nonzero for infrastructure errors.
+    test_command = shlex.join([*preflight[:5], *_MUTATION_PYTEST_ARGS, *excluded, "tests"])
+    command = [
+        *mutmut,
+        "run",
+        "--paths-to-mutate",
+        f"src/{rel.partition('/src/')[2]}",
+        "--tests-dir",
+        "tests",
+        "--runner",
+        test_command,
+        "--CI",
+        "--no-progress",
+    ]
+    export = [
+        sys.executable,
+        str(root / "scripts/mutation_legacy.py"),
+        "--module",
+        f"src/{rel.partition('/src/')[2]}",
+    ]
+    return command, export
+
+
+def _mutmut_commands(
+    root: Path,
+    rel: str,
+    staging: Path,
+    backend: str,
+    preflight: list[str],
+    excluded: list[str],
+    *,
+    workers: int | None,
+    mutant_inventory: list[str] | None,
+    mutant_names: list[str] | None,
+) -> tuple[list[str], list[str]]:
+    """(run, export) commands for the fragment adapter, legacy mutmut or mutmut 3."""
+    if mutant_inventory is not None:
+        return _fragment_commands(
+            root,
+            rel,
+            staging,
+            backend,
+            workers=workers,
+            mutant_inventory=mutant_inventory,
+            mutant_names=mutant_names,
+        )
+    mutmut = ["uv", "run", "--project", str(root), "--with", backend, "mutmut"]
+    if backend == "mutmut==2.5.1":
+        return _legacy_commands(root, rel, mutmut, preflight, excluded)
+    command = [*mutmut, "run"]
+    if workers is not None:
+        if workers < 1:
+            raise ValueError("workers must be positive")
+        command += ["--max-children", str(workers)]
+    return command, [*mutmut, "export-cicd-stats"]
+
+
+def _run_and_export(
+    run: gate.EnvRunner,
+    command: list[str],
+    export: list[str],
+    staging: Path,
+    timeout: float,
+    pre_seconds: float,
+    entry: dict[str, Any],
+) -> tuple[dict[str, Any] | None, str]:
+    """Run the mutants and export their stats; returns (stats or None, output to report)."""
+    # mutmut isolates each mutant with os.fork(); Apple's Accelerate BLAS is not fork-safe
+    # once its thread pool exists, so mutants reaching numpy/scipy linear algebra die as
+    # "segfault" (never a kill) unless the pool is pinned to one thread.
+    fork_safe_env = {**os.environ, "VECLIB_MAXIMUM_THREADS": "1"}
+    ok, seconds, output = run(command, cwd=staging, timeout=timeout, env=fork_safe_env)
+    entry["seconds"] = round(seconds + pre_seconds, 1)
+    stats_path = staging / "mutants" / "mutmut-cicd-stats.json"
+    if ok:
+        ok, export_seconds, export_output = run(export, cwd=staging, timeout=120)
+        entry["seconds"] += round(export_seconds, 1)
+        if not ok:
+            output = export_output
+    return (gate.read_json(stats_path) if ok else None), output
+
+
+def _score_stats(
+    entry: dict[str, Any],
+    stats: dict[str, Any],
+    required: float,
+    staging: Path,
+    mutant_inventory: list[str] | None,
+) -> bool:
+    """Fill ``entry`` from measured stats; True when the kill rate is below its floor."""
+    rate = mutation_kill_rate(stats)
+    entry.update(
+        {
+            "killed": stats.get("killed"),
+            "survived": stats.get("survived"),
+            "total": stats.get("total"),
+            # module-scope mutants (constants, catalog data) that mutmut's function
+            # tracer cannot attribute to a test; counted as NOT killed (conservative)
+            "no_tests": stats.get("no_tests"),
+            "timeout": stats.get("timeout"),
+            **{
+                name: stats.get(name, 0)
+                for name in (
+                    "skipped",
+                    "suspicious",
+                    "segfault",
+                    "check_was_interrupted_by_user",
+                )
+            },
+            "kill_rate": round(rate, 4),
+            "required": round(required, 4),
+        }
+    )
+    if mutant_inventory is not None:
+        entry["mutant_inventory"] = stats.get("mutant_inventory")
+        entry["mutant_results"] = stats.get("mutant_results")
+        if "no_tests_proof" in stats:
+            entry["no_tests_proof"] = stats["no_tests_proof"]
+            entry["mutation_config_sha256"] = hashlib.sha256(
+                (staging / "pyproject.toml").read_bytes()
+            ).hexdigest()
+    below = rate + MUTATION_TOLERANCE < required
+    entry["status"] = "fail" if below else "pass"
+    return below
+
+
+def _mutate_staged(
+    run: gate.EnvRunner,
+    root: Path,
+    rel: str,
+    staging: Path,
+    baseline: dict[str, float],
+    *,
+    timeout: float,
+    workers: int | None,
+    mutant_inventory: list[str] | None,
+    mutant_names: list[str] | None,
+    require_measured: bool,
+) -> tuple[dict[str, Any], bool]:
+    """Measure one module in its staging tree; returns (report entry, blocks)."""
+    stage_mutation_tree(root, [rel], staging)
+    entry: dict[str, Any] = {}
+    preflight, excluded, pre_seconds = _settle_staged_tree(run, root, staging, timeout, entry)
+    backend = mutation_backend(root / rel)
+    if mutant_inventory is not None:
+        if backend != "mutmut":
+            raise ValueError("Constant-only backend cannot use function fragments")
+        backend = "mutmut==3.8.0"
+    entry["tool"] = backend
+    command, export = _mutmut_commands(
+        root,
+        rel,
+        staging,
+        backend,
+        preflight,
+        excluded,
+        workers=workers,
+        mutant_inventory=mutant_inventory,
+        mutant_names=mutant_names,
+    )
+    stats, output = _run_and_export(run, command, export, staging, timeout, pre_seconds, entry)
+    if stats is None:
+        entry["status"] = f"unavailable:{output[-300:] or 'mutmut produced no stats'}"
+        return entry, require_measured
+    if require_measured and int(stats.get("total", 0)) - int(stats.get("skipped", 0)) <= 0:
+        # Zero mutants is no measurement, even against a 0.0 floor.
+        entry["status"] = "unavailable:no mutants measured"
+        return entry, True
+    required = mutation_required(rel, baseline)
+    return entry, _score_stats(entry, stats, required, staging, mutant_inventory)
+
+
 def mutate(
     root: Path,
     modules: list[str] | None = None,
@@ -306,149 +548,26 @@ def mutate(
     report: dict[str, Any] = {"modules": {}, "min_kill": MUTATION_MIN_KILL}
     blocking = False
     if require_measured and modules is not None:
-        # A requested module the quant filter drops (typo, deleted, not quant) was never measured.
-        for rel in sorted(set(modules) - set(targets)):
-            report["modules"][rel] = {"status": "unavailable:not a quant-tier source module"}
-            blocking = True
+        # A requested module the quant filter drops was never measured.
+        unmeasured = _unmeasured_requests(modules, targets)
+        report["modules"].update(unmeasured)
+        blocking = bool(unmeasured)
     for rel in targets:
         staging = Path(tempfile.mkdtemp(prefix="alpha-mutation-"))
         try:
-            stage_mutation_tree(root, [rel], staging)
-            entry: dict[str, Any] = {}
-            # staged clean run: exclude tests that fail only because of the flattened layout;
-            # it repeats until it names nothing new (see settle_exclusions)
-            preflight = ["uv", "run", "--project", str(root), "pytest", "-q", "-rfE"]
-            preflight += ["-p", "no:cacheprovider", "--continue-on-collection-errors", "tests"]
-            excluded, pre_seconds = settle_exclusions(run, preflight, staging, timeout)
-            if excluded:
-                entry["excluded_tests"] = sorted({t.split("[", 1)[0] for t in excluded[1::2]})
-                pyproject_path = staging / "pyproject.toml"
-                pyproject_path.write_text(
-                    pyproject_path.read_text().replace(
-                        json.dumps(_MUTATION_PYTEST_ARGS),
-                        json.dumps([*_MUTATION_PYTEST_ARGS, *excluded]),
-                    )
-                )
-            backend = mutation_backend(root / rel)
-            if mutant_inventory is not None:
-                if backend != "mutmut":
-                    raise ValueError("Constant-only backend cannot use function fragments")
-                backend = "mutmut==3.8.0"
-            entry["tool"] = backend
-            mutmut = ["uv", "run", "--project", str(root), "--with", backend, "mutmut"]
-            # mutmut isolates each mutant with os.fork(); Apple's Accelerate BLAS is not fork-safe
-            # once its thread pool exists, so mutants reaching numpy/scipy linear algebra die as
-            # "segfault" (never a kill) unless the pool is pinned to one thread.
-            fork_safe_env = {**os.environ, "VECLIB_MAXIMUM_THREADS": "1"}
-            command = [*mutmut, "run"]
-            export = [*mutmut, "export-cicd-stats"]
-            if mutant_inventory is not None:
-                assignment = staging / "assignment.json"
-                gate.write_json_atomic(
-                    assignment, {"expected": mutant_inventory, "assigned": mutant_names}
-                )
-                adapter = [
-                    "uv",
-                    "run",
-                    "--project",
-                    str(root),
-                    "--with",
-                    backend,
-                    "python",
-                    str(root / "scripts/mutation_fragment.py"),
-                ]
-                options = [
-                    "--module",
-                    f"src/{rel.partition('/src/')[2]}",
-                    "--assignment",
-                    str(assignment),
-                    "--workers",
-                    str(workers or 2),
-                ]
-                command = [*adapter, "run", *options]
-                export = [*adapter, "export", *options]
-            elif backend == "mutmut==2.5.1":
-                # Legacy mutmut measures module-scope constants serially. --CI preserves
-                # report-only scores but still returns nonzero for infrastructure errors.
-                test_command = shlex.join(
-                    [*preflight[:5], *_MUTATION_PYTEST_ARGS, *excluded, "tests"]
-                )
-                command += [
-                    "--paths-to-mutate",
-                    f"src/{rel.partition('/src/')[2]}",
-                    "--tests-dir",
-                    "tests",
-                    "--runner",
-                    test_command,
-                    "--CI",
-                    "--no-progress",
-                ]
-                export = [
-                    sys.executable,
-                    str(root / "scripts/mutation_legacy.py"),
-                    "--module",
-                    f"src/{rel.partition('/src/')[2]}",
-                ]
-            elif workers is not None:
-                if workers < 1:
-                    raise ValueError("workers must be positive")
-                command += ["--max-children", str(workers)]
-            ok, seconds, output = run(command, cwd=staging, timeout=timeout, env=fork_safe_env)
-            entry["seconds"] = round(seconds + pre_seconds, 1)
-            stats_path = staging / "mutants" / "mutmut-cicd-stats.json"
-            if ok:
-                ok, export_seconds, export_output = run(export, cwd=staging, timeout=120)
-                entry["seconds"] += round(export_seconds, 1)
-                if not ok:
-                    output = export_output
-            stats = gate.read_json(stats_path) if ok else None
-            if stats is None:
-                entry["status"] = f"unavailable:{output[-300:] or 'mutmut produced no stats'}"
-                blocking = blocking or require_measured
-            elif (
-                require_measured and int(stats.get("total", 0)) - int(stats.get("skipped", 0)) <= 0
-            ):
-                # Zero mutants is no measurement, even against a 0.0 floor.
-                entry["status"] = "unavailable:no mutants measured"
-                blocking = True
-            else:
-                rate = mutation_kill_rate(stats)
-                required = mutation_required(rel, baseline)
-                entry.update(
-                    {
-                        "killed": stats.get("killed"),
-                        "survived": stats.get("survived"),
-                        "total": stats.get("total"),
-                        # module-scope mutants (constants, catalog data) that mutmut's function
-                        # tracer cannot attribute to a test; counted as NOT killed (conservative)
-                        "no_tests": stats.get("no_tests"),
-                        "timeout": stats.get("timeout"),
-                        **{
-                            name: stats.get(name, 0)
-                            for name in (
-                                "skipped",
-                                "suspicious",
-                                "segfault",
-                                "check_was_interrupted_by_user",
-                            )
-                        },
-                        "kill_rate": round(rate, 4),
-                        "required": round(required, 4),
-                    }
-                )
-                if mutant_inventory is not None:
-                    entry["mutant_inventory"] = stats.get("mutant_inventory")
-                    entry["mutant_results"] = stats.get("mutant_results")
-                    if "no_tests_proof" in stats:
-                        entry["no_tests_proof"] = stats["no_tests_proof"]
-                        entry["mutation_config_sha256"] = hashlib.sha256(
-                            (staging / "pyproject.toml").read_bytes()
-                        ).hexdigest()
-                if rate + MUTATION_TOLERANCE < required:
-                    entry["status"] = "fail"
-                    blocking = True
-                else:
-                    entry["status"] = "pass"
+            entry, blocks = _mutate_staged(
+                run,
+                root,
+                rel,
+                staging,
+                baseline,
+                timeout=timeout,
+                workers=workers,
+                mutant_inventory=mutant_inventory,
+                mutant_names=mutant_names,
+                require_measured=require_measured,
+            )
+            blocking = blocking or blocks
             report["modules"][rel] = entry
         finally:
             shutil.rmtree(staging)

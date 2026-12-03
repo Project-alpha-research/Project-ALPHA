@@ -373,7 +373,7 @@ def _combine_legs(
     )
 
 
-def _bootstrap_intervals(
+def bootstrap_intervals(
     returns: FloatArray,
     periods_per_year: int,
     *,
@@ -382,7 +382,7 @@ def _bootstrap_intervals(
     confidence: float,
     seed: int | None,
 ) -> tuple[ConfidenceInterval, ConfidenceInterval]:
-    """Block-bootstrap BCa intervals for the basket's Sharpe and CAGR, in that order."""
+    """Block-bootstrap BCa intervals for an OOS stream's Sharpe and CAGR, in that order."""
     sharpe_ci = block_bootstrap_ci(
         returns,
         safe_sharpe_statistic(periods_per_year),
@@ -404,8 +404,8 @@ def _bootstrap_intervals(
     return sharpe_ci, cagr_ci
 
 
-def _basket_metrics(returns: FloatArray, periods_per_year: int) -> dict[str, float]:
-    """The combined stream's headline metrics, on an equity curve that starts at 1.0."""
+def headline_metrics(returns: FloatArray, periods_per_year: int) -> dict[str, float]:
+    """An OOS stream's headline metrics, on an equity curve that starts at 1.0."""
     equity = np.concatenate(([1.0], np.cumprod(1.0 + returns)))
     return {
         "sharpe": sharpe_ratio(returns, periods_per_year=periods_per_year),
@@ -480,7 +480,7 @@ def run_portfolio(
 
     ppy = spec.periods_per_year
     dsr_res = deflated_sharpe(returns, threshold=0.95)
-    sharpe_ci, cagr_ci = _bootstrap_intervals(
+    sharpe_ci, cagr_ci = bootstrap_intervals(
         returns,
         ppy,
         n_resamples=n_resamples,
@@ -498,7 +498,7 @@ def run_portfolio(
         portfolio_returns=returns,
         portfolio_timestamps=basket.dates,
         baseline_ts=baseline_ts,
-        metrics=_basket_metrics(returns, ppy),
+        metrics=headline_metrics(returns, ppy),
         psr=dsr_res.psr,
         dsr=dsr_res.dsr,
         sharpe_ci=sharpe_ci,

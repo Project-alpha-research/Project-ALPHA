@@ -7,7 +7,7 @@
   "functions": {
     "apps/alpha-cli/src/alpha_cli/_analytics_artifacts.py::write_portfolio_analytics": 92,
     "apps/alpha-cli/src/alpha_cli/_chart_data.py::_chart_frame": 96,
-    "apps/alpha-cli/src/alpha_cli/_cross_sectional.py::run_cross_sectional": 121,
+    "apps/alpha-cli/src/alpha_cli/_cross_sectional.py::run_cross_sectional": 104,
     "apps/alpha-cli/src/alpha_cli/_crypto_backfill.py::run_backfill": 137,
     "apps/alpha-cli/src/alpha_cli/_crypto_backfill_evidence.py::verify_completed_window": 93,
     "apps/alpha-cli/src/alpha_cli/_crypto_backfill_inspection.py::_inspect_windows": 87,

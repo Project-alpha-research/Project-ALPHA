@@ -6,19 +6,33 @@ import hashlib
 import importlib
 import os
 import tempfile
-import warnings
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-import numpy as np
 import pandas as pd
 import polars as pl
 
 from alpha_qlib_worker import __version__
+from alpha_qlib_worker._real_steps import (
+    _bind_legacy_observation,
+    _combined_predictions,
+    _fit_provenance_record,
+    _fit_ridge,
+    _fold_diagnostic,
+    _FoldFit,
+    _FoldInputs,
+    _FoldResults,
+    _lightgbm_model,
+    _observe_lightgbm,
+    _prediction_frame,
+    _prepare_fold,
+    _ridge_diagnostic,
+    _ridge_predictions,
+    _sorted_concat,
+)
 from alpha_qlib_worker.contract import (
-    PREDICTION_COLUMNS,
     WorkerRequest,
     canonical_json_bytes,
     sha256_file,
@@ -33,19 +47,8 @@ from alpha_qlib_worker.fit_provenance import (
     observe_call,
     value_digest,
 )
-from alpha_qlib_worker.fold_inputs import (
-    _fold_input_provenance,
-    _normalize_features,
-    _normalize_label,
-    _normalize_upstream,
-    _seal_fold_provenance,
-    _select_split,
-)
 from alpha_qlib_worker.qlib_runtime import (
     _ensure_qlib_runtime,
-    _history,
-    _MemoryDataset,
-    _qlib_frame,
     _qlib_runtime_directory,
     resolve_model_parameters,
 )
@@ -110,6 +113,134 @@ def _sample_table(request: WorkerRequest, features: pd.DataFrame) -> pd.DataFram
     return table.loc[table["target_ts"].isin(next_session)].copy()
 
 
+def _fit_tabular_fold(
+    request: WorkerRequest,
+    fold: dict[str, Any],
+    inputs: _FoldInputs,
+    qlib_module: ModuleType,
+    trace: FitTrace | None,
+) -> _FoldFit:
+    """Schema 3: fit the selected tabular backend inside one Qlib experiment."""
+    recorder = _ensure_qlib_runtime(qlib_module)
+    with _qlib_runtime_directory():
+        recorder.start_exp(
+            experiment_name=f"alpha-{request.payload['config_hash'][:12]}",
+            recorder_name=f"fold-{fold['fold']}",
+        )
+        try:
+            fitted = fit_tabular(
+                inputs.dataset,
+                name=request.payload["model"]["name"],
+                raw=request.payload["model"]["parameters"],
+                seed=int(request.payload["seed"]),
+                recorder=trace,
+            )
+        except BaseException:
+            recorder.end_exp("FAILED")
+            raise
+        else:
+            recorder.end_exp("FINISHED")
+    tabular_diagnostic = fitted.diagnostics
+    return _FoldFit(
+        scores=fitted.scores,
+        model_hash=fitted.model_hash,
+        importance=fitted.importance,
+        best_iteration=int(tabular_diagnostic["best_iteration"]),
+        evaluations=tabular_diagnostic["training_history"],
+        seed=int(request.payload["seed"]),
+        tabular_diagnostic=tabular_diagnostic,
+    )
+
+
+def _fit_lightgbm_fold(
+    request: WorkerRequest,
+    fold: dict[str, Any],
+    inputs: _FoldInputs,
+    qlib_module: ModuleType,
+    trace: FitTrace | None,
+    context: Mapping[str, object],
+) -> _FoldFit:
+    """Schema 1 and 2: fit the Qlib LightGBM model and read its booster."""
+    params = resolve_model_parameters(request.payload["model"]["parameters"])
+    seed = int(request.payload["seed"])
+    model = _lightgbm_model(params, seed)
+    recorder = _ensure_qlib_runtime(qlib_module)
+    evaluations: dict[str, Any] = {}
+    with (
+        _qlib_runtime_directory(),
+        recorder.start(
+            experiment_name=f"alpha-{request.payload['config_hash'][:12]}",
+            recorder_name=f"fold-{fold['fold']}",
+        ),
+    ):
+        scores, fitted_state = _observe_lightgbm(model, inputs, fold, evaluations, trace, context)
+    booster = model.model
+    if booster is None:
+        raise RuntimeError(f"Qlib fold {fold['fold']} did not produce a LightGBM booster")
+    model_text = booster.model_to_string(num_iteration=booster.best_iteration)
+    model_hash = hashlib.sha256(model_text.encode("utf-8")).hexdigest()
+    best_iteration = int(booster.best_iteration)
+    importance = [
+        (name, float(gain), int(split))
+        for name, gain, split in zip(
+            alpha158_feature_names(),
+            booster.feature_importance(importance_type="gain"),
+            booster.feature_importance(importance_type="split"),
+            strict=True,
+        )
+    ]
+    return _FoldFit(
+        scores=scores,
+        model_hash=model_hash,
+        importance=importance,
+        best_iteration=best_iteration,
+        evaluations=evaluations,
+        seed=seed,
+        fitted_state=fitted_state,
+    )
+
+
+def _assemble_ensemble(
+    predictions: pl.DataFrame,
+    ridge_predictions: pl.DataFrame,
+    *,
+    fit: _FoldFit,
+    ridge_scores: Any,
+    coefficients: Any,
+    trace: FitTrace | None,
+    context: Mapping[str, object],
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Rank-ensemble the LightGBM and ridge members under observation."""
+    fitted_state = fit.fitted_state
+    assert fitted_state is not None  # schema 2 always takes the LightGBM path
+    predictions, ensemble_diagnostics = observe_call(
+        trace,
+        "rank_ensemble",
+        "assemble",
+        {
+            "context": context,
+            **(
+                {
+                    "lightgbm_predictions": predictions.write_json(),
+                    "ridge_predictions": ridge_predictions.write_json(),
+                    "lightgbm_scores": fit.scores,
+                    "ridge_scores": ridge_scores,
+                    "lightgbm_state": fitted_state(None)["state"],
+                    "ridge_state": coefficients,
+                }
+                if trace is not None
+                else {}
+            ),
+        },
+        lambda: rank_ensemble_v1(predictions, ridge_predictions),
+        lambda result: {
+            "predictions": result[0].write_json(),
+            "diagnostics": result[1].write_json(),
+        },
+    )
+    return predictions, ensemble_diagnostics
+
+
 def _fold_model(
     *,
     request: WorkerRequest,
@@ -138,377 +269,42 @@ def _fold_model(
     )
     # Minimal synthetic payloads in diagnostic tests carry no recipe; that is legacy v1.
     upstream_v3 = request.payload.get("feature_recipe", {}).get("version") == 3
-    names = list(feature_names) if feature_names is not None else None
-    train_x, train_y, train_meta = _select_split(
-        samples,
-        start=fold["train_start"],
-        end=fold["train_end"],
-        require_label=True,
-        feature_names=names,
+    inputs = _prepare_fold(
+        request, samples, fold, feature_names, trace, schema3=schema3, upstream_v3=upstream_v3
     )
-    valid_x, valid_y, valid_meta = _select_split(
-        samples,
-        start=fold["validation_start"],
-        end=fold["validation_end"],
-        require_label=True,
-        feature_names=names,
-    )
-    test_x, _, test_meta = _select_split(
-        samples,
-        start=fold["test_start"],
-        end=fold["test_end"],
-        require_label=False,
-        feature_names=names,
-    )
-    input_provenance = (
-        _fold_input_provenance(
-            request,
-            samples,
-            fold,
-            train=(train_x, train_y, train_meta),
-            validation=(valid_x, valid_y, valid_meta),
-            test=(test_x, None, test_meta),
-        )
+    fit = (
+        _fit_tabular_fold(request, fold, inputs, qlib_module, trace)
         if schema3
-        else None
+        else _fit_lightgbm_fold(request, fold, inputs, qlib_module, trace, context)
     )
-    if upstream_v3:
-        (
-            train_x,
-            (valid_x, test_x),
-            train_y,
-            valid_y,
-            normalization_hash,
-            all_missing,
-        ) = _normalize_upstream(
-            (train_x, train_y, train_meta),
-            (valid_x, valid_y, valid_meta),
-            test_x,
-            recorder=trace,
-        )
-    else:
-        train_x, (valid_x, test_x), normalization_hash, all_missing = _normalize_features(
-            train_x, [valid_x, test_x], recorder=trace
-        )
-        train_y = _normalize_label(
-            train_y, train_meta["target_ts"], recorder=trace, component="label.train"
-        )
-        valid_y = _normalize_label(
-            valid_y, valid_meta["target_ts"], recorder=trace, component="label.validation"
-        )
-    dataset = _MemoryDataset(
-        {
-            "train": _qlib_frame(train_x, train_y),
-            "valid": _qlib_frame(valid_x, valid_y),
-            "test": _qlib_frame(test_x),
-        },
-        flatten_single=request.payload["schema_version"] == 3,
-    )
-    tabular_diagnostic: dict[str, Any] | None = None
-    evaluations: dict[str, Any] = {}
-    scores: Any
-    if request.payload["schema_version"] == 3:
-        recorder = _ensure_qlib_runtime(qlib_module)
-        with _qlib_runtime_directory():
-            recorder.start_exp(
-                experiment_name=f"alpha-{request.payload['config_hash'][:12]}",
-                recorder_name=f"fold-{fold['fold']}",
-            )
-            try:
-                fitted = fit_tabular(
-                    dataset,
-                    name=request.payload["model"]["name"],
-                    raw=request.payload["model"]["parameters"],
-                    seed=int(request.payload["seed"]),
-                    recorder=trace,
-                )
-            except BaseException:
-                recorder.end_exp("FAILED")
-                raise
-            else:
-                recorder.end_exp("FINISHED")
-        scores, model_hash, importance = fitted.scores, fitted.model_hash, fitted.importance
-        tabular_diagnostic = fitted.diagnostics
-        best_iteration = int(tabular_diagnostic["best_iteration"])
-        evaluations = tabular_diagnostic["training_history"]
-        seed = int(request.payload["seed"])
-    else:
-        params = resolve_model_parameters(request.payload["model"]["parameters"])
-        rounds = int(params.pop("num_boost_round"))
-        early = int(params.pop("early_stopping_rounds"))
-        seed = int(request.payload["seed"])
-        model_class = importlib.import_module("qlib.contrib.model.gbdt").LGBModel
-        model = model_class(
-            loss="mse",
-            num_boost_round=rounds,
-            early_stopping_rounds=early,
-            objective="regression",
-            metric="l2",
-            device_type="cpu",
-            deterministic=True,
-            force_col_wise=True,
-            seed=seed,
-            bagging_seed=seed,
-            feature_fraction_seed=seed,
-            data_random_seed=seed,
-            verbosity=-1,
-            **params,
-        )
-        recorder = _ensure_qlib_runtime(qlib_module)
-        evaluations = {}
-        with (
-            _qlib_runtime_directory(),
-            recorder.start(
-                experiment_name=f"alpha-{request.payload['config_hash'][:12]}",
-                recorder_name=f"fold-{fold['fold']}",
-            ),
-        ):
-
-            def fitted_state(_: Any) -> Mapping[str, object]:
-                if model.model is None:
-                    raise RuntimeError(
-                        f"Qlib fold {fold['fold']} did not produce a LightGBM booster"
-                    )
-                return {
-                    "state": model.model.model_to_string(
-                        num_iteration=model.model.best_iteration
-                    ).encode("utf-8")
-                }
-
-            observe_call(
-                trace,
-                "lightgbm",
-                "fit",
-                {
-                    "context": context,
-                    "train_features": train_x,
-                    "train_labels": train_y,
-                    "validation_features": valid_x,
-                    "validation_labels": valid_y,
-                },
-                lambda: model.fit(dataset, verbose_eval=0, evals_result=evaluations),
-                fitted_state,
-            )
-            scores = observe_call(
-                trace,
-                "lightgbm",
-                "predict",
-                {
-                    "context": context,
-                    "test_features": test_x,
-                    **({"model_state": fitted_state(None)["state"]} if trace is not None else {}),
-                },
-                lambda: model.predict(dataset, segment="test"),
-                lambda result: {"scores": result},
-            )
-        booster = model.model
-        if booster is None:
-            raise RuntimeError(f"Qlib fold {fold['fold']} did not produce a LightGBM booster")
-        model_text = booster.model_to_string(num_iteration=booster.best_iteration)
-        model_hash = hashlib.sha256(model_text.encode("utf-8")).hexdigest()
-        best_iteration = int(booster.best_iteration)
-        importance = [
-            (name, float(gain), int(split))
-            for name, gain, split in zip(
-                alpha158_feature_names(),
-                booster.feature_importance(importance_type="gain"),
-                booster.feature_importance(importance_type="split"),
-                strict=True,
-            )
-        ]
-    availability = {
-        (row[0], row[1]): row[2]
-        for row in request.panel.select("symbol", "session_ts", "available_at").iter_rows()
-    }
-    prediction_rows: list[dict[str, Any]] = []
-    for (origin, symbol), score in scores.items():
-        target = test_meta.loc[(origin, symbol), "target_ts"]
-        prediction_rows.append(
-            {
-                "symbol": str(symbol),
-                "origin_ts": origin.to_pydatetime(),
-                "available_at": availability[(str(symbol), origin.to_pydatetime())],
-                "target_ts": target.to_pydatetime(),
-                "score": float(score),
-                "fold": int(fold["fold"]),
-                "split": "test",
-                "model_hash": model_hash,
-                "config_hash": request.payload["config_hash"],
-                "worker_lock_hash": request.payload["worker_lock_hash"],
-                "seed": seed,
-            }
-        )
-    predictions = pl.DataFrame(
-        prediction_rows,
-        schema={
-            "symbol": pl.String,
-            "origin_ts": pl.Datetime("us", "UTC"),
-            "available_at": pl.Datetime("us", "UTC"),
-            "target_ts": pl.Datetime("us", "UTC"),
-            "score": pl.Float64,
-            "fold": pl.Int64,
-            "split": pl.String,
-            "model_hash": pl.String,
-            "config_hash": pl.String,
-            "worker_lock_hash": pl.String,
-            "seed": pl.Int64,
-        },
-    ).select(PREDICTION_COLUMNS)
+    predictions = _prediction_frame(request, fold, fit, inputs.test_meta)
     ensemble_diagnostics: pl.DataFrame | None = None
     ridge_diagnostic: dict[str, Any] | None = None
     if request.payload["schema_version"] == 2:
-        ridge_class = importlib.import_module("qlib.contrib.model.linear").LinearModel
-        ridge = ridge_class(
-            estimator="ridge",
-            alpha=1.0,
-            fit_intercept=False,
-            include_valid=False,
+        coefficients, ridge_scores = _fit_ridge(inputs, trace, context)
+        ridge_hash, ridge_predictions = _ridge_predictions(
+            predictions, coefficients, ridge_scores, fit.scores.index
         )
-        # NumPy 2 may emit spurious matmul overflow warnings from sklearn's finite-check fast
-        # path even for the bounded, fold-normalized matrix.  Validate the fitted outputs below.
-        with warnings.catch_warnings():
-            warnings.filterwarnings(
-                "ignore",
-                message="(divide by zero|overflow) encountered in matmul",
-                category=RuntimeWarning,
-            )
-            observe_call(
-                trace,
-                "ridge",
-                "fit",
-                {
-                    "context": context,
-                    "train_features": train_x,
-                    "train_labels": train_y,
-                },
-                lambda: ridge.fit(dataset),
-                lambda _: {"state": np.asarray(ridge.coef_, dtype="float64")},
-            )
-            ridge_scores = observe_call(
-                trace,
-                "ridge",
-                "predict",
-                {
-                    "context": context,
-                    "test_features": test_x,
-                    **(
-                        {"model_state": np.asarray(ridge.coef_, dtype="float64")}
-                        if trace is not None
-                        else {}
-                    ),
-                },
-                lambda: ridge.predict(dataset, segment="test"),
-                lambda result: {"scores": result},
-            )
-        coefficients = np.asarray(ridge.coef_, dtype="float64")
-        if not np.isfinite(coefficients).all():
-            raise RuntimeError("Qlib ridge produced non-finite coefficients")
-        if not np.isfinite(ridge_scores.to_numpy(dtype="float64")).all():
-            raise RuntimeError("Qlib ridge produced non-finite OOS scores")
-        ridge_hash = hashlib.sha256(
-            canonical_json_bytes(
-                {
-                    "recipe": "qlib_ridge_v1",
-                    "alpha": 1.0,
-                    "fit_intercept": False,
-                    "include_valid": False,
-                    "coefficients": [float(value) for value in coefficients],
-                }
-            )
-        ).hexdigest()
-        ridge_predictions = predictions.with_columns(
-            pl.Series(
-                "score",
-                [float(ridge_scores.loc[index]) for index in scores.index],
-                dtype=pl.Float64,
-            ),
-            pl.lit(ridge_hash).alias("model_hash"),
+        predictions, ensemble_diagnostics = _assemble_ensemble(
+            predictions,
+            ridge_predictions,
+            fit=fit,
+            ridge_scores=ridge_scores,
+            coefficients=coefficients,
+            trace=trace,
+            context=context,
         )
-        predictions, ensemble_diagnostics = observe_call(
-            trace,
-            "rank_ensemble",
-            "assemble",
-            {
-                "context": context,
-                **(
-                    {
-                        "lightgbm_predictions": predictions.write_json(),
-                        "ridge_predictions": ridge_predictions.write_json(),
-                        "lightgbm_scores": scores,
-                        "ridge_scores": ridge_scores,
-                        "lightgbm_state": fitted_state(None)["state"],
-                        "ridge_state": coefficients,
-                    }
-                    if trace is not None
-                    else {}
-                ),
-            },
-            lambda: rank_ensemble_v1(predictions, ridge_predictions),
-            lambda result: {
-                "predictions": result[0].write_json(),
-                "diagnostics": result[1].write_json(),
-            },
-        )
-        ridge_diagnostic = {
-            "recipe": "qlib_ridge_v1",
-            "alpha": 1.0,
-            "fit_intercept": False,
-            "include_valid": False,
-            "model_hash": ridge_hash,
-            "coefficient_l1": float(np.abs(coefficients).sum()),
-            "coefficient_l2": float(np.linalg.norm(coefficients)),
-            "nonzero_coefficients": int(np.count_nonzero(coefficients)),
-        }
-    diagnostic: dict[str, Any] = {
-        "fold": int(fold["fold"]),
-        "fit_count": 2 if ridge_diagnostic is not None else 1,
-        "train_rows": len(train_x),
-        "validation_rows": len(valid_x),
-        "test_rows": len(test_x),
-        "best_iteration": best_iteration,
-        "model_hash": model_hash,
-        "normalization": {
-            "method": "qlib_processors_v3" if upstream_v3 else "train_only_median_then_zscore",
-            "statistics_hash": normalization_hash,
-            "all_missing_train_features": all_missing,
-        },
-        "training_history": _history(evaluations),
-        "boundaries": {
-            name: fold[name].isoformat()
-            for name in (
-                "train_start",
-                "train_end",
-                "validation_start",
-                "validation_end",
-                "test_start",
-                "test_end",
-            )
-        },
-    }
-    if tabular_diagnostic is not None:
-        diagnostic.update(tabular_diagnostic)
-        if trace is None or input_provenance is None:
-            raise RuntimeError("schema 3 fitted-component observation is missing")
-        diagnostic["_fit_provenance"] = _seal_fold_provenance(
-            trace,
-            fold=int(fold["fold"]),
-            model_hash=model_hash,
-            inputs=input_provenance,
-            model_name=request.payload["model"]["name"],
-            parameters=tabular_diagnostic["resolved_parameters"],
-        )
-    if ridge_diagnostic is not None:
-        diagnostic["ridge"] = ridge_diagnostic
-        diagnostic["feature_importance"] = [
-            {"feature": name, "gain": gain, "split_count": split_count}
-            for name, gain, split_count in importance
-        ]
-    return predictions, diagnostic, importance, ensemble_diagnostics
+        ridge_diagnostic = _ridge_diagnostic(coefficients, ridge_hash)
+    diagnostic = _fold_diagnostic(
+        request, fold, inputs, fit, trace, ridge_diagnostic, upstream_v3=upstream_v3
+    )
+    return predictions, diagnostic, fit.importance, ensemble_diagnostics
 
 
 def source_fingerprint() -> str:
     sources = (
         "real.py",
+        "_real_steps.py",
         "diagnostics.py",
         "fold_inputs.py",
         "qlib_runtime.py",
@@ -577,41 +373,8 @@ def run_real(
     return result
 
 
-def _run_real(
-    exchange_dir: Path,
-    *,
-    worker_lock_path: Path,
-    observation: FitInvocation,
-    observe_legacy: bool = False,
-) -> dict[str, Any]:
-    """Train one deterministic CPU LightGBM per declared fold and publish portable OOS scores."""
-    exchange_dir = Path(exchange_dir)
-    result_path = exchange_dir / "result.json"
-    if result_path.exists():
-        raise RuntimeError("worker result already exists; refusing to overwrite immutable exchange")
-    request = validate_request(exchange_dir)
-    adapter_hash = source_fingerprint() if request.payload["schema_version"] == 3 else None
-    request_hash = value_digest(request.payload)
-
-    feature_binding: dict[str, Any] | None = None
-
-    def verify_source() -> None:
-        if feature_binding is not None and (
-            feature_recipe_diagnostics(feature_version) != feature_binding
-        ):
-            raise RuntimeError(
-                f"feature recipe v{feature_version} source or dependency binding changed"
-            )
-        if adapter_hash is not None and source_fingerprint() != adapter_hash:
-            raise RuntimeError("worker adapter source changed during execution")
-        if (adapter_hash is not None or observe_legacy) and (
-            sha256_file(exchange_dir / "request.json") != request_hash
-            or sha256_file(exchange_dir / "panel.parquet") != request.payload["panel"]["sha256"]
-            or sha256_file(worker_lock_path) != request.payload["worker_lock_hash"]
-        ):
-            raise RuntimeError("worker input identity changed during execution")
-
-    worker_lock_path = Path(worker_lock_path)
+def _checked_lock_hash(request: WorkerRequest, worker_lock_path: Path) -> str:
+    """Hash the executing worker lock and require it to be the one the request names."""
     if worker_lock_path.is_symlink() or not worker_lock_path.is_file():
         raise RuntimeError(f"worker lock must be a regular file: {worker_lock_path}")
     actual_lock_hash = sha256_file(worker_lock_path)
@@ -620,21 +383,13 @@ def _run_real(
             "worker_lock_hash does not match the executing worker lock: "
             f"expected {actual_lock_hash}"
         )
-    verify_source()
-    if observe_legacy and adapter_hash is None:
-        observation.bind(
-            {
-                "request_schema_version": request.payload["schema_version"],
-                "recipe": request.payload["model"]["name"],
-                "request_sha256": request_hash,
-                "panel_sha256": request.payload["panel"]["sha256"],
-                "snapshot_sha256": request.payload["snapshot_hash"],
-                "worker_lock_sha256": actual_lock_hash,
-            }
-        )
-    observation.require_checkpoint_context()
-    qlib_module, lightgbm_module = require_real_dependencies()
-    _official_feature_names()
+    return actual_lock_hash
+
+
+def _recipe_features(
+    request: WorkerRequest,
+) -> tuple[int, dict[str, Any] | None, pd.DataFrame]:
+    """The requested recipe version, its source binding (v2, v3) and the features it builds."""
     feature_version = int(request.payload["feature_recipe"]["version"])
     feature_binding = (
         feature_recipe_diagnostics(feature_version) if feature_version in (2, 3) else None
@@ -644,12 +399,22 @@ def _run_real(
         if feature_version == 1
         else build_features(request.panel, version=feature_version)
     )
-    samples = _sample_table(request, features)
-    prediction_frames: list[pl.DataFrame] = []
-    ensemble_frames: list[pl.DataFrame] = []
-    fold_diagnostics: list[dict[str, Any]] = []
-    provenance_folds: list[dict[str, Any]] = []
-    importances: list[list[tuple[str, float, int]]] = []
+    return feature_version, feature_binding, features
+
+
+def _run_folds(
+    request: WorkerRequest,
+    features: pd.DataFrame,
+    samples: pd.DataFrame,
+    *,
+    qlib_module: ModuleType,
+    lightgbm_module: ModuleType,
+    observation: FitInvocation,
+    adapter_hash: str | None,
+    observe_legacy: bool,
+) -> _FoldResults:
+    """Fit every declared fold in order and collect its outputs."""
+    results = _FoldResults()
     for fold in request.folds:
         trace = (
             observation.new_trace(int(fold["fold"]))
@@ -666,47 +431,40 @@ def _run_real(
             feature_names=list(features.columns),
         )
         if adapter_hash is not None:
-            provenance_folds.append(diagnostic.pop("_fit_provenance"))
-        prediction_frames.append(predictions)
-        fold_diagnostics.append(diagnostic)
-        importances.append(importance)
+            results.provenance_folds.append(diagnostic.pop("_fit_provenance"))
+        results.prediction_frames.append(predictions)
+        results.fold_diagnostics.append(diagnostic)
+        results.importances.append(importance)
         if ensemble_diagnostics is not None:
-            ensemble_frames.append(ensemble_diagnostics)
-    combined = pl.concat(prediction_frames).sort(
-        ["fold", "split", "target_ts", "symbol", "origin_ts"]
-    )
-    if not combined.get_column("score").is_finite().all():
-        raise RuntimeError("real worker produced non-finite OOS scores")
-    fit_provenance: dict[str, Any] | None = None
-    if adapter_hash is not None:
-        fit_provenance = {
-            "schema_version": 1,
-            "authority": "engineering_provenance_only",
-            "request_sha256": request_hash,
-            "panel_sha256": request.payload["panel"]["sha256"],
-            "worker_source_sha256": adapter_hash,
-            "worker_lock_sha256": actual_lock_hash,
-            "seed": int(request.payload["seed"]),
-            "model": request.payload["model"],
-            "folds": provenance_folds,
-        }
-        fit_provenance["provenance_sha256"] = value_digest(fit_provenance)
+            results.ensemble_frames.append(ensemble_diagnostics)
+    return results
+
+
+def _publish_exchange(
+    exchange_dir: Path,
+    request: WorkerRequest,
+    combined: pl.DataFrame,
+    folds: _FoldResults,
+    *,
+    qlib_module: ModuleType,
+    lightgbm_module: ModuleType,
+    adapter_hash: str | None,
+    fit_provenance: dict[str, Any] | None,
+    verify_source: Callable[[], None],
+) -> dict[str, Any]:
+    """Publish the artifacts, then the result that binds them, re-verifying identity each time."""
     verify_source()
     predictions_path = exchange_dir / "predictions.parquet"
     _publish(predictions_path, combined.write_parquet, before_publish=verify_source)
-    combined_ensemble = (
-        pl.concat(ensemble_frames).sort(["fold", "split", "target_ts", "symbol", "origin_ts"])
-        if ensemble_frames
-        else None
-    )
+    combined_ensemble = _sorted_concat(folds.ensemble_frames) if folds.ensemble_frames else None
     ensemble_path = exchange_dir / "ensemble_diagnostics.parquet"
     if combined_ensemble is not None:
         _publish(ensemble_path, combined_ensemble.write_parquet, before_publish=verify_source)
     diagnostics = _portable_diagnostics(
         request,
         combined,
-        fold_diagnostics,
-        importances,
+        folds.fold_diagnostics,
+        folds.importances,
         qlib_version=str(getattr(qlib_module, "__version__", "unknown")),
         lightgbm_version=str(getattr(lightgbm_module, "__version__", "unknown")),
         ensemble_diagnostics=combined_ensemble,
@@ -741,8 +499,85 @@ def _run_real(
             "rows": combined_ensemble.height,
         }
     _publish(
-        result_path,
+        exchange_dir / "result.json",
         lambda path: path.write_bytes(canonical_json_bytes(result)),
         before_publish=verify_source,
     )
     return result
+
+
+def _run_real(
+    exchange_dir: Path,
+    *,
+    worker_lock_path: Path,
+    observation: FitInvocation,
+    observe_legacy: bool = False,
+) -> dict[str, Any]:
+    """Train one deterministic CPU LightGBM per declared fold and publish portable OOS scores."""
+    exchange_dir = Path(exchange_dir)
+    if (exchange_dir / "result.json").exists():
+        raise RuntimeError("worker result already exists; refusing to overwrite immutable exchange")
+    request = validate_request(exchange_dir)
+    adapter_hash = source_fingerprint() if request.payload["schema_version"] == 3 else None
+    request_hash = value_digest(request.payload)
+
+    feature_binding: dict[str, Any] | None = None
+
+    def verify_source() -> None:
+        if feature_binding is not None and (
+            feature_recipe_diagnostics(feature_version) != feature_binding
+        ):
+            raise RuntimeError(
+                f"feature recipe v{feature_version} source or dependency binding changed"
+            )
+        if adapter_hash is not None and source_fingerprint() != adapter_hash:
+            raise RuntimeError("worker adapter source changed during execution")
+        if (adapter_hash is not None or observe_legacy) and (
+            sha256_file(exchange_dir / "request.json") != request_hash
+            or sha256_file(exchange_dir / "panel.parquet") != request.payload["panel"]["sha256"]
+            or sha256_file(worker_lock_path) != request.payload["worker_lock_hash"]
+        ):
+            raise RuntimeError("worker input identity changed during execution")
+
+    worker_lock_path = Path(worker_lock_path)
+    actual_lock_hash = _checked_lock_hash(request, worker_lock_path)
+    verify_source()
+    if observe_legacy and adapter_hash is None:
+        _bind_legacy_observation(observation, request, request_hash, actual_lock_hash)
+    observation.require_checkpoint_context()
+    qlib_module, lightgbm_module = require_real_dependencies()
+    _official_feature_names()
+    feature_version, feature_binding, features = _recipe_features(request)
+    folds = _run_folds(
+        request,
+        features,
+        _sample_table(request, features),
+        qlib_module=qlib_module,
+        lightgbm_module=lightgbm_module,
+        observation=observation,
+        adapter_hash=adapter_hash,
+        observe_legacy=observe_legacy,
+    )
+    combined = _combined_predictions(folds.prediction_frames)
+    fit_provenance = (
+        _fit_provenance_record(
+            request,
+            request_hash=request_hash,
+            adapter_hash=adapter_hash,
+            lock_hash=actual_lock_hash,
+            folds=folds.provenance_folds,
+        )
+        if adapter_hash is not None
+        else None
+    )
+    return _publish_exchange(
+        exchange_dir,
+        request,
+        combined,
+        folds,
+        qlib_module=qlib_module,
+        lightgbm_module=lightgbm_module,
+        adapter_hash=adapter_hash,
+        fit_provenance=fit_provenance,
+        verify_source=verify_source,
+    )

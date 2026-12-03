@@ -143,96 +143,79 @@ def _fold_diagnostics(raw: object, *, history_limit: int) -> list[dict[str, Any]
     return result
 
 
-def exchange_tearsheet(
+def _unavailable_tearsheet(
     exchange_id: str,
     *,
-    data_dir: Path,
-    feature_limit: int,
-    timeline_limit: int,
+    authority: str,
+    label: str,
+    membership_status: str | None,
     timeline_offset: int,
-    history_limit: int,
+    timeline_limit: int,
 ) -> dict[str, Any]:
-    path = _exchange_dir(exchange_id, data_dir=data_dir)
-    result_path = path / "result.json"
-    if not result_path.is_file():
-        request_path = path / "request.json"
-        request = _json_object(request_path, "ML request") if request_path.is_file() else None
-        membership_status = _declared_membership_status(request)
-        return {
-            "available": False,
-            "exchange_id": exchange_id,
-            "authority": "unavailable",
-            "label": (
-                "Worker result is unavailable; point_in_time membership is declared but unverified"
-                if membership_status == "declared_unverified"
-                else "Worker result is not available"
-            ),
-            "membership_status": membership_status,
-            "counterfactual_refit": False,
-            "versions": None,
-            "model_backend": None,
-            "model_parameters": None,
-            "backend_versions": None,
-            "adapter_source_hash": None,
-            "feature_recipe": None,
-            "label_recipe": None,
-            "diagnostic_state": None,
-            "score_distribution": None,
-            "ic": None,
-            "quantile_returns": [],
-            "portfolio": None,
-            "feature_importance": [],
-            "feature_importance_truncated": False,
-            "folds": [],
-            "timeline_total": 0,
-            "timeline_offset": timeline_offset,
-            "timeline_limit": timeline_limit,
-            "timeline_has_more": False,
-        }
-    evaluation = evaluate_exchange(exchange_id, data_dir=data_dir)
+    return {
+        "available": False,
+        "exchange_id": exchange_id,
+        "authority": authority,
+        "label": label,
+        "membership_status": membership_status,
+        "counterfactual_refit": False,
+        "versions": None,
+        "model_backend": None,
+        "model_parameters": None,
+        "backend_versions": None,
+        "adapter_source_hash": None,
+        "feature_recipe": None,
+        "label_recipe": None,
+        "diagnostic_state": None,
+        "score_distribution": None,
+        "ic": None,
+        "quantile_returns": [],
+        "portfolio": None,
+        "feature_importance": [],
+        "feature_importance_truncated": False,
+        "folds": [],
+        "timeline_total": 0,
+        "timeline_offset": timeline_offset,
+        "timeline_limit": timeline_limit,
+        "timeline_has_more": False,
+    }
+
+
+def _missing_result_tearsheet(
+    exchange_id: str, path: Path, *, timeline_offset: int, timeline_limit: int
+) -> dict[str, Any]:
+    request_path = path / "request.json"
+    request = _json_object(request_path, "ML request") if request_path.is_file() else None
+    membership_status = _declared_membership_status(request)
+    return _unavailable_tearsheet(
+        exchange_id,
+        authority="unavailable",
+        label=(
+            "Worker result is unavailable; point_in_time membership is declared but unverified"
+            if membership_status == "declared_unverified"
+            else "Worker result is not available"
+        ),
+        membership_status=membership_status,
+        timeline_offset=timeline_offset,
+        timeline_limit=timeline_limit,
+    )
+
+
+def _evaluation_membership(evaluation: Mapping[str, Any]) -> tuple[str, str]:
+    """Return the evaluation's validated membership status and label."""
     membership_status = evaluation.get("membership_status")
     if membership_status not in {"current_membership_warning", "declared_unverified"}:
         raise MlError("ML evaluation omitted a valid membership status")
     evaluation_label = evaluation.get("label")
     if not isinstance(evaluation_label, str):
         raise MlError("ML evaluation omitted its label")
-    unverified_membership = membership_status == "declared_unverified"
-    diagnostics = _object(evaluation.get("diagnostics"), "worker diagnostics")
-    if diagnostics.get("authority") != "qlib_diagnostic_only":
-        return {
-            "available": False,
-            "exchange_id": exchange_id,
-            "authority": "diagnostic_unavailable",
-            "label": (
-                evaluation_label
-                if unverified_membership
-                else "Typed Qlib diagnostics are unavailable for this worker mode"
-            ),
-            "membership_status": membership_status,
-            "counterfactual_refit": False,
-            "versions": None,
-            "model_backend": None,
-            "model_parameters": None,
-            "backend_versions": None,
-            "adapter_source_hash": None,
-            "feature_recipe": None,
-            "label_recipe": None,
-            "diagnostic_state": None,
-            "score_distribution": None,
-            "ic": None,
-            "quantile_returns": [],
-            "portfolio": None,
-            "feature_importance": [],
-            "feature_importance_truncated": False,
-            "folds": [],
-            "timeline_total": 0,
-            "timeline_offset": timeline_offset,
-            "timeline_limit": timeline_limit,
-            "timeline_has_more": False,
-        }
-    signal = _object(diagnostics.get("signal_analysis"), "signal analysis")
-    raw_ic = _object(signal.get("ic"), "IC diagnostics")
-    ic_rows = _objects(raw_ic.get("by_target"), "IC timeline")
+    return membership_status, evaluation_label
+
+
+def _portfolio_timeline(
+    path: Path, signal: Mapping[str, Any], ic_rows: list[dict[str, Any]]
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """Return the diagnostic portfolio and its timeline, aligned with the IC timeline."""
     request = _json_object(path / "request.json", "ML request")
     portfolio_absent = request.get("schema_version") == 3 and signal.get("portfolio") is None
     raw_portfolio = (
@@ -245,29 +228,54 @@ def exchange_tearsheet(
     )
     if raw_portfolio is not None and len(ic_rows) != len(portfolio_rows):
         raise MlError("Qlib IC and portfolio diagnostic timelines are misaligned")
+    return raw_portfolio, portfolio_rows
+
+
+def _portfolio_projection(
+    raw_portfolio: Mapping[str, Any] | None, timeline: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    if raw_portfolio is None:
+        return None
+    portfolio = {
+        key: raw_portfolio.get(key)
+        for key in (
+            "selection",
+            "declared_costs",
+            "periods",
+            "gross_total_return",
+            "costed_total_return",
+            "benchmark_total_return",
+            "costed_excess_total_return",
+            "mean_turnover",
+        )
+    }
+    portfolio["timeline"] = timeline
+    return portfolio
+
+
+def _diagnostic_tearsheet(
+    exchange_id: str,
+    path: Path,
+    diagnostics: Mapping[str, Any],
+    *,
+    membership_status: str,
+    evaluation_label: str,
+    feature_limit: int,
+    timeline_limit: int,
+    timeline_offset: int,
+    history_limit: int,
+) -> dict[str, Any]:
+    """Project typed Qlib diagnostics into the bounded, available tear sheet."""
+    signal = _object(diagnostics.get("signal_analysis"), "signal analysis")
+    raw_ic = _object(signal.get("ic"), "IC diagnostics")
+    ic_rows = _objects(raw_ic.get("by_target"), "IC timeline")
+    raw_portfolio, portfolio_rows = _portfolio_timeline(path, signal, ic_rows)
     selected_ic = ic_rows[timeline_offset : timeline_offset + timeline_limit]
     selected_portfolio = portfolio_rows[timeline_offset : timeline_offset + timeline_limit]
     feature_rows = _objects(diagnostics.get("feature_importance"), "feature importance")
     score = _object(diagnostics.get("score_distribution"), "score distribution")
-    portfolio = (
-        None
-        if raw_portfolio is None
-        else {
-            key: raw_portfolio.get(key)
-            for key in (
-                "selection",
-                "declared_costs",
-                "periods",
-                "gross_total_return",
-                "costed_total_return",
-                "benchmark_total_return",
-                "costed_excess_total_return",
-                "mean_turnover",
-            )
-        }
-    )
-    if portfolio is not None:
-        portfolio["timeline"] = selected_portfolio
+    portfolio = _portfolio_projection(raw_portfolio, selected_portfolio)
+    unverified_membership = membership_status == "declared_unverified"
     return {
         "available": True,
         "exchange_id": exchange_id,
@@ -302,6 +310,50 @@ def exchange_tearsheet(
         "timeline_limit": timeline_limit,
         "timeline_has_more": timeline_offset + timeline_limit < len(ic_rows),
     }
+
+
+def exchange_tearsheet(
+    exchange_id: str,
+    *,
+    data_dir: Path,
+    feature_limit: int,
+    timeline_limit: int,
+    timeline_offset: int,
+    history_limit: int,
+) -> dict[str, Any]:
+    path = _exchange_dir(exchange_id, data_dir=data_dir)
+    result_path = path / "result.json"
+    if not result_path.is_file():
+        return _missing_result_tearsheet(
+            exchange_id, path, timeline_offset=timeline_offset, timeline_limit=timeline_limit
+        )
+    evaluation = evaluate_exchange(exchange_id, data_dir=data_dir)
+    membership_status, evaluation_label = _evaluation_membership(evaluation)
+    diagnostics = _object(evaluation.get("diagnostics"), "worker diagnostics")
+    if diagnostics.get("authority") != "qlib_diagnostic_only":
+        return _unavailable_tearsheet(
+            exchange_id,
+            authority="diagnostic_unavailable",
+            label=(
+                evaluation_label
+                if membership_status == "declared_unverified"
+                else "Typed Qlib diagnostics are unavailable for this worker mode"
+            ),
+            membership_status=membership_status,
+            timeline_offset=timeline_offset,
+            timeline_limit=timeline_limit,
+        )
+    return _diagnostic_tearsheet(
+        exchange_id,
+        path,
+        diagnostics,
+        membership_status=membership_status,
+        evaluation_label=evaluation_label,
+        feature_limit=feature_limit,
+        timeline_limit=timeline_limit,
+        timeline_offset=timeline_offset,
+        history_limit=history_limit,
+    )
 
 
 def _iso_rows(frame: pl.DataFrame) -> list[dict[str, Any]]:

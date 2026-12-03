@@ -106,7 +106,6 @@
     "apps/alpha-cli/src/alpha_cli/spine/setup_trade_figure.py::draw_trades": 119,
     "apps/alpha-cli/src/alpha_cli/spine/trial_record.py::_rdagent": 102,
     "apps/alpha-cli/src/alpha_cli/spine/trial_record.py::_spine": 112,
-    "apps/alpha-cli/src/alpha_cli/strategy_candidate_runtime.py::_analysis_result": 180,
     "apps/alpha-cli/src/alpha_cli/strategy_candidate_runtime.py::run_hedged_basis_candidate": 107,
     "apps/alpha-cli/src/alpha_cli/test_cmds.py::test_rule": 129,
     "apps/alpha-cli/src/alpha_cli/toolbox/families/context.py::published_factors": 96,

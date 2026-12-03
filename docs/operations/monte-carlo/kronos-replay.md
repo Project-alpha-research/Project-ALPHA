@@ -39,7 +39,7 @@ A matching rolling-origin evaluation binds symbol, snapshot, research cutoff, ex
 model/tokenizer identities/revisions and device. Post-pretraining-cutoff CRPS must beat both
 random-walk and stationary-bootstrap baselines, with sufficient origins and empirical interval
 coverage, to avoid the weak/insufficient-calibration warning. See the
-[implemented adequacy checks](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L116).
+[implemented adequacy checks](../../../apps/alpha-cli/src/alpha_cli/_monte_carlo_kronos_report.py#L13).
 
 Evaluation context, horizon and sampling controls need not match the Monte Carlo tail's settings.
 Those diagnostics therefore do **not** directly calibrate the full generated joint path
@@ -55,14 +55,14 @@ snapshot and cutoff hashes, forecast-evaluation manifest/origin hashes, model/to
 device, context, temperature/top-p/top-k, versions and all raw output. Each tail uses the namespace
 `monte_carlo.kronos.path.{index}`. A seed alone does not promise cross-device bitwise reproducibility.
 
-Implementation: [`kronos`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L598),
-[`_project_forecast_path`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L150),
+Implementation: [`kronos`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L449),
+[`_project_forecast_path`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L55),
 and [`fresh_oos_execution`](../../../apps/alpha-cli/src/alpha_cli/_runner.py#L445).
 Representative public tests:
 
 - [`test_kronos_monte_carlo_replays_fake_ohlcv_paths_through_engine`](../../../tests/integration/test_monte_carlo_cli.py#L157): FakeForecaster, two tails and the real engine; not real-weight acceptance.
 - [`test_kronos_projection_preserves_raw_values_and_only_expands_enclosure`](../../../tests/bias_guards/test_monte_carlo_causality.py#L60): controlled candle/projection behavior.
-- [`test_kronos_calibration_requires_skill_and_empirical_coverage`](../../../tests/unit/test_monte_carlo_cmds.py#L41): constructed diagnostics, not an observed calibration experiment.
+- [`test_kronos_calibration_requires_skill_and_empirical_coverage`](../../../tests/unit/test_monte_carlo_cmds.py#L46): constructed diagnostics, not an observed calibration experiment.
 
 This guide supplies no newly executed real-Kronos quality or performance result. Cite verified
 run diagnostics for observed evidence and retain their synthetic-model limitations.

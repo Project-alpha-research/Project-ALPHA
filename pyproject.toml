@@ -396,6 +396,7 @@ forbidden_modules = [
     "alpha_cli.labels_cmds", "alpha_cli.ledger_cmds", "alpha_cli.library_cmds",
     "alpha_cli.library_papers_cmds", "alpha_cli.lookalike_cmds",
     "alpha_cli.market_overview_cmds", "alpha_cli.ml_cmds", "alpha_cli.monte_carlo_cmds",
+    "alpha_cli._monte_carlo_steps",
     "alpha_cli.next_cmds", "alpha_cli.nightly_cmds", "alpha_cli.optim_cmds",
     "alpha_cli.options_cmds", "alpha_cli.partner_cmds",
     "alpha_cli.propfirm_cmds", "alpha_cli.provider_cmds", "alpha_cli.rdagent_bench_cmds",
@@ -465,6 +466,7 @@ forbidden_modules = [
     "alpha_cli.labels_cmds", "alpha_cli.ledger_cmds", "alpha_cli.library_cmds",
     "alpha_cli.library_papers_cmds", "alpha_cli.lookalike_cmds",
     "alpha_cli.market_overview_cmds", "alpha_cli.ml_cmds", "alpha_cli.monte_carlo_cmds",
+    "alpha_cli._monte_carlo_steps",
     "alpha_cli.next_cmds", "alpha_cli.nightly_cmds", "alpha_cli.optim_cmds",
     "alpha_cli.options_cmds", "alpha_cli.partner_cmds",
     "alpha_cli.propfirm_cmds", "alpha_cli.provider_cmds", "alpha_cli.rdagent_bench_cmds",
@@ -623,7 +625,8 @@ layers = [
     alpha_cli._hypothesis_scan : alpha_cli._identity : alpha_cli._lookalike_figures :
     alpha_cli._mc_reading : alpha_cli._mcpt :
     alpha_cli._ml_replay : alpha_cli._monte_carlo_frames : alpha_cli._monte_carlo_kronos_report :
-    alpha_cli._monte_carlo_sources : alpha_cli._native_rule_environment :
+    alpha_cli._monte_carlo_sources : alpha_cli._monte_carlo_steps :
+    alpha_cli._native_rule_environment :
     alpha_cli._native_tearsheet : alpha_cli._optim : alpha_cli._portfolio : alpha_cli._progress :
     alpha_cli._propfirm : alpha_cli._rdagent_checks : alpha_cli._rdagent_clocks :
     alpha_cli._rdagent_costs : alpha_cli._rdagent_freeze : alpha_cli._rdagent_identity :

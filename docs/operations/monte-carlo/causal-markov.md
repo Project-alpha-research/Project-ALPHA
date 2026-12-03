@@ -52,7 +52,7 @@ Retain source bars/equity hashes, training size, volatility window, frozen thres
 floors, OOS labels, matrix, path count and versions. The CLI derives `monte_carlo.regime` from the
 master seed. Use the classical command in the [overview](README.md#run-and-reproduce).
 
-Implementation: [`_causal_regime_states`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L216)
+Implementation: [`_causal_regime_states`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L123)
 and [`regime_switching_return_paths`](../../../packages/alpha-validation/src/alpha_validation/path_montecarlo.py#L129).
 Representative public tests:
 

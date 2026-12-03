@@ -47,7 +47,7 @@ and master seed. The CLI derives the distinct `monte_carlo.iid` semantic seed. R
 command from the [overview](README.md#run-and-reproduce); do not substitute trade returns.
 
 Implementation: [`empirical_return_paths`](../../../packages/alpha-validation/src/alpha_validation/path_montecarlo.py#L88)
-and [`classical`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L355).
+and [`classical`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L218).
 Representative public tests:
 
 - [`test_empirical_paths_are_seeded_draws_with_replacement`](../../../tests/unit/test_path_montecarlo.py#L23): controlled return values and repeated seed, not market forecasting.

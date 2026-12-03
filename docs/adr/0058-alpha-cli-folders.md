@@ -49,7 +49,7 @@ sibling modules, or an import of an `_` module from outside its folder
 | `results/` | `ledger_cmds`, `report_cmds`, `results_cmds`, `results_other_runs`, `results_summary` | Reading stored results and the ledger. |
 | `rules/` | `rules_cmds`, `scan_cmds` | Saved rule sets and scans. |
 | `setup/` | `_setup_spec_build`, `setup_cmds` | Setup Lab commands. |
-| `simulation/` | `_forecast_eval`, `_monte_carlo_frames`, `_monte_carlo_kronos_report`, `_monte_carlo_sources`, `_propfirm`, `forecast_cmds`, `monte_carlo_cmds`, `propfirm_cmds`, `risk_cmds` | Forecast, Monte Carlo, prop-firm and risk. |
+| `simulation/` | `_forecast_eval`, `_monte_carlo_frames`, `_monte_carlo_kronos_report`, `_monte_carlo_sources`, `_monte_carlo_steps`, `_propfirm`, `forecast_cmds`, `monte_carlo_cmds`, `propfirm_cmds`, `risk_cmds` | Forecast, Monte Carlo, prop-firm and risk. |
 
 A module added later goes in its domain's folder. It stays at the top level only for a reason that a
 "top level" row gives.

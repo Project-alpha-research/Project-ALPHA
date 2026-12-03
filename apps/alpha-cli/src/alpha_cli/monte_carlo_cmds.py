@@ -6,52 +6,32 @@ equity.  It does not rerun or reinterpret the existing randomized-price null tes
 
 from __future__ import annotations
 
-import dataclasses
-import hashlib
-import json
 import math
 from collections.abc import Sequence
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import numpy as np
-import polars as pl
 import typer
 
 from alpha_cli import _artifacts, _forecast, _forecast_cache, _mc_reading, _runner
-from alpha_cli._monte_carlo_frames import (
-    _metric_frame,
-    _observed_frame,
-    _path_frame,
-    _summarize_families,
-)
+from alpha_cli import _monte_carlo_steps as _steps
+from alpha_cli._identity import RunIdentity
 from alpha_cli._monte_carlo_kronos_report import (
     _calibration_assessment,
     _kronos_caveats,
     _kronos_report,
     _same_model,
 )
-from alpha_cli._monte_carlo_sources import (
-    _horizon_steps,
-    _resolve_eval,
-    _spec_from_validation,
-    _verified_validation_source,
-)
-from alpha_cli._progress import heartbeat, with_heartbeat
-from alpha_cli._seeds import semantic_seed, semantic_seeds
-from alpha_cli.artifact_contract import sha256_file
+from alpha_cli._monte_carlo_sources import _resolve_eval, _verified_validation_source
+from alpha_cli._progress import with_heartbeat
+from alpha_cli._seeds import semantic_seed
 from alpha_cli.spine import reserve
 from alpha_core import Bar, DataError
 from alpha_core.config import AlphaSettings
-from alpha_validation import (
-    MonteCarloFamilySummaryV1,
-    ProportionInterval,
-    empirical_return_paths,
-    regime_switching_return_paths,
-    student_t_return_paths,
-    summarize_path_family,
-    to_returns,
-)
+from alpha_forecast import ForecastResult
+from alpha_validation import to_returns
 
 monte_carlo_app = typer.Typer(
     help="Required scenario/path-risk Monte Carlo evidence from a completed validation run."
@@ -189,6 +169,50 @@ def _causal_regime_states(
     return np.asarray(states, dtype=np.int8), threshold, np.asarray(oos_volatility)
 
 
+def _load_source_bars(source: _steps.SourceRun, data_dir: Path) -> Sequence[Bar]:
+    bars, _ = _runner.load_bars(
+        source.symbol,
+        data_dir=data_dir,
+        snapshot_id=str(source.snapshot_id) if source.snapshot_id is not None else None,
+        as_of=_source_as_of(source.cutoff),
+    )
+    return bars
+
+
+def _load_classical_inputs(data_dir: Path, from_run: str) -> _steps.ClassicalInputs:
+    source_dir, source_manifest = _verified_validation_source(data_dir, from_run)
+    equity = _artifacts.read_equity(source_dir)
+    account_returns = to_returns([value for _, value in equity])
+    if account_returns.size < 20:
+        raise DataError(
+            f"Monte Carlo requires at least 20 OOS account returns; run {from_run} has "
+            f"{account_returns.size}"
+        )
+    built = _mc_reading.built_from(from_run, source_dir, equity, "classical")
+    source = _steps.source_run(from_run, source_dir, source_manifest)
+    return _steps.ClassicalInputs(
+        source=source,
+        equity=equity,
+        account_returns=account_returns,
+        built_from=built,
+        bars=_load_source_bars(source, data_dir),
+    )
+
+
+def _label_regimes(inputs: _steps.ClassicalInputs, regime_window: int) -> _steps.CausalRegime:
+    train_size = int(inputs.source.manifest["metadata"]["train_size"])
+    fit = _mc_reading.fit_regime_window(regime_window, train_size)
+    states, state_threshold, oos_volatility = _causal_regime_states(
+        inputs.bars,
+        [timestamp for timestamp, _ in inputs.equity][1:],
+        train_size=train_size,
+        window=int(fit["causal_window"]),
+    )
+    return _steps.CausalRegime(
+        fit=fit, states=states, threshold=state_threshold, oos_volatility=oos_volatility
+    )
+
+
 @monte_carlo_app.command("classical")
 @with_heartbeat("Monte Carlo (classical)")
 def classical(
@@ -207,229 +231,218 @@ def classical(
 ) -> None:
     """Publish IID, causal regime-Markov, and Student-t OOS account-return paths."""
     settings = AlphaSettings()
-    resolved_seed = settings.random_seed if seed is None else seed
+    options = _steps.ClassicalOptions(
+        paths=paths,
+        regime_window=regime_window,
+        min_state_observations=min_state_observations,
+        min_state_transitions=min_state_transitions,
+        confidence=confidence,
+        master_seed=settings.random_seed if seed is None else seed,
+    )
     typer.echo(_mc_reading.time_estimate(paths))
     try:
-        source_dir, source_manifest = _verified_validation_source(settings.data_dir, from_run)
-        metadata = source_manifest["metadata"]
-        equity = _artifacts.read_equity(source_dir)
-        account_returns = to_returns([value for _, value in equity])
-        if account_returns.size < 20:
-            raise DataError(
-                f"Monte Carlo requires at least 20 OOS account returns; run {from_run} has "
-                f"{account_returns.size}"
-            )
-        source = _mc_reading.built_from(from_run, source_dir, equity, "classical")
-        symbol = str(metadata["symbol"])
-        snapshot_id = metadata.get("snapshot_id")
-        cutoff = source_manifest.get("research_cutoff")
-        bars, _ = _runner.load_bars(
-            symbol,
-            data_dir=settings.data_dir,
-            snapshot_id=str(snapshot_id) if snapshot_id is not None else None,
-            as_of=_source_as_of(cutoff),
-        )
-        train_size = int(metadata["train_size"])
-        fit = _mc_reading.fit_regime_window(regime_window, train_size)
-        states, state_threshold, oos_volatility = _causal_regime_states(
-            bars,
-            [timestamp for timestamp, _ in equity][1:],
-            train_size=train_size,
-            window=int(fit["causal_window"]),
-        )
-        seeds = semantic_seeds(
-            resolved_seed,
-            ("monte_carlo.iid", "monte_carlo.regime", "monte_carlo.student_t"),
-        )
-        iid_paths = empirical_return_paths(
-            account_returns, n_paths=paths, seed=seeds["monte_carlo.iid"]
-        )
-        regime_failure: str | None = None
-        try:
-            regime = regime_switching_return_paths(
-                account_returns,
-                states,
-                n_paths=paths,
-                min_state_observations=min_state_observations,
-                min_state_transitions=min_state_transitions,
-                seed=seeds["monte_carlo.regime"],
-            )
-        except DataError as exc:
-            regime = None
-            regime_failure = str(exc)
-        t_paths = student_t_return_paths(
-            account_returns, n_paths=paths, seed=seeds["monte_carlo.student_t"]
-        )
-        simulated_families: list[tuple[str, np.ndarray]] = [("iid_empirical", iid_paths)]
-        if regime is not None:
-            simulated_families.append(("regime_switching", regime.paths))
-        simulated_families.append(("student_t", t_paths))
-        state_observations, regime_caveats, summaries_by_family = _summarize_families(
-            simulated_families, states, confidence=confidence
-        )
-        if regime is None:
-            unavailable_interval = ProportionInterval(
-                point=math.nan,
-                lower=math.nan,
-                upper=math.nan,
-                confidence=confidence,
-                successes=0,
-                trials=0,
-            )
-            summaries_by_family["regime_switching"] = MonteCarloFamilySummaryV1(
-                schema_version=1,
-                family="regime_switching",
-                status="not_estimable",
-                n_paths=0,
-                horizon=int(account_returns.size),
-                terminal_return_q05=math.nan,
-                terminal_return_q50=math.nan,
-                terminal_return_q95=math.nan,
-                maximum_drawdown_q50=math.nan,
-                maximum_drawdown_q95=math.nan,
-                longest_loss_streak_q95=math.nan,
-                loss_probability=unavailable_interval,
-                ruin_probability=unavailable_interval,
-                risk_grade="F",
-                explanation="The declared causal two-state support floor was not met.",
-                caveats=(str(regime_failure), *regime_caveats),
-            )
-        summaries = tuple(
-            summaries_by_family[name] for name in ("iid_empirical", "regime_switching", "student_t")
-        )
-
-        source_equity_hash = sha256_file(source_dir / "equity_curve.parquet")
-        source_fingerprint = _runner.combine_source_fingerprints(
-            {
-                "source_run": str(source_manifest["source_fingerprint"]),
-                "source_oos_equity": source_equity_hash,
-            }
-        )
-        payload: dict[str, object] = {
-            "command": "monte_carlo_classical",
-            "source_run_id": from_run,
-            "built_from": source,
-            "source_equity_hash": source_equity_hash,
-            "symbol": symbol,
-            "strategy_name": str(metadata["strategy_name"]),
-            "paths": paths,
-            "horizon": int(account_returns.size),
-            "regime_window": regime_window,
-            "min_state_observations": min_state_observations,
-            "min_state_transitions": min_state_transitions,
-            "confidence": confidence,
-            "master_seed": resolved_seed,
-            "semantic_seeds": seeds,
-            "generator_version": 1,
-        }
-        identity = _runner.run_identity_for(
-            payload,
-            source_fingerprint=source_fingerprint,
-            snapshot_hash=source_manifest.get("snapshot_hash"),
-        )
+        inputs = _load_classical_inputs(settings.data_dir, from_run)
+        causal = _label_regimes(inputs, regime_window)
+        simulation = _steps.simulate_classical(inputs.account_returns, causal.states, options)
+        payload, identity = _steps.classical_identity(inputs, options, simulation.seeds)
         rdir = _artifacts.run_dir(settings.data_dir, identity.run_id)
-        paths_frame = _path_frame(simulated_families)
-        metric_frame = _metric_frame(simulated_families)
-        transition_counts = np.zeros((2, 2), dtype=np.int64)
-        for current, following in zip(states[:-1], states[1:], strict=True):
-            transition_counts[int(current), int(following)] += 1
-        state_outbound = (
-            int(np.sum(transition_counts[0])),
-            int(np.sum(transition_counts[1])),
+        _steps.publish_classical(
+            rdir, inputs, causal, simulation, n_paths=paths, payload=payload, identity=identity
         )
-        transition_rows: list[dict[str, object]] = []
-        for from_state in (0, 1):
-            state_volatility = oos_volatility[states == from_state]
-            mean_state_volatility = (
-                None if state_volatility.size == 0 else float(np.mean(state_volatility))
-            )
-            for to_state in (0, 1):
-                transition_rows.append(
-                    {
-                        "from_state": from_state,
-                        "to_state": to_state,
-                        "transition_count": int(transition_counts[from_state, to_state]),
-                        "transition_probability": (
-                            None
-                            if regime is None
-                            else float(regime.transition_matrix[from_state, to_state])
-                        ),
-                        "state_observations": state_observations[from_state],
-                        "state_outbound_transitions": state_outbound[from_state],
-                        "frozen_volatility_threshold": state_threshold,
-                        "mean_oos_trailing_volatility": mean_state_volatility,
-                    }
-                )
-        diagnostics = pl.DataFrame(transition_rows)
-        emissions = pl.DataFrame(
-            {
-                "step": range(account_returns.size),
-                "state": states,
-                "account_return": account_returns,
-                "trailing_volatility": oos_volatility,
-            },
-            schema={
-                "step": pl.Int64,
-                "state": pl.Int8,
-                "account_return": pl.Float64,
-                "trailing_volatility": pl.Float64,
-            },
-        )
-        observed_oos = _observed_frame(equity)
-        _artifacts.publish_artifact(rdir / "observed_oos.parquet", observed_oos.write_parquet)
-        _artifacts.publish_artifact(rdir / "paths.parquet", paths_frame.write_parquet)
-        _artifacts.publish_artifact(rdir / "path_metrics.parquet", metric_frame.write_parquet)
-        _artifacts.publish_artifact(rdir / "regime_diagnostics.parquet", diagnostics.write_parquet)
-        _artifacts.publish_artifact(rdir / "regime_emissions.parquet", emissions.write_parquet)
-        report = _mc_reading.classical_report(
-            source=source, summaries=summaries, n_paths=paths, window_note=fit["window_note"]
-        )
-        _artifacts.publish_artifact(
-            rdir / "report.md", lambda path: path.write_text(report, encoding="utf-8")
-        )
-        manifest: dict[str, Any] = {
-            **payload,
-            "run_id": identity.run_id,
-            "source_run_hash": sha256_file(source_dir / "manifest.json"),
-            "source_snapshot_id": snapshot_id,
-            "source_research_cutoff": cutoff,
-            "snapshot_id": snapshot_id,
-            "research_cutoff": cutoff,
-            "families": [dataclasses.asdict(summary) for summary in summaries],
-            "status": (
-                "fail"
-                if regime is None
-                else (
-                    "warning"
-                    if any(summary.status == "warning" for summary in summaries)
-                    else "clear"
-                )
-            ),
-            "regime_diagnostics": {
-                "state_boundary": "median trailing volatility frozen from training prefix",
-                "state_threshold": state_threshold,
-                "status": "not_estimable" if regime is None else "estimable",
-                "failure": regime_failure,
-                "state_observations": state_observations,
-                "state_shares": [count / int(account_returns.size) for count in state_observations],
-                "state_outbound_transitions": state_outbound,
-                "transition_matrix": None if regime is None else regime.transition_matrix.tolist(),
-                **fit,
-            },
-            "explanation": (
-                "Scenario and path-risk evidence only; this run neither proves edge nor replaces "
-                "the source validation's randomized-price robustness tests."
-            ),
-            **identity.manifest_fields(),
-        }
-        _artifacts.write_manifest(rdir, manifest)
     except (DataError, KeyError, TypeError, ValueError) as exc:
         raise typer.BadParameter(str(exc)) from exc
 
     typer.echo(
         f"monte-carlo classical -> run {identity.run_id}: manifest at {rdir / 'manifest.json'}"
     )
-    _mc_reading.echo_family_lines(source, summaries, regime_caveats, fit["window_note"])
+    _mc_reading.echo_family_lines(
+        inputs.built_from,
+        simulation.summaries,
+        simulation.regime_caveats,
+        causal.fit["window_note"],
+    )
+
+
+def _load_kronos_inputs(
+    data_dir: Path, from_run: str, forecast_eval_run: str | None
+) -> _steps.KronosInputs:
+    """The source run, its forecast evaluation and the same bars the evaluation scored."""
+    source_dir, source_manifest = _verified_validation_source(data_dir, from_run)
+    eval_run_id, eval_dir, eval_manifest = _resolve_eval(
+        data_dir, source_manifest, forecast_eval_run
+    )
+    source = _steps.source_run(from_run, source_dir, source_manifest)
+    bars = _load_source_bars(source, data_dir)
+    dividends = _runner.load_dividends(
+        source.symbol,
+        data_dir=data_dir,
+        snapshot_id=str(source.snapshot_id) if source.snapshot_id is not None else None,
+        as_of=_source_as_of(source.cutoff),
+    )
+    if _runner.source_fingerprint(bars) != eval_manifest.get("source_fingerprint"):
+        raise DataError(
+            f"The forecast evaluation read different bars from run {from_run}. Make a new "
+            f"one with: alpha forecast eval {source.symbol} --as-of "
+            f"{source.cutoff or reserve.CUTOFF_DATE}"
+        )
+    return _steps.KronosInputs(
+        source=source,
+        eval_run_id=eval_run_id,
+        eval_dir=eval_dir,
+        eval_manifest=eval_manifest,
+        bars=bars,
+        dividends=dividends,
+    )
+
+
+def _generate_with_evaluated_model(
+    settings: AlphaSettings,
+    pins: tuple[str, str, str, str],
+    device: str,
+    inputs: _steps.KronosInputs,
+    tail: _steps.KronosTail,
+    sampling: _steps.Sampling,
+) -> _steps.Generation:
+    """Build the pinned forecaster, refuse another model than the scored one, make the tails."""
+    model, model_revision, tokenizer, tokenizer_revision = pins
+    forecaster = _forecaster_factory(
+        model=model,
+        model_revision=model_revision,
+        tokenizer=tokenizer,
+        tokenizer_revision=tokenizer_revision,
+        device=device,
+        hub_cache=settings.forecast_hub_cache,
+        local_files_only=settings.forecast_local_only,
+    )
+    provenance = _forecast._provenance(forecaster, model=model)
+    _same_model(inputs.eval_manifest, provenance)
+    return _steps.generate_tails(forecaster, tail, sampling, model=model, provenance=provenance)
+
+
+def _replay_paths(
+    inputs: _steps.KronosInputs,
+    tail: _steps.KronosTail,
+    generated: ForecastResult,
+    *,
+    data_dir: Path,
+    seed: int,
+) -> _steps.Replay:
+    """Project each synthetic tail and replay the unchanged strategy on it in a fresh engine."""
+    synthetic_rows: list[dict[str, object]] = []
+    engine_paths: list[np.ndarray] = []
+    adjustment_count = 0
+    volume_zeroed = 0
+    scored_ts: list[datetime] = []
+    for path_index, sample in enumerate(generated.samples):
+        projected, rows, adjusted = _project_forecast_path(
+            symbol=inputs.source.symbol,
+            timestamps=tail.future_timestamps,
+            sample=sample,
+            path_index=path_index,
+        )
+        synthetic_rows.extend(rows)
+        adjustment_count += adjusted
+        volume_zeroed += sum(bool(row["volume_adjusted"]) for row in rows)
+        scenario_bars = [*tail.training_prefix, *projected]
+        scenario_spec, _ = _forecast_cache.prepare_spec_for_engine(
+            scenario_bars,
+            tail.spec,
+            data_dir=data_dir,
+            seed=seed,
+        )
+        oos, _ = _runner.fresh_oos_execution(
+            scenario_bars,
+            scenario_spec,
+            dividends=inputs.dividends,
+        )
+        engine_paths.append(oos.oos_returns)
+        scored_ts = list(oos.oos_timestamps)
+    return _steps.Replay(
+        path_matrix=np.asarray(engine_paths, dtype=np.float64),
+        synthetic_rows=synthetic_rows,
+        adjustment_count=adjustment_count,
+        volume_zeroed=volume_zeroed,
+        scored_ts=scored_ts,
+    )
+
+
+def _read_kronos_paths(
+    settings: AlphaSettings,
+    inputs: _steps.KronosInputs,
+    tail: _steps.KronosTail,
+    replay: _steps.Replay,
+    provenance: dict[str, Any],
+    source_info: dict[str, Any],
+) -> _steps.KronosReading:
+    """Grade the replayed paths with the calibration and pretraining caveats."""
+    calibration = _calibration_assessment(inputs.eval_manifest)
+    pretrain = _forecast.pretrain_overlap(tail.model_input, settings.forecast_pretrain_cutoff)
+    caveats, warning = _kronos_caveats(provenance, pretrain, calibration)
+    return _steps.KronosReading(
+        source_info=source_info,
+        calibration=calibration,
+        pretrain=pretrain,
+        summary=_steps.kronos_summary(replay.path_matrix, caveats=caveats, warning=warning),
+    )
+
+
+def _publish_kronos(
+    data_dir: Path,
+    inputs: _steps.KronosInputs,
+    tail: _steps.KronosTail,
+    sampling: _steps.Sampling,
+    replay: _steps.Replay,
+    source_equity: Sequence[tuple[datetime, float]],
+    reading: _steps.KronosReading,
+    provenance: dict[str, Any],
+) -> tuple[RunIdentity, Path]:
+    """Publish the tables, then the report, then the manifest of a Kronos run."""
+    payload, identity = _steps.kronos_identity(
+        inputs, tail, sampling, provenance, reading.source_info
+    )
+    rdir = _artifacts.run_dir(data_dir, identity.run_id)
+    _steps.publish_kronos_data(rdir, inputs, source_equity, replay, reading, payload)
+    report = _kronos_report(
+        reading.source_info,
+        inputs.eval_run_id,
+        sampling.paths,
+        reading.summary,
+        (replay.adjustment_count, replay.volume_zeroed),
+    )
+    _artifacts.publish_artifact(
+        rdir / "report.md", lambda path: path.write_text(report, encoding="utf-8")
+    )
+    manifest = _steps.kronos_manifest(inputs, replay, reading, payload=payload, identity=identity)
+    _artifacts.write_manifest(rdir, manifest)
+    return identity, rdir
+
+
+def _replay_and_publish(
+    settings: AlphaSettings,
+    inputs: _steps.KronosInputs,
+    tail: _steps.KronosTail,
+    sampling: _steps.Sampling,
+    generation: _steps.Generation,
+) -> tuple[RunIdentity, Path, _steps.Replay, dict[str, Any]]:
+    """Replay the tails, compare them with the observed window and publish the run."""
+    replay = _replay_paths(
+        inputs, tail, generation.result, data_dir=settings.data_dir, seed=sampling.generator_seed
+    )
+    # Compare with the same sessions of the observed out-of-sample equity.
+    source_equity = _artifacts.read_equity(inputs.source.rdir)[: len(replay.scored_ts)]
+    source_info = _steps.observed_window(inputs, source_equity, replay, paths=sampling.paths)
+    reading = _read_kronos_paths(settings, inputs, tail, replay, generation.provenance, source_info)
+    identity, rdir = _publish_kronos(
+        settings.data_dir,
+        inputs,
+        tail,
+        sampling,
+        replay,
+        source_equity,
+        reading,
+        generation.provenance,
+    )
+    return identity, rdir, replay, source_info
 
 
 @monte_carlo_app.command("kronos")
@@ -465,281 +478,38 @@ def kronos(
 ) -> None:
     """Generate synthetic OHLCV tails and fully replay the unchanged canonical strategy."""
     settings = AlphaSettings()
-    (resolved_model, resolved_model_revision, resolved_tokenizer, resolved_tokenizer_revision) = (
-        _forecast.resolved_model(settings, model, model_revision, tokenizer, tokenizer_revision)
-    )
+    pins = _forecast.resolved_model(settings, model, model_revision, tokenizer, tokenizer_revision)
     resolved_device = device if device is not None else settings.forecast_device
     resolved_seed = settings.random_seed if seed is None else seed
 
     try:
-        source_dir, source_manifest = _verified_validation_source(settings.data_dir, from_run)
-        forecast_eval_run, eval_dir, eval_manifest = _resolve_eval(
-            settings.data_dir, source_manifest, forecast_eval_run
+        inputs = _load_kronos_inputs(settings.data_dir, from_run, forecast_eval_run)
+        tail = _steps.plan_tail(
+            inputs, horizon=horizon, context=context, default_context=settings.forecast_context
         )
-        metadata = source_manifest["metadata"]
-        symbol = str(metadata["symbol"])
-        snapshot_id = metadata.get("snapshot_id")
-        cutoff = source_manifest.get("research_cutoff")
-        as_of = _source_as_of(cutoff)
-        bars, _ = _runner.load_bars(
-            symbol,
-            data_dir=settings.data_dir,
-            snapshot_id=str(snapshot_id) if snapshot_id is not None else None,
-            as_of=as_of,
+        sampling = _steps.Sampling(
+            paths=paths,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            master_seed=resolved_seed,
+            generator_seed=semantic_seed(resolved_seed, "monte_carlo.kronos.paths"),
         )
-        dividends = _runner.load_dividends(
-            symbol,
-            data_dir=settings.data_dir,
-            snapshot_id=str(snapshot_id) if snapshot_id is not None else None,
-            as_of=as_of,
+        generation = _generate_with_evaluated_model(
+            settings, pins, resolved_device, inputs, tail, sampling
         )
-        if _runner.source_fingerprint(bars) != eval_manifest.get("source_fingerprint"):
-            raise DataError(
-                f"The forecast evaluation read different bars from run {from_run}. Make a new "
-                f"one with: alpha forecast eval {symbol} --as-of {cutoff or reserve.CUTOFF_DATE}"
-            )
-        spec = _spec_from_validation(source_manifest)
-        if spec.train_size >= len(bars):
-            raise DataError("source validation has no future tail after its training prefix")
-        training_prefix = list(bars[: spec.train_size])
-        future = len(bars) - spec.train_size
-        steps = _horizon_steps(horizon, spec, future)
-        future_timestamps = tuple(bar.ts for bar in bars[spec.train_size :][:steps])
-        resolved_context, lowered = _forecast.fit_context(
-            context,
-            default=settings.forecast_context,
-            available=len(training_prefix),
-            what=f"training bars in run {from_run}",
+        identity, rdir, replay, source_info = _replay_and_publish(
+            settings, inputs, tail, sampling, generation
         )
-        model_input = training_prefix[-resolved_context:]
-        forecaster = _forecaster_factory(
-            model=resolved_model,
-            model_revision=resolved_model_revision,
-            tokenizer=resolved_tokenizer,
-            tokenizer_revision=resolved_tokenizer_revision,
-            device=resolved_device,
-            hub_cache=settings.forecast_hub_cache,
-            local_files_only=settings.forecast_local_only,
-        )
-        provenance = _forecast._provenance(forecaster, model=resolved_model)
-        _same_model(eval_manifest, provenance)
-        timing = _forecast.calibrate(
-            forecaster,
-            training_prefix,
-            context=resolved_context,
-            rows=paths,
-            horizon=steps,
-            model=resolved_model,
-        )
-        expected = timing.seconds(horizon=steps, rows=paths)
-        for line in (lowered, _forecast.expected_time_line(resolved_model, expected)):
-            if line is not None:
-                typer.echo(line)
-        generator_seed = semantic_seed(resolved_seed, "monte_carlo.kronos.paths")
-        with heartbeat("Monte Carlo (Kronos)", expected=expected):
-            generated = forecaster.forecast(
-                model_input,
-                horizon=steps,
-                sample_count=paths,
-                temperature=temperature,
-                top_p=top_p,
-                top_k=top_k,
-                seed=generator_seed,
-                step_ts=future_timestamps,
-            )
-        if generated.step_ts != future_timestamps:
-            raise DataError("Kronos changed the frozen future timestamps")
-        if len(generated.samples) != paths:
-            raise DataError(f"Kronos returned {len(generated.samples)} paths, not {paths}")
-        synthetic_rows: list[dict[str, object]] = []
-        engine_paths: list[np.ndarray] = []
-        adjustment_count = 0
-        volume_zeroed = 0
-        scored_ts: list[datetime] = []
-        for path_index, sample in enumerate(generated.samples):
-            projected, rows, adjusted = _project_forecast_path(
-                symbol=symbol,
-                timestamps=future_timestamps,
-                sample=sample,
-                path_index=path_index,
-            )
-            synthetic_rows.extend(rows)
-            adjustment_count += adjusted
-            volume_zeroed += sum(bool(row["volume_adjusted"]) for row in rows)
-            scenario_bars = [*training_prefix, *projected]
-            scenario_spec, _ = _forecast_cache.prepare_spec_for_engine(
-                scenario_bars,
-                spec,
-                data_dir=settings.data_dir,
-                seed=generator_seed,
-            )
-            oos, _ = _runner.fresh_oos_execution(
-                scenario_bars,
-                scenario_spec,
-                dividends=dividends,
-            )
-            engine_paths.append(oos.oos_returns)
-            scored_ts = list(oos.oos_timestamps)
-        path_matrix = np.asarray(engine_paths, dtype=np.float64)
-        # Compare with the same sessions of the observed out-of-sample equity.
-        source_equity = _artifacts.read_equity(source_dir)[: len(scored_ts)]
-        if [ts for ts, _ in source_equity] != scored_ts:
-            raise DataError("Kronos paths do not cover the source run's first out-of-sample days")
-        source_info = _mc_reading.built_from(from_run, source_dir, source_equity, "kronos")
-        if source_info["n_trades"] is not None:  # count the observed trades of this window only
-            source_info["n_trades"] = (
-                pl.read_parquet(source_dir / "trades.parquet")
-                .filter(pl.col("entry_ts") <= scored_ts[-1])
-                .height
-            )
-        source_horizon = source_info["n_returns"]
-        if path_matrix.shape != (paths, source_horizon):
-            raise DataError(
-                f"Kronos engine path shape {path_matrix.shape} differs from source OOS geometry "
-                f"({paths}, {source_horizon})"
-            )
-
-        calibration = _calibration_assessment(eval_manifest)
-        pretrain = _forecast.pretrain_overlap(model_input, settings.forecast_pretrain_cutoff)
-        caveats, warning = _kronos_caveats(provenance, pretrain, calibration)
-        summary = summarize_path_family(
-            "kronos_synthetic",
-            path_matrix,
-            caveats=tuple(caveats),
-        )
-        if warning and summary.status != "warning":
-            summary = dataclasses.replace(summary, status="warning")
-
-        eval_manifest_hash = sha256_file(eval_dir / "manifest.json")
-        eval_origins_hash = sha256_file(eval_dir / "origins.parquet")
-        source_equity_hash = sha256_file(source_dir / "equity_curve.parquet")
-        provenance_json = json.dumps(
-            provenance, sort_keys=True, separators=(",", ":"), allow_nan=False
-        )
-        model_identity = hashlib.sha256(provenance_json.encode("utf-8")).hexdigest()
-        payload: dict[str, object] = {
-            "command": "monte_carlo_kronos",
-            "source_run_id": from_run,
-            "built_from": source_info,
-            "forecast_eval_run_id": forecast_eval_run,
-            "source_equity_hash": source_equity_hash,
-            "forecast_eval_manifest_hash": eval_manifest_hash,
-            "forecast_eval_origins_hash": eval_origins_hash,
-            "symbol": symbol,
-            "strategy_name": spec.strategy_name,
-            "paths": paths,
-            "horizon": source_horizon,
-            "synthetic_tail_horizon": len(future_timestamps),
-            "context": resolved_context,
-            "temperature": temperature,
-            "top_p": top_p,
-            "top_k": top_k,
-            "master_seed": resolved_seed,
-            "generator_seed": generator_seed,
-            "generator_version": 2,
-            "model_identity": model_identity,
-            "model": provenance,
-        }
-        identity = _runner.run_identity_for(
-            payload,
-            source_fingerprint=_runner.combine_source_fingerprints(
-                {
-                    "source_run": str(source_manifest["source_fingerprint"]),
-                    "source_oos_equity": source_equity_hash,
-                    "forecast_evaluation": eval_manifest_hash,
-                    "forecast_evaluation_origins": eval_origins_hash,
-                }
-            ),
-            snapshot_hash=source_manifest.get("snapshot_hash"),
-        )
-        rdir = _artifacts.run_dir(settings.data_dir, identity.run_id)
-        synthetic_frame = pl.DataFrame(synthetic_rows)
-        family_paths = (("kronos_synthetic", path_matrix),)
-        observed_oos = _observed_frame(source_equity)
-        _artifacts.publish_artifact(rdir / "observed_oos.parquet", observed_oos.write_parquet)
-        _artifacts.publish_artifact(rdir / "synthetic_bars.parquet", synthetic_frame.write_parquet)
-        _artifacts.publish_artifact(rdir / "paths.parquet", _path_frame(family_paths).write_parquet)
-        _artifacts.publish_artifact(
-            rdir / "path_metrics.parquet", _metric_frame(family_paths).write_parquet
-        )
-        calibration_origins = pl.read_parquet(eval_dir / "origins.parquet")
-        _artifacts.publish_artifact(
-            rdir / "calibration_origins.parquet", calibration_origins.write_parquet
-        )
-        diagnostics: dict[str, object] = {
-            "schema_version": 1,
-            "model": provenance,
-            "model_identity": model_identity,
-            "determinism": provenance.get("determinism"),
-            "pretrain": pretrain,
-            "calibration": calibration,
-            "forecast_eval_run_id": forecast_eval_run,
-            "forecast_eval_manifest_hash": eval_manifest_hash,
-            "forecast_eval_origins_hash": eval_origins_hash,
-            "raw_values_preserved": True,
-            "candle_projection": "expand high/low only to enclose open/close",
-            "projection_adjustments": adjustment_count,
-            "negative_volumes_set_to_zero": volume_zeroed,
-        }
-        encoded_diagnostics = json.dumps(
-            _artifacts.sanitize(diagnostics),
-            indent=2,
-            sort_keys=True,
-            allow_nan=False,
-        )
-        _artifacts.publish_artifact(
-            rdir / "model_diagnostics.json",
-            lambda path: path.write_text(encoded_diagnostics, encoding="utf-8"),
-        )
-        report = _kronos_report(
-            source_info, forecast_eval_run, paths, summary, (adjustment_count, volume_zeroed)
-        )
-        _artifacts.publish_artifact(
-            rdir / "report.md", lambda path: path.write_text(report, encoding="utf-8")
-        )
-        manifest: dict[str, Any] = {
-            **payload,
-            "run_id": identity.run_id,
-            "source_run_hash": sha256_file(source_dir / "manifest.json"),
-            "source_snapshot_id": snapshot_id,
-            "source_research_cutoff": cutoff,
-            "snapshot_id": snapshot_id,
-            "research_cutoff": cutoff,
-            "family": dataclasses.asdict(summary),
-            "status": summary.status,
-            "calibration": calibration,
-            "pretrain": pretrain,
-            "projection_adjustments": adjustment_count,
-            "explanation": (
-                "Synthetic path-risk evidence only; Kronos is not an edge oracle and this run "
-                "does not authorize holdout, paper, or execution activity."
-            ),
-            **identity.manifest_fields(),
-        }
-        _artifacts.write_manifest(rdir, manifest)
     except (DataError, KeyError, TypeError, ValueError) as exc:
         raise typer.BadParameter(str(exc)) from exc
 
-    typer.echo(
-        f"monte-carlo kronos -> run {identity.run_id}: {paths} full-engine paths over the first "
-        f"{source_horizon} out-of-sample days"
-    )
-    _mc_reading.echo_stored(rdir, _artifacts.read_manifest(rdir))
-    if not np.any(path_matrix):
-        typer.echo(
-            f"No path made a trade in these {source_horizon} days: the rule did not act on "
-            f"them. A longer window shows more: --horizon {_forecast.MAX_WINDOW} is the most."
-        )
-    if volume_zeroed:
-        typer.echo(
-            f"The model gave a negative volume on {volume_zeroed} simulated bars. "
-            "Each was set to zero. Prices were not changed."
-        )
-    typer.echo(
-        f"More paths give a fuller fan: --paths {4 * paths} takes "
-        f"{_forecast.say_time(timing.seconds(horizon=steps, rows=4 * paths))} "
-        "on a desktop CPU."
-    )
-    typer.echo(
-        f"{_mc_reading.built_from_sentence(source_info)}\nmanifest at {rdir / 'manifest.json'}"
+    _steps.echo_kronos(
+        identity.run_id,
+        rdir,
+        replay,
+        source_info,
+        generation.timing,
+        paths=paths,
+        steps=tail.steps,
     )

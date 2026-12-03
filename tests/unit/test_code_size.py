@@ -1,10 +1,11 @@
 """Guard product files an agent cannot hold in its head.
 
-Files may have at most 1,500 lines and functions at most 150 lines. Today's offenders are capped
-at their current size in ``tests/fixtures/code-size-baseline.json``, which only shrinks as
+Files may have at most 800 lines and functions at most 80 lines. Longer ones that already existed
+are recorded at their size in ``tests/fixtures/code-size-baseline.json``, which only shrinks as
 oversized code is split or shortened: every entry must equal the current size, and compared with
-the baseline on ``origin/main`` no entry may be added or raised, except that an entry may follow a
-pure move of identical code to a new key. Tests are not measured. The rule:
+the baseline on ``origin/main`` no entry may be raised or added, except for code that was already
+over the limit at the merge base, at no smaller size, and for an entry that follows a pure move of
+identical code to a new key. Tests are not measured. The rule:
 docs/reference/invariants/engineering.md (Code size).
 """
 
@@ -22,8 +23,8 @@ ROOT = Path(__file__).parents[2]
 BASELINE_REL = "tests/fixtures/code-size-baseline.json"
 BASELINE = ROOT / BASELINE_REL
 MAIN_REF = "origin/main"
-FILE_LIMIT = 1500
-FUNCTION_LIMIT = 150
+FILE_LIMIT = 800
+FUNCTION_LIMIT = 80
 PRODUCT_ROOTS = {"packages", "apps", "workers", "tools", "scripts"}
 
 
@@ -138,7 +139,10 @@ def test_no_new_function_over_the_limit() -> None:
 
 
 def test_baseline_entries_are_ceilings() -> None:
-    """An entry is a ceiling: code may shrink with no edit; the sweep lowers entries later."""
+    """An entry is a ceiling: code may not grow past it.
+
+    A shrink or deletion edits the entry too: tests/unit/test_code_size_baseline_true_up.py.
+    """
     files, functions = measure_tree()
     baseline = read_baseline()
     errors = []
@@ -154,9 +158,10 @@ def test_baseline_entries_are_ceilings() -> None:
 
 
 def test_baseline_never_grows_against_main() -> None:
-    """Editing the baseline to admit growth fails: no entry is added or raised since main.
+    """Editing the baseline to admit growth fails: no entry is raised since main.
 
-    An added entry passes only as a pure move: the code at the merge base equals the working tree.
+    An added entry passes only for code already over the limit at the merge base, at no smaller
+    size, or as a pure move: the code at the merge base equals the working tree.
     """
     base = _git("merge-base", "HEAD", MAIN_REF)
     assert base.returncode == 0, (
@@ -180,7 +185,9 @@ def test_baseline_never_grows_against_main() -> None:
         new = ROOT / path
         return new.read_bytes() if new.is_file() else None
 
-    errors = baseline_growth(previous, read_baseline(), same_code_between(read_old, read_new))
+    errors = baseline_growth(
+        previous, read_baseline(), same_code_between(read_old, read_new), size_in(read_old)
+    )
     assert not errors, "\n".join(errors)
 
 
@@ -223,23 +230,47 @@ def same_code_between(
     return same_code
 
 
+def size_in(read: Callable[[str], bytes | None]) -> Callable[[str], int | None]:
+    """The size of the code under a baseline key in the tree ``read`` gives, or None if absent."""
+
+    def size(key: str) -> int | None:
+        path, _, qualname = key.partition("::")
+        source = read(path)
+        if source is None:
+            return None
+        lines, functions = measure_source(source.decode("utf-8"), path)
+        return functions.get(qualname) if qualname else lines
+
+    return size
+
+
 def baseline_growth(
     previous: Baseline,
     current: Baseline,
     same_code: Callable[[str, str], bool] = lambda old_key, new_key: False,
+    size_before: Callable[[str], int | None] = lambda key: None,
 ) -> list[str]:
     """Entries ``current`` adds to or raises above ``previous``.
+
+    An added entry records existing code, and passes, when that code was already over the limit at
+    the merge base (``size_before(key)``) at no smaller size.
 
     An added entry is a pure move, and passes, when a key of the same kind that ``previous`` has
     and ``current`` has not holds the same code (``same_code(old_key, new_key)``) at no smaller
     size. Each removed key covers one move.
     """
     errors = []
-    pairs = ((previous["files"], current["files"]), (previous["functions"], current["functions"]))
-    for before, after in pairs:
+    pairs = (
+        (previous["files"], current["files"], FILE_LIMIT),
+        (previous["functions"], current["functions"], FUNCTION_LIMIT),
+    )
+    for before, after, limit in pairs:
         removed = sorted(set(before) - set(after))
         for name, size in sorted(after.items()):
             if name not in before:
+                old_size = size_before(name)
+                if old_size is not None and old_size > limit and size <= old_size:
+                    continue
                 moved_from = next(
                     (old for old in removed if size <= before[old] and same_code(old, name)), None
                 )
@@ -348,6 +379,62 @@ def test_moved_entry_may_not_grow_and_each_removed_key_covers_one_move() -> None
     grown: Baseline = {"files": {}, "functions": {"b.py::f": 201}}
     assert baseline_growth(previous, grown, same_code) == [
         f"b.py::f: added to {BASELINE_REL}; split the code instead"
+    ]
+
+
+def _sized(lines: int, name: str = "f") -> str:
+    """One function that is the whole file: ``lines`` lines long."""
+    return f"def {name}():\n" + "    x = 1\n" * (lines - 1)
+
+
+def _size_before_in(old: dict[str, str]) -> Callable[[str], int | None]:
+    """``size_before`` over an in-memory merge-base tree: path to source."""
+    return size_in(lambda path: old[path].encode() if path in old else None)
+
+
+@pytest.mark.parametrize("recorded", [(801, 81), (900, 90)])
+def test_code_over_the_limit_at_the_merge_base_may_be_recorded(recorded: tuple[int, int]) -> None:
+    file_size, function_size = recorded
+    previous: Baseline = {"files": {}, "functions": {}}
+    current: Baseline = {"files": {"a.py": file_size}, "functions": {"b.py::f": function_size}}
+    size_before = _size_before_in({"a.py": _sized(900), "b.py": _sized(90)})
+    assert baseline_growth(previous, current, size_before=size_before) == []
+
+
+def test_an_entry_for_code_new_since_the_merge_base_is_refused() -> None:
+    previous: Baseline = {"files": {}, "functions": {}}
+    current: Baseline = {
+        "files": {"new.py": 801, "short.py": 801, "grown.py": 902},
+        "functions": {"new.py::f": 81, "short.py::f": 81, "grown.py::f": 91, "other.py::f": 81},
+    }
+    # short.py was at the limits, not over them; grown.py was over, but is longer now.
+    size_before = _size_before_in(
+        {
+            "short.py": _sized(80) + "x = 1\n" * 720,
+            "grown.py": _sized(90) + "x = 1\n" * 811,
+            "other.py": _sized(90, "g"),
+        }
+    )
+    assert baseline_growth(previous, current, size_before=size_before) == [
+        f"{name}: added to {BASELINE_REL}; split the code instead"
+        for name in (
+            "grown.py",
+            "new.py",
+            "short.py",
+            "grown.py::f",
+            "new.py::f",
+            "other.py::f",
+            "short.py::f",
+        )
+    ]
+
+
+def test_a_raised_entry_is_refused_even_when_the_merge_base_code_is_that_long() -> None:
+    previous: Baseline = {"files": {}, "functions": {"a.py::f": 85}}
+    current: Baseline = {"files": {}, "functions": {"a.py::f": 90}}
+    size_before = _size_before_in({"a.py": _sized(90)})
+    assert baseline_growth(previous, current, size_before=size_before) == [
+        f"a.py::f: raised from 85 to 90 in {BASELINE_REL}"
     ]
 
 

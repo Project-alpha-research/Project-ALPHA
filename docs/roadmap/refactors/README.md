@@ -21,8 +21,8 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
 
 | Rule | Target | Enforced by |
 |---|---|---|
-| File size | at most 800 lines | `tests/unit/test_code_size.py` (today 1,500; order code-size-strict-limits sets 800) |
-| Function size | at most 80 lines | the same test (today 150) |
+| File size | at most 800 lines | `tests/unit/test_code_size.py` |
+| Function size | at most 80 lines | the same test |
 | Old offenders | recorded once; the list only shrinks | [size baseline](../../../tests/fixtures/code-size-baseline.json), `test_code_size_baseline_true_up.py` |
 | Imports | one layered graph | `uv run lint-imports`; [§ Import layers](../../reference/invariants/engineering.md#import-layers) |
 | Helpers | one home each | semgrep; [§ One home per helper](../../reference/invariants/engineering.md#one-home-per-helper) |
@@ -95,7 +95,7 @@ Of the 26: Phase 1 deletes 11; open split orders cover 12, but leave `model_gate
 5. Make the map true in the same change: `git grep` each moved or deleted name and fix every page.
    The names test and `gate.py check` catch the pages in their scope.
 6. A shrink lowers its size-baseline entry; a deletion removes it. Lowering has a standing owner yes.
-   Never add or raise an entry.
+   A pure move re-keys its entry under the same name. Never otherwise add or raise an entry.
 7. Tests of removed code go with it, also a guard that exists only for it (owner yes, 2026-11-26).
    Tests of kept code stay and pass unchanged.
 8. Never change a research-integrity guard, an oracle, a bias guard or a baseline file without the

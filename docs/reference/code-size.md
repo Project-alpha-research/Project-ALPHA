@@ -15,15 +15,17 @@ page in its byte budget.
 ## Code size
 
 - No product source file (`packages`, `apps`, `workers`, `tools`, `scripts`; tests are not
-  measured) over 1,500 lines, and no function over 150 lines (`def` line to last line), so an
-  agent can hold any file or function in its head.
-- The files and functions over a cap on 2026-11-14 are the entries in `tests/fixtures/code-size-baseline.json`.
-  Each entry caps its code at its size on that date. Each entry is a ceiling: code may shrink below it
-  with no edit. A sweep change lowers or removes entries later (owner decision, 2026-11-22). Code that
-  grows past its entry fails. An entry added or raised since `origin/main` fails; split the
-  code instead; only a pure move may take an entry to a new key of its kind: the old key goes in
-  the same change, the code is identical (equal `ast.dump`; a file may change only its imports)
-  and the size does not grow. Same-name definitions
+  measured) over 800 lines, and no function over 80 lines (`def` line to last line), so an
+  agent can hold any file or function in its head (owner decision, 2026-11-28).
+- Longer files and functions that already existed are the entries in
+  `tests/fixtures/code-size-baseline.json`. Each entry caps its code at its recorded size. A shrink
+  lowers its entry and a deletion removes it, in the same change
+  (`tests/unit/test_code_size_baseline_true_up.py`). Code that grows past its entry fails. An entry
+  raised since `origin/main` fails, and so does an added one; split the code instead. Two additions
+  pass. Code already over its cap at the merge base may be recorded at no larger size; on a green
+  `main` every such item is recorded. A pure move may take an entry to a new key of its kind: the
+  old key goes in the same change, the code is identical (equal `ast.dump`; a file may change only
+  its imports) and the size does not grow. Same-name definitions
   (a property setter) are measured separately as `name#2`. Enforced by `tests/unit/test_code_size.py`.
 
 ## Readability (complexipy)

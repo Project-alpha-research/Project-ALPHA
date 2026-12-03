@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field
 from typing import Any, cast
 
 import numpy as np
@@ -191,6 +192,150 @@ def _mean_or_none(values: Sequence[float]) -> float | None:
     return float(np.mean(values)) if values else None
 
 
+def _resolved_cross_sections(
+    frame: pd.DataFrame, realized: pd.DataFrame
+) -> Iterator[tuple[pd.Timestamp, pd.DataFrame]]:
+    """Yield each target's ranked scores with realized returns, skipping unresolved targets."""
+    for target, cross_section in frame.groupby("target_ts", sort=True, observed=True):
+        target_timestamp = pd.Timestamp(cast(Any, target))
+        if target_timestamp not in realized.index:
+            continue
+        returns = realized.loc[target_timestamp]
+        resolved = cross_section.copy()
+        resolved["realized_return"] = [
+            returns.get(symbol, float("nan")) for symbol in resolved["symbol"]
+        ]
+        if not np.isfinite(resolved["realized_return"].to_numpy(dtype="float64")).all():
+            continue
+        yield target_timestamp, resolved
+
+
+def _cross_section_ic(resolved: pd.DataFrame) -> tuple[float | None, float | None]:
+    """Return (IC, rank IC) for one cross-section; None where undefined or non-finite."""
+    score_values = resolved["score"].to_numpy(dtype="float64")
+    return_values = resolved["realized_return"].to_numpy(dtype="float64")
+    ic: float | None = None
+    rank_ic: float | None = None
+    if float(np.std(score_values)) > 0.0 and float(np.std(return_values)) > 0.0:
+        ic = float(np.corrcoef(score_values, return_values)[0, 1])
+        score_rank = resolved["score"].rank(method="average").to_numpy(dtype="float64")
+        return_rank = resolved["realized_return"].rank(method="average").to_numpy(dtype="float64")
+        if float(np.std(score_rank)) > 0.0 and float(np.std(return_rank)) > 0.0:
+            rank_ic = float(np.corrcoef(score_rank, return_rank)[0, 1])
+    if ic is not None and not math.isfinite(ic):
+        ic = None
+    if rank_ic is not None and not math.isfinite(rank_ic):
+        rank_ic = None
+    return ic, rank_ic
+
+
+def _ic_summary(by_target: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "mean": _mean_or_none([row["ic"] for row in by_target if row["ic"] is not None]),
+        "rank_mean": _mean_or_none(
+            [row["rank_ic"] for row in by_target if row["rank_ic"] is not None]
+        ),
+        "by_target": by_target,
+    }
+
+
+def _add_to_quantiles(resolved: pd.DataFrame, quantile_values: dict[int, list[float]]) -> None:
+    ascending = resolved.sort_values(["score", "symbol"], ascending=[True, True], kind="mergesort")
+    for position, value in enumerate(ascending["realized_return"]):
+        quantile = min(5, position * 5 // len(ascending) + 1)
+        quantile_values[quantile].append(float(value))
+
+
+@dataclass
+class _TieTally:
+    """Schema 3 counts of degenerate, tied and quantile-eligible cross-sections."""
+
+    degenerate: int = 0
+    tied: int = 0
+    quantile: int = 0
+
+    def add(self, resolved: pd.DataFrame, quantile_values: dict[int, list[float]]) -> None:
+        distinct_scores = resolved["score"].nunique()
+        if distinct_scores <= 1:
+            self.degenerate += 1
+        if distinct_scores < len(resolved):
+            self.tied += 1
+        else:
+            self.quantile += 1
+            _add_to_quantiles(resolved, quantile_values)
+
+    def state(self, cross_sections: int) -> dict[str, Any]:
+        return {
+            "score_status": "degenerate"
+            if self.degenerate == cross_sections
+            else "ties_present"
+            if self.tied
+            else "nondegenerate",
+            "reason": "tied score cross-sections are excluded from quantile groups"
+            if self.tied
+            else "all cross-sections have distinct scores",
+            "degenerate_cross_sections": self.degenerate,
+            "tied_cross_sections": self.tied,
+            "quantile_cross_sections": self.quantile,
+        }
+
+
+@dataclass
+class _TopQuintileBook:
+    """Running long-only, equal-weight top-quintile replay with declared costs."""
+
+    cost_rate: float
+    previous_weights: dict[str, float] = field(default_factory=dict)
+    gross_equity: float = 1.0
+    costed_equity: float = 1.0
+    benchmark_equity: float = 1.0
+    timeline: list[dict[str, Any]] = field(default_factory=list)
+
+    def add(self, target_timestamp: pd.Timestamp, resolved: pd.DataFrame) -> None:
+        top_count = max(1, math.ceil(len(resolved) * 0.2))
+        selected = resolved.head(top_count)
+        weight = 1.0 / top_count
+        current_weights = {str(symbol): weight for symbol in selected["symbol"]}
+        turnover = sum(
+            abs(current_weights.get(symbol, 0.0) - self.previous_weights.get(symbol, 0.0))
+            for symbol in set(current_weights) | set(self.previous_weights)
+        )
+        self.previous_weights = current_weights
+        gross_return = float(selected["realized_return"].mean())
+        costed_return = gross_return - turnover * self.cost_rate
+        benchmark_return = float(resolved["realized_return"].mean())
+        self.gross_equity *= 1.0 + gross_return
+        self.costed_equity *= 1.0 + costed_return
+        self.benchmark_equity *= 1.0 + benchmark_return
+        self.timeline.append(
+            {
+                "target_ts": target_timestamp.isoformat(),
+                "gross_return": gross_return,
+                "costed_return": costed_return,
+                "benchmark_return": benchmark_return,
+                "excess_return": costed_return - benchmark_return,
+                "turnover": turnover,
+                "gross_equity": self.gross_equity,
+                "costed_equity": self.costed_equity,
+                "benchmark_equity": self.benchmark_equity,
+            }
+        )
+
+    def summary(self, declared_costs: Any) -> dict[str, Any]:
+        turnovers = [float(row["turnover"]) for row in self.timeline]
+        return {
+            "selection": "long_only_top_quintile_equal_weight",
+            "declared_costs": declared_costs,
+            "periods": len(self.timeline),
+            "gross_total_return": self.gross_equity - 1.0,
+            "costed_total_return": self.costed_equity - 1.0,
+            "benchmark_total_return": self.benchmark_equity - 1.0,
+            "costed_excess_total_return": self.costed_equity - self.benchmark_equity,
+            "mean_turnover": _mean_or_none(turnovers),
+            "timeline": self.timeline,
+        }
+
+
 def _diagnostic_signal_analysis(
     request: WorkerRequest, predictions: pl.DataFrame
 ) -> dict[str, Any]:
@@ -205,49 +350,13 @@ def _diagnostic_signal_analysis(
     realized = opens.shift(-1) / opens - 1.0
     costs = request.payload["costs"]
     cost_rate = (float(costs["fee_bps"]) + float(costs["slippage_bps"])) / 10_000.0
-    previous_weights: dict[str, float] = {}
-    gross_equity = 1.0
-    costed_equity = 1.0
-    benchmark_equity = 1.0
-    ic_values: list[float] = []
-    rank_ic_values: list[float] = []
+    schema_three = request.payload["schema_version"] == 3
+    book = _TopQuintileBook(cost_rate)
+    ties = _TieTally()
     quantile_values: dict[int, list[float]] = {value: [] for value in range(1, 6)}
-    timeline: list[dict[str, Any]] = []
     ic_timeline: list[dict[str, Any]] = []
-    degenerate_cross_sections = 0
-    tied_cross_sections = 0
-    quantile_cross_sections = 0
-    for target, cross_section in frame.groupby("target_ts", sort=True, observed=True):
-        target_timestamp = pd.Timestamp(cast(Any, target))
-        if target_timestamp not in realized.index:
-            continue
-        returns = realized.loc[target_timestamp]
-        resolved = cross_section.copy()
-        resolved["realized_return"] = [
-            returns.get(symbol, float("nan")) for symbol in resolved["symbol"]
-        ]
-        if not np.isfinite(resolved["realized_return"].to_numpy(dtype="float64")).all():
-            continue
-        score_values = resolved["score"].to_numpy(dtype="float64")
-        return_values = resolved["realized_return"].to_numpy(dtype="float64")
-        ic: float | None = None
-        rank_ic: float | None = None
-        if float(np.std(score_values)) > 0.0 and float(np.std(return_values)) > 0.0:
-            ic = float(np.corrcoef(score_values, return_values)[0, 1])
-            score_rank = resolved["score"].rank(method="average").to_numpy(dtype="float64")
-            return_rank = (
-                resolved["realized_return"].rank(method="average").to_numpy(dtype="float64")
-            )
-            if float(np.std(score_rank)) > 0.0 and float(np.std(return_rank)) > 0.0:
-                rank_ic = float(np.corrcoef(score_rank, return_rank)[0, 1])
-        if ic is not None and math.isfinite(ic):
-            ic_values.append(ic)
-        else:
-            ic = None
-        if rank_ic is not None and math.isfinite(rank_ic):
-            rank_ic_values.append(rank_ic)
-        else:
-            rank_ic = None
+    for target_timestamp, resolved in _resolved_cross_sections(frame, realized):
+        ic, rank_ic = _cross_section_ic(resolved)
         ic_timeline.append(
             {
                 "target_ts": target_timestamp.isoformat(),
@@ -256,68 +365,14 @@ def _diagnostic_signal_analysis(
                 "sample_count": len(resolved),
             }
         )
-
-        if request.payload["schema_version"] == 3:
-            distinct_scores = resolved["score"].nunique()
-            if distinct_scores <= 1:
-                degenerate_cross_sections += 1
-            if distinct_scores < len(resolved):
-                tied_cross_sections += 1
-            else:
-                quantile_cross_sections += 1
-                ascending = resolved.sort_values(
-                    ["score", "symbol"], ascending=[True, True], kind="mergesort"
-                )
-                for position, value in enumerate(ascending["realized_return"]):
-                    quantile = min(5, position * 5 // len(ascending) + 1)
-                    quantile_values[quantile].append(float(value))
-
+        if schema_three:
+            ties.add(resolved, quantile_values)
         else:
-            ascending = resolved.sort_values(
-                ["score", "symbol"], ascending=[True, True], kind="mergesort"
-            )
-            for position, value in enumerate(ascending["realized_return"]):
-                quantile = min(5, position * 5 // len(ascending) + 1)
-                quantile_values[quantile].append(float(value))
-
-        if request.payload["schema_version"] == 3:
-            continue
-        top_count = max(1, math.ceil(len(resolved) * 0.2))
-        selected = resolved.head(top_count)
-        weight = 1.0 / top_count
-        current_weights = {str(symbol): weight for symbol in selected["symbol"]}
-        turnover = sum(
-            abs(current_weights.get(symbol, 0.0) - previous_weights.get(symbol, 0.0))
-            for symbol in set(current_weights) | set(previous_weights)
-        )
-        previous_weights = current_weights
-        gross_return = float(selected["realized_return"].mean())
-        costed_return = gross_return - turnover * cost_rate
-        benchmark_return = float(resolved["realized_return"].mean())
-        gross_equity *= 1.0 + gross_return
-        costed_equity *= 1.0 + costed_return
-        benchmark_equity *= 1.0 + benchmark_return
-        timeline.append(
-            {
-                "target_ts": target_timestamp.isoformat(),
-                "gross_return": gross_return,
-                "costed_return": costed_return,
-                "benchmark_return": benchmark_return,
-                "excess_return": costed_return - benchmark_return,
-                "turnover": turnover,
-                "gross_equity": gross_equity,
-                "costed_equity": costed_equity,
-                "benchmark_equity": benchmark_equity,
-            }
-        )
-    turnovers = [float(row["turnover"]) for row in timeline]
+            _add_to_quantiles(resolved, quantile_values)
+            book.add(target_timestamp, resolved)
     analysis: dict[str, Any] = {
         "authority": "qlib_diagnostic_only",
-        "ic": {
-            "mean": _mean_or_none(ic_values),
-            "rank_mean": _mean_or_none(rank_ic_values),
-            "by_target": ic_timeline,
-        },
+        "ic": _ic_summary(ic_timeline),
         "quantile_returns": [
             {
                 "quantile": quantile,
@@ -326,36 +381,12 @@ def _diagnostic_signal_analysis(
             }
             for quantile, values in quantile_values.items()
         ],
-        "portfolio": None
-        if request.payload["schema_version"] == 3
-        else {
-            "selection": "long_only_top_quintile_equal_weight",
-            "declared_costs": costs,
-            "periods": len(timeline),
-            "gross_total_return": gross_equity - 1.0,
-            "costed_total_return": costed_equity - 1.0,
-            "benchmark_total_return": benchmark_equity - 1.0,
-            "costed_excess_total_return": costed_equity - benchmark_equity,
-            "mean_turnover": _mean_or_none(turnovers),
-            "timeline": timeline,
-        },
+        "portfolio": None if schema_three else book.summary(costs),
     }
 
-    if request.payload["schema_version"] == 3:
+    if schema_three:
         analysis["quantile_returns"] = [
             row for row in analysis["quantile_returns"] if row["observations"]
         ]
-        analysis["diagnostic_state"] = {
-            "score_status": "degenerate"
-            if degenerate_cross_sections == len(ic_timeline)
-            else "ties_present"
-            if tied_cross_sections
-            else "nondegenerate",
-            "reason": "tied score cross-sections are excluded from quantile groups"
-            if tied_cross_sections
-            else "all cross-sections have distinct scores",
-            "degenerate_cross_sections": degenerate_cross_sections,
-            "tied_cross_sections": tied_cross_sections,
-            "quantile_cross_sections": quantile_cross_sections,
-        }
+        analysis["diagnostic_state"] = ties.state(len(ic_timeline))
     return analysis

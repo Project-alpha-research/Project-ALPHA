@@ -86,7 +86,6 @@
     "apps/alpha-cli/src/alpha_cli/rdagent_factor_eval.py::_evaluate_locked": 147,
     "apps/alpha-cli/src/alpha_cli/rdagent_factor_eval.py::_inputs": 88,
     "apps/alpha-cli/src/alpha_cli/rdagent_factor_eval.py::_report": 104,
-    "apps/alpha-cli/src/alpha_cli/report_cmds.py::report": 165,
     "apps/alpha-cli/src/alpha_cli/results_cmds.py::_show": 96,
     "apps/alpha-cli/src/alpha_cli/results_cmds.py::list_results": 129,
     "apps/alpha-cli/src/alpha_cli/results_cmds.py::show_results": 83,

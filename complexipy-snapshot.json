@@ -24,16 +24,6 @@
     ]
   },
   {
-    "path": "apps/alpha-cli/src/alpha_cli/report_cmds.py",
-    "file_name": "report_cmds.py",
-    "functions": [
-      {
-        "name": "report",
-        "complexity": 73
-      }
-    ]
-  },
-  {
     "path": "apps/alpha-web/src/alpha_web/_rdagent_run_story.py",
     "file_name": "_rdagent_run_story.py",
     "functions": [

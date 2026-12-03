@@ -183,7 +183,7 @@ def test_snapshot_timeframe_mismatch(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("value", ["2026-03-09T10:02:00", "nonsense", "20260309"])
 def test_parse_cutoff_rejects_noncanonical_or_naive(value: str) -> None:
-    from alpha_cli._runner import parse_cutoff
+    from alpha_cli._run_options import parse_cutoff
     from alpha_core import DataError
 
     with pytest.raises(DataError):
@@ -191,7 +191,8 @@ def test_parse_cutoff_rejects_noncanonical_or_naive(value: str) -> None:
 
 
 def test_parse_cutoff_date_and_instant() -> None:
-    from alpha_cli._runner import parse_as_of, parse_cutoff
+    from alpha_cli._run_options import parse_cutoff
+    from alpha_cli._runner import parse_as_of
 
     assert parse_cutoff(None) is None
     assert parse_cutoff("2026-03-09") == parse_as_of("2026-03-09")

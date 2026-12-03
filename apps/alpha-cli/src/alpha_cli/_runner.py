@@ -26,6 +26,8 @@ from typing import TYPE_CHECKING, Any, Protocol
 import numpy as np
 
 from alpha_cli._identity import RunIdentity, execution_fingerprint, strategy_fingerprint
+from alpha_cli._run_bar_store import _bar_store
+from alpha_cli._run_oos_scope import _normalized_curve, _scope_execution
 from alpha_core import Bar, CorporateAction, DataError
 from alpha_data.snapshot import snapshot_manifest_hash
 from alpha_data.timeframe import DAILY, BarTimeframe, parse_timeframe
@@ -40,7 +42,6 @@ from alpha_validation import (
 
 if TYPE_CHECKING:
     from alpha_backtest.results import BacktestResult
-    from alpha_data.store import ParquetStore
 
 
 class SignalFilter(Protocol):
@@ -156,68 +157,6 @@ def parse_as_of(value: str | None) -> datetime | None:
     if parsed.isoformat() != value:
         raise DataError(f"as_of must be canonical YYYY-MM-DD, got {value!r}")
     return datetime.combine(parsed, time(23, 59, 59), tzinfo=UTC)
-
-
-def parse_cutoff(value: str | None) -> datetime | None:
-    """Accept a canonical date or an exact ISO 8601 instant with an explicit offset."""
-    if value is None:
-        return None
-    if len(value) == 10:
-        return parse_as_of(value)
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError as exc:
-        raise DataError(
-            f"cutoff must be YYYY-MM-DD or an ISO instant with offset, got {value!r}"
-        ) from exc
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
-        raise DataError(f"cutoff must include a timezone offset, got {value!r}")
-    return parsed.astimezone(UTC)
-
-
-def _calendar_for(symbol: str, provenance: dict[str, object] | None) -> str | None:
-    dataset = provenance.get("dataset") if provenance is not None else None
-    if isinstance(dataset, dict):
-        if dataset["asset_class"] == "crypto":
-            return None
-        calendar = dataset["calendar"]
-        if not isinstance(calendar, str):
-            raise DataError(f"invalid dataset calendar for {symbol!r}")
-        return calendar
-    return None if "/" in symbol else "XNYS"
-
-
-def _bar_store(
-    symbol: str,
-    *,
-    data_dir: Path,
-    snapshot_id: str | None,
-    stored: BarTimeframe,
-    session: str | None,
-) -> tuple[ParquetStore, str | None, str]:
-    from alpha_data.sessions import check_session, default_session
-    from alpha_data.snapshot import resolve_snapshot_dir, verify_snapshot
-    from alpha_data.store import ParquetStore
-    from alpha_data.timeframe import store_dir
-
-    if snapshot_id is not None:
-        root = resolve_snapshot_dir(data_dir / "snapshots", snapshot_id)
-        # re-hash against the manifest before trusting the bytes; refuses another bar size
-        verify_snapshot(root, timeframe=stored.canonical)
-    else:
-        root = store_dir(data_dir, stored)
-    store = ParquetStore(root)
-    provenance = store.read_provenance(symbol)
-    dataset = provenance.get("dataset") if provenance is not None else None
-    if isinstance(dataset, dict) and dataset["timeframe"] != stored.canonical:
-        raise DataError(
-            f"{symbol!r} dataset timeframe {dataset['timeframe']} differs from requested "
-            f"stored timeframe {stored.canonical}"
-        )
-    calendar = _calendar_for(symbol, provenance)
-    scope = session or default_session(calendar)
-    check_session(scope, calendar)
-    return store, calendar, scope
 
 
 def load_bars(
@@ -355,37 +294,6 @@ def load_dividends(
     return source.dividends_as_of(symbol, when)
 
 
-def resolve_periods_per_year(
-    bars: Sequence[Bar],
-    *,
-    timeframe: BarTimeframe = DAILY,
-    session: str | None = None,
-    override: int | None = None,
-) -> int:
-    """Bars per year for annualisation: daily keeps 252; intraday follows the bar size.
-
-    Intraday counts come from the timeframe and session, not from the sample: a calendar-time
-    estimate (bars over elapsed years) over-counts a short regular-session sample (one week of 5m
-    bars reads about 1.7 times too high) and would also change vol-target sizing with sample
-    length. Continuous (24/7) markets: 365.25 days of bars; regular stock sessions: 252 sessions
-    of 390 minutes; extended hours: 252 sessions of 960 minutes (04:00-20:00 New York).
-    """
-    if override is not None:
-        return override
-    if timeframe.is_daily:
-        return 252
-    if not bars:
-        raise DataError("annualisation needs at least one bar")
-    minutes = timeframe.minutes
-    if session in (None, "continuous"):
-        return 525_960 // minutes
-    if session == "regular":
-        return 252 * -(-390 // minutes)
-    if session == "extended":
-        return 252 * -(-960 // minutes)
-    raise DataError(f"unknown session {session!r} for annualisation")
-
-
 def run_full_backtest(
     bars: Sequence[Bar],
     spec: RunSpec,
@@ -481,80 +389,6 @@ def walk_forward_oos_for_spec(
         anchored=spec.anchored,
         periods_per_year=spec.periods_per_year,
         min_train=spec.min_train,
-    )
-
-
-def _normalized_curve(
-    rows: Sequence[tuple[datetime, float]], *, label: str
-) -> list[tuple[datetime, float]]:
-    if len(rows) < 2:
-        raise DataError(f"{label} contains fewer than two scored sessions")
-    first = float(rows[0][1])
-    if not math.isfinite(first) or first <= 0.0:
-        raise DataError(f"{label} begins with invalid equity {first!r}")
-    return [(ts, float(value) / first) for ts, value in rows]
-
-
-def _scope_execution(
-    result: BacktestResult,
-    *,
-    equity: Sequence[tuple[datetime, float]],
-    execution_dates: set[date],
-    decision_dates: set[date],
-) -> BacktestResult:
-    """Keep only evidence which can affect the explicitly scored execution sessions."""
-    orders = [row for row in result.order_trace if row.ts.date() in execution_dates]
-    order_ids = {row.sequence_id: index for index, row in enumerate(orders, start=1)}
-    scoped_orders = tuple(
-        dataclasses.replace(row, sequence_id=order_ids[row.sequence_id]) for row in orders
-    )
-    scoped_fills = tuple(
-        dataclasses.replace(
-            row,
-            sequence_id=index,
-            order_sequence_id=order_ids[row.order_sequence_id],
-        )
-        for index, row in enumerate(
-            (fill for fill in result.fill_trace if fill.order_sequence_id in order_ids),
-            start=1,
-        )
-    )
-    scoped_rejections = tuple(
-        row for row in result.execution_rejections if row.ts.date() in execution_dates
-    )
-    trades = [
-        trade
-        for trade in result.trades
-        if trade.entry_ts.date() in execution_dates and trade.exit_ts.date() in execution_dates
-    ]
-    benchmark = [row for row in result.benchmark_curve if row[0].date() in execution_dates]
-    if benchmark:
-        baseline = benchmark[0][1]
-        benchmark = [(ts, value / baseline) for ts, value in benchmark]
-    return dataclasses.replace(
-        result,
-        orders=len(scoped_orders),
-        fills=len(scoped_fills),
-        rejected=sum(row.status.upper() in {"DENIED", "REJECTED"} for row in scoped_orders)
-        + len(scoped_rejections),
-        trades=trades,
-        equity_curve=list(equity),
-        decision_trace=tuple(
-            row for row in result.decision_trace if row.ts.date() in decision_dates
-        ),
-        indicator_trace=tuple(
-            row for row in result.indicator_trace if row.ts.date() in decision_dates
-        ),
-        chart_annotations=tuple(
-            row for row in result.chart_annotations if row.decision_ts.date() in decision_dates
-        ),
-        order_trace=scoped_orders,
-        fill_trace=scoped_fills,
-        execution_rejections=scoped_rejections,
-        portfolio_state_trace=tuple(
-            row for row in result.portfolio_state_trace if row.ts.date() in execution_dates
-        ),
-        benchmark_curve=tuple(benchmark),
     )
 
 

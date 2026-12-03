@@ -15,9 +15,9 @@ import numpy as np
 import pytest
 
 from alpha_backtest.results import BacktestResult, OrderTrace
+from alpha_cli._run_oos_scope import _scope_execution
 from alpha_cli._runner import (
     RunSpec,
-    _scope_execution,
     run_identity_for,
     source_fingerprint,
     walk_forward_oos,

@@ -16,6 +16,7 @@ import polars as pl
 
 from alpha_backtest.portfolio_replay import PortfolioReplayResult, WeightTarget, run_weight_replay
 from alpha_cli import _artifacts, _run_sidecars, _runner
+from alpha_cli._identity import RunIdentity
 from alpha_cli.ml_contract import (
     RESERVE_FILENAME,
     ValidatedResult,
@@ -221,44 +222,26 @@ def _held_back(exchange_dir: Path, research_cutoff: datetime | None) -> reserve.
     return reserve.Hold(None, capped, count)
 
 
-def run_ml_replay(
+def _check_cutoff(validated: ValidatedResult, research_cutoff: datetime) -> None:
+    offset = research_cutoff.utcoffset()
+    if research_cutoff.tzinfo is None or offset is None or offset.total_seconds() != 0:
+        raise DataError("ML research cutoff must be timezone-aware UTC")
+    if validated.request.sessions[-1] > research_cutoff:
+        raise DataError("ML input panel contains sessions after the research cutoff")
+
+
+def _identity(
+    validated: ValidatedResult,
     exchange_dir: Path,
+    held: reserve.Hold,
     *,
-    data_dir: Path,
-    starting_cash: float = 1_000_000.0,
-    periods_per_year: int = 252,
-    research_cutoff: datetime | None = None,
-) -> MlReplayRun:
-    """Validate, execute, score, and immutably publish one OOS ML replay."""
-    if periods_per_year < 1:
-        raise DataError(f"periods_per_year must be >= 1, got {periods_per_year}")
-    exchange_dir = Path(exchange_dir)
-    validated = validate_result_bundle(exchange_dir)
-    held = _held_back(exchange_dir, research_cutoff)
-    if research_cutoff is not None:
-        offset = research_cutoff.utcoffset()
-        if research_cutoff.tzinfo is None or offset is None or offset.total_seconds() != 0:
-            raise DataError("ML research cutoff must be timezone-aware UTC")
-        if validated.request.sessions[-1] > research_cutoff:
-            raise DataError("ML input panel contains sessions after the research cutoff")
-    signals = replay_signal_frame(exchange_dir)
-    if signals.is_empty():
-        raise DataError("validated worker result contains no test predictions to replay")
-    costs = validated.request.request["costs"]
-    replay_bars = _bars(validated)
-    replay_targets = _targets(signals)
-    replay = run_weight_replay(
-        replay_bars,
-        replay_targets,
-        starting_cash=starting_cash,
-        fee_bps=float(costs["fee_bps"]),
-        slippage_bps=float(costs["slippage_bps"]),
-    )
-    metrics = _metrics(replay, periods_per_year=periods_per_year)
-    predictions_sha = sha256_file(exchange_dir / "predictions.parquet")
-    result_sha = sha256_file(exchange_dir / "result.json")
+    starting_cash: float,
+    periods_per_year: int,
+    predictions_sha: str,
+    result_sha: str,
+) -> RunIdentity:
     request = validated.request.request
-    identity = _runner.run_identity_for(
+    return _runner.run_identity_for(
         {
             "command": "ml_replay",
             "snapshot_hash": request["snapshot_hash"],
@@ -269,75 +252,106 @@ def run_ml_replay(
             "starting_cash": starting_cash,
             "periods_per_year": periods_per_year,
             "seed": request["seed"],
-            "costs": costs,
+            "costs": request["costs"],
             **held.identity(),
         },
         source_fingerprint=_source_fingerprint(validated, exchange_dir),
     )
-    run_id = identity.run_id
-    rdir = _artifacts.run_dir(data_dir, run_id)
-    _write_sidecars(rdir, replay, periods_per_year)
-    _artifacts.publish_artifact(
-        rdir / "ml_predictions.parquet", validated.predictions.write_parquet
-    )
-    _artifacts.publish_artifact(rdir / "ml_signals.parquet", signals.write_parquet)
-    _artifacts.publish_artifact(rdir / "ml_periods.parquet", _period_frame(replay).write_parquet)
-    _artifacts.publish_artifact(rdir / "folds.parquet", _fold_frame(validated).write_parquet)
-    ensemble = validated.ensemble_diagnostics
-    if ensemble is not None:
-        _artifacts.publish_artifact(rdir / "ensemble_diagnostics.parquet", ensemble.write_parquet)
-        cost_rows: list[dict[str, float]] = []
-        for multiplier in (0.0, 0.5, 1.0, 2.0):
-            scenario = run_weight_replay(
-                replay_bars,
-                replay_targets,
-                starting_cash=starting_cash,
-                fee_bps=float(costs["fee_bps"]) * multiplier,
-                slippage_bps=float(costs["slippage_bps"]) * multiplier,
-            )
-            cost_rows.append(
-                {
-                    "cost_multiplier": multiplier,
-                    "fee_bps": float(costs["fee_bps"]) * multiplier,
-                    "slippage_bps": float(costs["slippage_bps"]) * multiplier,
-                    "final_equity": scenario.backtest.final_equity,
-                    "total_return": scenario.backtest.final_equity / starting_cash - 1.0,
-                    "mean_turnover": float(
-                        np.mean([period.turnover for period in scenario.periods])
-                    ),
-                }
-            )
-        _artifacts.publish_artifact(
-            rdir / "ml_cost_sensitivity.parquet",
-            pl.DataFrame(cost_rows).write_parquet,
-        )
-        diagnostics = validated.result.get("diagnostics")
-        folds = diagnostics.get("folds") if isinstance(diagnostics, dict) else None
-        feature_rows: list[dict[str, object]] = []
-        if isinstance(folds, list):
-            for fold in folds:
-                if not isinstance(fold, dict) or not isinstance(
-                    fold.get("feature_importance"), list
-                ):
-                    continue
-                for feature in fold["feature_importance"]:
-                    if isinstance(feature, dict):
-                        feature_rows.append(
-                            {
-                                "fold": fold.get("fold"),
-                                "feature": feature.get("feature"),
-                                "gain": feature.get("gain"),
-                                "split_count": feature.get("split_count"),
-                            }
-                        )
-        if feature_rows:
-            _artifacts.publish_artifact(
-                rdir / "ml_feature_stability.parquet",
-                pl.DataFrame(feature_rows).sort(["feature", "fold"]).write_parquet,
-            )
 
+
+def _cost_sensitivity_frame(
+    replay_bars: dict[str, list[Bar]],
+    replay_targets: list[WeightTarget],
+    costs: dict[str, Any],
+    starting_cash: float,
+) -> pl.DataFrame:
+    """The same targets replayed at multiples of the request's fee and slippage."""
+    cost_rows: list[dict[str, float]] = []
+    for multiplier in (0.0, 0.5, 1.0, 2.0):
+        scenario = run_weight_replay(
+            replay_bars,
+            replay_targets,
+            starting_cash=starting_cash,
+            fee_bps=float(costs["fee_bps"]) * multiplier,
+            slippage_bps=float(costs["slippage_bps"]) * multiplier,
+        )
+        cost_rows.append(
+            {
+                "cost_multiplier": multiplier,
+                "fee_bps": float(costs["fee_bps"]) * multiplier,
+                "slippage_bps": float(costs["slippage_bps"]) * multiplier,
+                "final_equity": scenario.backtest.final_equity,
+                "total_return": scenario.backtest.final_equity / starting_cash - 1.0,
+                "mean_turnover": float(np.mean([period.turnover for period in scenario.periods])),
+            }
+        )
+    return pl.DataFrame(cost_rows)
+
+
+def _feature_rows(validated: ValidatedResult) -> list[dict[str, object]]:
+    """Per-fold feature importance from the worker diagnostics; empty when it reported none."""
+    diagnostics = validated.result.get("diagnostics")
+    folds = diagnostics.get("folds") if isinstance(diagnostics, dict) else None
+    feature_rows: list[dict[str, object]] = []
+    if isinstance(folds, list):
+        for fold in folds:
+            if not isinstance(fold, dict) or not isinstance(fold.get("feature_importance"), list):
+                continue
+            for feature in fold["feature_importance"]:
+                if isinstance(feature, dict):
+                    feature_rows.append(
+                        {
+                            "fold": fold.get("fold"),
+                            "feature": feature.get("feature"),
+                            "gain": feature.get("gain"),
+                            "split_count": feature.get("split_count"),
+                        }
+                    )
+    return feature_rows
+
+
+def _publish_ensemble_artifacts(
+    rdir: Path,
+    validated: ValidatedResult,
+    replay_bars: dict[str, list[Bar]],
+    replay_targets: list[WeightTarget],
+    costs: dict[str, Any],
+    starting_cash: float,
+) -> None:
+    """Ensemble diagnostics, cost sensitivity and feature stability of an ensemble result."""
+    ensemble = validated.ensemble_diagnostics
+    if ensemble is None:
+        return
+    _artifacts.publish_artifact(rdir / "ensemble_diagnostics.parquet", ensemble.write_parquet)
+    _artifacts.publish_artifact(
+        rdir / "ml_cost_sensitivity.parquet",
+        _cost_sensitivity_frame(replay_bars, replay_targets, costs, starting_cash).write_parquet,
+    )
+    feature_rows = _feature_rows(validated)
+    if feature_rows:
+        _artifacts.publish_artifact(
+            rdir / "ml_feature_stability.parquet",
+            pl.DataFrame(feature_rows).sort(["feature", "fold"]).write_parquet,
+        )
+
+
+def _manifest(
+    validated: ValidatedResult,
+    exchange_dir: Path,
+    replay: PortfolioReplayResult,
+    *,
+    run_id: str,
+    research_cutoff: str | None,
+    metrics: dict[str, float | None],
+    starting_cash: float,
+    periods_per_year: int,
+    predictions_sha: str,
+    result_sha: str,
+) -> dict[str, Any]:
+    """The run's manifest, before the identity fields and the hold-back stamp."""
+    request = validated.request.request
     reconciliation = replay.reconciled_order_fills()
-    manifest: dict[str, Any] = {
+    return {
         "schema_version": 3,
         "run_id": run_id,
         "command": "ml_replay",
@@ -351,8 +365,8 @@ def run_ml_replay(
         "universe_membership": request["universe_membership"],
         "survivorship_warning": request["survivorship_warning"],
         "portfolio": request["portfolio"],
-        "costs": costs,
-        "research_cutoff": held.research_cutoff,
+        "costs": request["costs"],
+        "research_cutoff": research_cutoff,
         "starting_cash": starting_cash,
         "periods_per_year": periods_per_year,
         "n_oos_periods": len(replay.periods),
@@ -373,7 +387,7 @@ def run_ml_replay(
             "panel_sha256": request["panel"]["sha256"],
             "ensemble_diagnostics_sha256": (
                 sha256_file(exchange_dir / "ensemble_diagnostics.parquet")
-                if ensemble is not None
+                if validated.ensemble_diagnostics is not None
                 else None
             ),
         },
@@ -388,8 +402,73 @@ def run_ml_replay(
             "null_validation": "not_run_model_not_recomputed_under_counterfactual",
             "promotion_eligible": False,
         },
-        **identity.manifest_fields(),
     }
+
+
+def run_ml_replay(
+    exchange_dir: Path,
+    *,
+    data_dir: Path,
+    starting_cash: float = 1_000_000.0,
+    periods_per_year: int = 252,
+    research_cutoff: datetime | None = None,
+) -> MlReplayRun:
+    """Validate, execute, score, and immutably publish one OOS ML replay."""
+    if periods_per_year < 1:
+        raise DataError(f"periods_per_year must be >= 1, got {periods_per_year}")
+    exchange_dir = Path(exchange_dir)
+    validated = validate_result_bundle(exchange_dir)
+    held = _held_back(exchange_dir, research_cutoff)
+    if research_cutoff is not None:
+        _check_cutoff(validated, research_cutoff)
+    signals = replay_signal_frame(exchange_dir)
+    if signals.is_empty():
+        raise DataError("validated worker result contains no test predictions to replay")
+    costs = validated.request.request["costs"]
+    replay_bars = _bars(validated)
+    replay_targets = _targets(signals)
+    replay = run_weight_replay(
+        replay_bars,
+        replay_targets,
+        starting_cash=starting_cash,
+        fee_bps=float(costs["fee_bps"]),
+        slippage_bps=float(costs["slippage_bps"]),
+    )
+    metrics = _metrics(replay, periods_per_year=periods_per_year)
+    predictions_sha = sha256_file(exchange_dir / "predictions.parquet")
+    result_sha = sha256_file(exchange_dir / "result.json")
+    identity = _identity(
+        validated,
+        exchange_dir,
+        held,
+        starting_cash=starting_cash,
+        periods_per_year=periods_per_year,
+        predictions_sha=predictions_sha,
+        result_sha=result_sha,
+    )
+    run_id = identity.run_id
+    rdir = _artifacts.run_dir(data_dir, run_id)
+    _write_sidecars(rdir, replay, periods_per_year)
+    _artifacts.publish_artifact(
+        rdir / "ml_predictions.parquet", validated.predictions.write_parquet
+    )
+    _artifacts.publish_artifact(rdir / "ml_signals.parquet", signals.write_parquet)
+    _artifacts.publish_artifact(rdir / "ml_periods.parquet", _period_frame(replay).write_parquet)
+    _artifacts.publish_artifact(rdir / "folds.parquet", _fold_frame(validated).write_parquet)
+    _publish_ensemble_artifacts(rdir, validated, replay_bars, replay_targets, costs, starting_cash)
+    manifest = _manifest(
+        validated,
+        exchange_dir,
+        replay,
+        run_id=run_id,
+        research_cutoff=held.research_cutoff,
+        metrics=metrics,
+        starting_cash=starting_cash,
+        periods_per_year=periods_per_year,
+        predictions_sha=predictions_sha,
+        result_sha=result_sha,
+    )
+    manifest.update(identity.manifest_fields())
     held.stamp(manifest)
     _artifacts.write_manifest(rdir, _artifacts.sanitize(manifest))
     return MlReplayRun(run_id=run_id, run_dir=rdir, manifest=_artifacts.read_manifest(rdir))

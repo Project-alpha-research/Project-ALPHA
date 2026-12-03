@@ -1,6 +1,5 @@
 {
   "files": {
-    "apps/alpha-cli/src/alpha_cli/_runner.py": 927,
     "apps/alpha-cli/src/alpha_cli/backtest_cmds.py": 871,
     "apps/alpha-cli/src/alpha_cli/crypto_data_cmds.py": 865,
     "packages/alpha-research/src/alpha_research/figures/render.py": 901
@@ -28,7 +27,6 @@
     "apps/alpha-cli/src/alpha_cli/_hypothesis_scan.py::verified_screening_reference": 81,
     "apps/alpha-cli/src/alpha_cli/_lookalike_figures.py::lookalike_figure": 89,
     "apps/alpha-cli/src/alpha_cli/_lookalike_figures.py::unusual_figure": 122,
-    "apps/alpha-cli/src/alpha_cli/_ml_replay.py::run_ml_replay": 172,
     "apps/alpha-cli/src/alpha_cli/_native_tearsheet.py::native_tearsheet_frames": 210,
     "apps/alpha-cli/src/alpha_cli/_optim.py::_analyze_outcomes": 135,
     "apps/alpha-cli/src/alpha_cli/_optim.py::run_optimization": 94,
@@ -56,7 +54,7 @@
     "apps/alpha-cli/src/alpha_cli/crypto_price_snapshot_query.py::query_binance_daily_price_snapshot": 114,
     "apps/alpha-cli/src/alpha_cli/crypto_quality_cmds.py::quality": 121,
     "apps/alpha-cli/src/alpha_cli/crypto_storage_cmds.py::storage": 83,
-    "apps/alpha-cli/src/alpha_cli/data_cmds.py::candles": 123,
+    "apps/alpha-cli/src/alpha_cli/data_cmds.py::candles": 117,
     "apps/alpha-cli/src/alpha_cli/data_cmds.py::pull": 98,
     "apps/alpha-cli/src/alpha_cli/figures/builders_exposure.py::drawdown_episodes": 101,
     "apps/alpha-cli/src/alpha_cli/figures/builders_nulls.py::fold_sharpe": 84,
@@ -144,8 +142,6 @@
     "packages/alpha-data/src/alpha_data/crypto/profiles.py::_binance_tasks": 87,
     "packages/alpha-data/src/alpha_data/crypto/providers/binance.py::parse_binance_exchange_info": 91,
     "packages/alpha-data/src/alpha_data/crypto/providers/binance_archive_download.py::_resume_binance_archive": 139,
-    "packages/alpha-data/src/alpha_data/crypto/quality.py::_family_checks": 159,
-    "packages/alpha-data/src/alpha_data/crypto/quality.py::audit_daily_bar_grid": 193,
     "packages/alpha-data/src/alpha_data/crypto/quality.py::qualify_crypto_frame": 82,
     "packages/alpha-data/src/alpha_data/health.py::_mechanical_checks": 118,
     "packages/alpha-data/src/alpha_data/pipeline.py::_quality_report": 125,

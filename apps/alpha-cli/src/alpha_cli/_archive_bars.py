@@ -6,7 +6,7 @@ from datetime import datetime
 
 import polars as pl
 
-from alpha_cli import _chart_data, _runner
+from alpha_cli import _chart_data, _run_options
 from alpha_cli.spine import reserve
 from alpha_core import Bar, DataError
 from alpha_data.crypto.storage import CryptoBulkStore
@@ -22,7 +22,7 @@ def hold_archive(
     A bar is known when it closes, so the last bar of the day before is kept. The user's own
     earlier cut-off wins and holds nothing back. The count reads timestamps only.
     """
-    user = _runner.parse_cutoff(as_of)
+    user = _run_options.parse_cutoff(as_of)
     if user is not None and user <= reserve.RESERVED_INSTANT:
         return reserve.Hold(user, as_of, 0)
     held = _chart_data.held_back_chart_rows(

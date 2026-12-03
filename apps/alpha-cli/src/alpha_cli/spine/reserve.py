@@ -110,7 +110,7 @@ def hold(
     """
     import polars as pl
 
-    from alpha_cli import _runner
+    from alpha_cli import _run_options, _runner
     from alpha_data.snapshot import resolve_snapshot_dir
     from alpha_data.store import ParquetStore
     from alpha_data.timeframe import parse_timeframe, store_dir
@@ -118,7 +118,7 @@ def hold(
     stored = parse_timeframe(timeframe)
     # A daily reader keeps a bar by its stamp; an intraday reader keeps it once it has closed.
     cut = CUTOFF if stored.is_daily else RESERVED_INSTANT
-    user = _runner.parse_cutoff(as_of) if instant else _runner.parse_as_of(as_of)
+    user = _run_options.parse_cutoff(as_of) if instant else _runner.parse_as_of(as_of)
     if user is not None and user <= cut:
         return Hold(user, as_of, 0)
     root = (

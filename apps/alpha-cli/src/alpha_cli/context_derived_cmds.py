@@ -21,7 +21,7 @@ READING = "A reading of stored data, not a verdict; a null is a gap, never zero.
 
 
 def _bars_and_calendar(asset: str) -> tuple[pl.DataFrame, str | None]:
-    from alpha_cli._runner import _calendar_for
+    from alpha_cli._run_bar_store import _calendar_for
 
     store = ParquetStore(store_dir(AlphaSettings().data_dir, DAILY))
     return store.read_bars(asset), _calendar_for(asset, store.read_provenance(asset))

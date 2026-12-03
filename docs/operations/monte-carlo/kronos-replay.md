@@ -57,7 +57,7 @@ device, context, temperature/top-p/top-k, versions and all raw output. Each tail
 
 Implementation: [`kronos`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L598),
 [`_project_forecast_path`](../../../apps/alpha-cli/src/alpha_cli/monte_carlo_cmds.py#L150),
-and [`fresh_oos_execution`](../../../apps/alpha-cli/src/alpha_cli/_runner.py#L445).
+and [`fresh_oos_execution`](../../../apps/alpha-cli/src/alpha_cli/_runner.py#L461).
 Representative public tests:
 
 - [`test_kronos_monte_carlo_replays_fake_ohlcv_paths_through_engine`](../../../tests/integration/test_monte_carlo_cli.py#L157): FakeForecaster, two tails and the real engine; not real-weight acceptance.

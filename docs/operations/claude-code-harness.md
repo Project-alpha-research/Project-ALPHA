@@ -69,7 +69,6 @@ suite ([ADR-0041](../adr/0041-no-hidden-test-suite.md)); acceptance tests are vi
 All pre-existing native deny entries remain in `.claude/settings.json`, including secret access,
 destructive Git operations, owner research commands, owner-auth recovery/enrollment and protected
 IBKR operations. Explicit native Read/Edit/Write denials also cover `tests/holdout/**`.
-Subagent native `disallowedTools` settings are separate and retained.
 
 These tool-boundary rules are **not an operating-system filesystem sandbox**. Arbitrary process
 execution must remain constrained by the runtime's native sandbox and agent instructions; removing

@@ -604,6 +604,7 @@ layers = [
     "alpha_cli.toolbox : alpha_cli.figures",
     """
     alpha_cli._analytics_artifacts : alpha_cli._archive_bars : alpha_cli._artifacts :
+    alpha_cli._backtest_holdout_parts : alpha_cli._backtest_portfolio_parts :
     alpha_cli._backtest_run_inputs : alpha_cli._chart_data : alpha_cli._cli_json :
     alpha_cli._context_gate : alpha_cli._context_plan :
     alpha_cli._cross_sectional : alpha_cli._crypto_acquire_ingest : alpha_cli._crypto_acquisition :

@@ -9,8 +9,7 @@ sources:
 How to attack a research thesis, source pack, protocol, empirical result, chart bundle or Research
 Gate Packet before the owner decides. It is used on any artefact the owner asks about (the
 [older staged lane](research-method.md#the-older-staged-lane) that also used it was removed); a
-rule-test result is reviewed with the `review-result` skill instead. The `reviewer` agent follows
-it; anyone may.
+rule-test result is reviewed with the `review-result` skill instead. Anyone may follow it.
 Moved here from the `alpha-adversarial-reviewer` skill on 2026-11-14 with its review order and
 finding format unchanged.
 

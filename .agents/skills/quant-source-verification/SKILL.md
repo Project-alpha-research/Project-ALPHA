@@ -6,8 +6,8 @@ description: Verify statistical and quantitative-finance code against primary ac
 # Quant Source Verification
 
 SR 11-7 conceptual soundness, mechanized. A statistical formula that "looks right" is
-not evidence; the primary source is. This skill produces a `QuantVerificationReport`
-for the quant-scope diff; it goes on the pull request with the change. CI separately runs
+not evidence; the primary source is. This skill produces a verification report
+for the quant-scope diff; a chat session runs it by hand on a quant diff. CI separately runs
 slow oracles and mutation on touched quant modules. Evidence never grants application
 owner authority.
 
@@ -62,8 +62,7 @@ split and `tier1_divergence_tol` demotion, and the A–F verdict bands.
 
 ## Output
 
-Emit exactly one JSON object (the `QuantVerificationReport` schema in
-`scripts/harness_models.py`) and post it on the pull request:
+Emit exactly one JSON object and post it on the pull request:
 
 ```json
 {

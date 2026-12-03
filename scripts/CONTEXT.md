@@ -32,7 +32,6 @@ The developer and CI tooling: the gate, test selection, file-system tools, print
 ## How to change it
 
 - Code, tests and protected files: [scripts code map](../docs/reference/checks.md#scripts-code-map); check with `uv run python scripts/gate.py check`.
-- Routing for a build's paths: `uv run python scripts/fs.py pack PATH [PATH ...]` (exit 1 over budget).
 
 ## Outputs
 

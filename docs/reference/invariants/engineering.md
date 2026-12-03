@@ -110,7 +110,8 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 - Growth of `# noqa` or `type: ignore` in quant modules is blocked by `gate.py lint-harness`
   against `.claude/harness-baseline.json`.
 - Float-literal equality is banned in quant code (semgrep rule `alpha-float-literal-equality`).
-- The `quant-verifier` and `reviewer` agents report on the pull request and are advisory.
+- The line's reviewer, a separate session, must end with `VERDICT: APPROVE` before an order enters the merge
+  queue; `VERDICT: CHANGES` sends it back to the builder.
 
 ## Reproducible code
 

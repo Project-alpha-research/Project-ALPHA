@@ -128,33 +128,13 @@ def run_gauntlet(
     trial_family: TrialFamily | None = None,
 ) -> GauntletOutput:
     """Run the full gauntlet over ``bars`` and assemble the ``GauntletReport``."""
-    # Validate the Tier-1 null choice up front with the full accepted set (the deeper parametric
-    # check only knows student_t/garch and would omit the default, "bootstrap").
-    if params.null_model not in ("bootstrap", "student_t", "garch"):
-        raise DataError(
-            f"unknown null model {params.null_model!r}; known: 'bootstrap', 'student_t', 'garch'"
-        )
-    if spec.size_on_equity or spec.halt_drawdown is not None:
-        raise DataError(
-            "size_on_equity / halt_drawdown are not supported by the gauntlet: the Tier-1 "
-            "returns-level surrogate cannot model equity-path-dependent sizing, so its null "
-            "would be silently unfaithful. Use them on plain backtests, portfolios, and "
-            "prop-firm runs."
-        )
-    if params.seed is None:
-        # SeedSequence(None) draws OS entropy: the run would be irreproducible while the manifest
-        # still records a seed - a silent violation of the determinism contract (spec 11.4).
-        raise DataError("gauntlet seed must be an explicit integer for reproducibility, got None")
-    if params.tier2_mode not in ("replay", "model"):
-        raise DataError(f"unknown tier2 mode {params.tier2_mode!r}; known: 'replay', 'model'")
-    if params.tier2_mode == "model" and tier2_spec_for_path is None:
-        raise DataError("tier2_mode='model' needs a per-path spec builder (kronos only)")
+    seed = _checked_seed(spec, params, tier2_spec_for_path)
     ppy = spec.periods_per_year
     oos, result = fresh_oos_execution(bars, spec, dividends=dividends)
     oos_metrics = _oos_metrics(oos, ppy)
 
-    child_seeds = semantic_seeds(
-        params.seed,
+    seeds = semantic_seeds(
+        seed,
         (
             "validation.tier1_null",
             "validation.tier2_null",
@@ -164,12 +144,6 @@ def run_gauntlet(
             "validation.risk_of_ruin",
         ),
     )
-    t1_seed = child_seeds["validation.tier1_null"]
-    t2_seed = child_seeds["validation.tier2_null"]
-    t3_seed = child_seeds["validation.bar_permutation_wf"]
-    sharpe_seed = child_seeds["validation.sharpe_ci"]
-    cagr_seed = child_seeds["validation.cagr_ci"]
-    ruin_seed = child_seeds["validation.risk_of_ruin"]
 
     # Risk-of-ruin is undefined on a flat OOS (no path to draw down); leave it NaN there so the
     # Verdict's risk dimension fails rather than reading a spurious 0.0 "no ruin".
@@ -179,7 +153,7 @@ def run_gauntlet(
             ruin_drawdown=_RUIN_DRAWDOWN,
             n_paths=_RUIN_PATHS,
             mean_block=params.mean_block,
-            seed=ruin_seed,
+            seed=seeds["validation.risk_of_ruin"],
         )
         if _has_variance(oos.oos_returns)
         else math.nan
@@ -206,78 +180,16 @@ def run_gauntlet(
         cpcv = _degenerate_cpcv()
     else:
         safe_sharpe = safe_sharpe_statistic(ppy)
-        # Tier 1 — cheap returns-level null: the strategy's surrogate on synthetic return paths.
-        # "bootstrap" resamples observed returns; "student_t"/"garch" draw fat-tailed paths.
-        # The statistic is scored on the walk-forward OOS index window (not the full sample), so
-        # Tier-1's observed measures the same window as Tier-2 and every other gate.
-        price_returns = to_returns(np.array([b.close for b in bars], dtype=np.float64))
-        surrogate = surrogate_for(spec)
-        oos_idx = _oos_return_indices(price_returns.size, spec)
-        oos_stat = _windowed(safe_sharpe, oos_idx)
-        if params.null_model == "bootstrap":
-            tier1 = randomized_price_null(
-                price_returns,
-                surrogate,
-                statistic=oos_stat,
-                n_paths=params.tier1_paths,
-                block=params.mean_block,
-                threshold=params.threshold,
-                periods_per_year=ppy,
-                seed=t1_seed,
-            )
-        else:
-            tier1 = parametric_price_null(
-                price_returns,
-                surrogate,
-                model=params.null_model,
-                statistic=oos_stat,
-                n_paths=params.tier1_paths,
-                threshold=params.threshold,
-                periods_per_year=ppy,
-                seed=t1_seed,
-            )
-        # Tier 2 — full-engine faithfulness check, observed = the engine's walk-forward OOS Sharpe.
-        tier2 = full_engine_null(
+        nulls, tier1_null, tier2_null, tier3_null = _null_gates(
             bars,
-            observed=oos_metrics["sharpe"],
-            spec=spec,
-            n_paths=params.tier2_paths,
-            mean_block=params.mean_block,
-            threshold=params.threshold,
-            seed=t2_seed,
-            max_workers=params.max_workers,
-            dividends=dividends,
-            spec_for_path=tier2_spec_for_path if params.tier2_mode == "model" else None,
-        )
-        # Tier 3 — walk-forward bar-permutation null (Masters 2018 ch. 7 / neurotrader888/mcpt):
-        # every bar from the first scored OOS bar on is permuted (the decision bar before it and
-        # all priming history stay byte-identical), the fixed rules re-run in the real engine, and
-        # the observed OOS Sharpe is ranked against the permuted-window distribution.
-        tier3 = bar_permutation_null(
-            bars,
-            observed=oos_metrics["sharpe"],
-            spec=spec,
-            n_paths=params.tier3_paths,
-            start_index=oos.folds[0].test_start - 1,
-            threshold=params.threshold,
-            seed=t3_seed,
-            max_workers=params.max_workers,
-            dividends=dividends,
-            spec_for_path=tier2_spec_for_path if params.tier2_mode == "model" else None,
-        )
-        tier1_null = tier1.null
-        tier2_null = tier2.null
-        tier3_null = tier3.null
-        divergence = _convention_divergence(bars, price_returns, surrogate, oos_idx, safe_sharpe)
-        nulls = (
-            _tier1_summary(
-                tier1,
-                tier2_passed=tier2.passed,
-                divergence=divergence,
-                tolerance=params.tier1_divergence_tol,
-            ),
-            _null_summary("full_engine", tier2),
-            _null_summary("bar_permutation", tier3),
+            spec,
+            params,
+            oos,
+            oos_metrics["sharpe"],
+            seeds,
+            dividends,
+            tier2_spec_for_path,
+            safe_sharpe,
         )
 
         # Block-bootstrap BCa CIs on the OOS returns (cagr from the resampled equity path). The
@@ -288,7 +200,7 @@ def run_gauntlet(
             confidence=params.confidence,
             n_resamples=params.n_resamples,
             mean_block=params.mean_block,
-            seed=sharpe_seed,
+            seed=seeds["validation.sharpe_ci"],
         )
         cagr_ci = block_bootstrap_ci(
             oos.oos_returns,
@@ -296,7 +208,7 @@ def run_gauntlet(
             confidence=params.confidence,
             n_resamples=params.n_resamples,
             mean_block=params.mean_block,
-            seed=cagr_seed,
+            seed=seeds["validation.cagr_ci"],
         )
         cis = (_ci_summary("sharpe", sharpe_ci), _ci_summary("cagr", cagr_ci))
 
@@ -326,6 +238,139 @@ def run_gauntlet(
         tier2_null=tier2_null,
         tier3_null=tier3_null,
     )
+
+
+def _checked_seed(
+    spec: RunSpec,
+    params: GauntletParams,
+    tier2_spec_for_path: Callable[[list[Bar]], RunSpec] | None,
+) -> int:
+    """Refuse the knobs the gauntlet cannot honour; return the explicit master seed."""
+    # Validate the Tier-1 null choice up front with the full accepted set (the deeper parametric
+    # check only knows student_t/garch and would omit the default, "bootstrap").
+    if params.null_model not in ("bootstrap", "student_t", "garch"):
+        raise DataError(
+            f"unknown null model {params.null_model!r}; known: 'bootstrap', 'student_t', 'garch'"
+        )
+    if spec.size_on_equity or spec.halt_drawdown is not None:
+        raise DataError(
+            "size_on_equity / halt_drawdown are not supported by the gauntlet: the Tier-1 "
+            "returns-level surrogate cannot model equity-path-dependent sizing, so its null "
+            "would be silently unfaithful. Use them on plain backtests, portfolios, and "
+            "prop-firm runs."
+        )
+    if params.seed is None:
+        # SeedSequence(None) draws OS entropy: the run would be irreproducible while the manifest
+        # still records a seed - a silent violation of the determinism contract (spec 11.4).
+        raise DataError("gauntlet seed must be an explicit integer for reproducibility, got None")
+    if params.tier2_mode not in ("replay", "model"):
+        raise DataError(f"unknown tier2 mode {params.tier2_mode!r}; known: 'replay', 'model'")
+    if params.tier2_mode == "model" and tier2_spec_for_path is None:
+        raise DataError("tier2_mode='model' needs a per-path spec builder (kronos only)")
+    return params.seed
+
+
+def _null_gates(
+    bars: Sequence[Bar],
+    spec: RunSpec,
+    params: GauntletParams,
+    oos: OOSResult,
+    observed: float,
+    seeds: dict[str, int],
+    dividends: Sequence[CorporateAction],
+    tier2_spec_for_path: Callable[[list[Bar]], RunSpec] | None,
+    safe_sharpe: Statistic,
+) -> tuple[tuple[NullSummary, NullSummary, NullSummary], FloatArray, FloatArray, FloatArray]:
+    """The three null tiers: their summaries and their raw per-path statistics."""
+    ppy = spec.periods_per_year
+    # Tier 1 — cheap returns-level null: the strategy's surrogate on synthetic return paths.
+    # "bootstrap" resamples observed returns; "student_t"/"garch" draw fat-tailed paths.
+    # The statistic is scored on the walk-forward OOS index window (not the full sample), so
+    # Tier-1's observed measures the same window as Tier-2 and every other gate.
+    price_returns = to_returns(np.array([b.close for b in bars], dtype=np.float64))
+    surrogate = surrogate_for(spec)
+    oos_idx = _oos_return_indices(price_returns.size, spec)
+    oos_stat = _windowed(safe_sharpe, oos_idx)
+    if params.null_model == "bootstrap":
+        tier1 = randomized_price_null(
+            price_returns,
+            surrogate,
+            statistic=oos_stat,
+            n_paths=params.tier1_paths,
+            block=params.mean_block,
+            threshold=params.threshold,
+            periods_per_year=ppy,
+            seed=seeds["validation.tier1_null"],
+        )
+    else:
+        tier1 = parametric_price_null(
+            price_returns,
+            surrogate,
+            model=params.null_model,
+            statistic=oos_stat,
+            n_paths=params.tier1_paths,
+            threshold=params.threshold,
+            periods_per_year=ppy,
+            seed=seeds["validation.tier1_null"],
+        )
+    tier2, tier3 = _engine_nulls(
+        bars, spec, params, oos, observed, seeds, dividends, tier2_spec_for_path
+    )
+    divergence = _convention_divergence(bars, price_returns, surrogate, oos_idx, safe_sharpe)
+    nulls = (
+        _tier1_summary(
+            tier1,
+            tier2_passed=tier2.passed,
+            divergence=divergence,
+            tolerance=params.tier1_divergence_tol,
+        ),
+        _null_summary("full_engine", tier2),
+        _null_summary("bar_permutation", tier3),
+    )
+    return nulls, tier1.null, tier2.null, tier3.null
+
+
+def _engine_nulls(
+    bars: Sequence[Bar],
+    spec: RunSpec,
+    params: GauntletParams,
+    oos: OOSResult,
+    observed: float,
+    seeds: dict[str, int],
+    dividends: Sequence[CorporateAction],
+    tier2_spec_for_path: Callable[[list[Bar]], RunSpec] | None,
+) -> tuple[NullResult, NullResult]:
+    """Tiers 2 and 3, which both rerun the real engine."""
+    # Tier 2 — full-engine faithfulness check, observed = the engine's walk-forward OOS Sharpe.
+    tier2 = full_engine_null(
+        bars,
+        observed=observed,
+        spec=spec,
+        n_paths=params.tier2_paths,
+        mean_block=params.mean_block,
+        threshold=params.threshold,
+        seed=seeds["validation.tier2_null"],
+        max_workers=params.max_workers,
+        dividends=dividends,
+        spec_for_path=tier2_spec_for_path if params.tier2_mode == "model" else None,
+    )
+    # Tier 3 — walk-forward bar-permutation null (Masters 2018 ch. 7 / neurotrader888/mcpt):
+    # every bar from the first scored OOS bar on is permuted (the decision bar before it and
+    # all priming history stay byte-identical), the fixed rules re-run in the real engine, and
+    # the observed OOS Sharpe is ranked against the permuted-window distribution.
+    tier3 = bar_permutation_null(
+        bars,
+        observed=observed,
+        spec=spec,
+        n_paths=params.tier3_paths,
+        start_index=oos.folds[0].test_start - 1,
+        threshold=params.threshold,
+        seed=seeds["validation.bar_permutation_wf"],
+        max_workers=params.max_workers,
+        dividends=dividends,
+        spec_for_path=tier2_spec_for_path if params.tier2_mode == "model" else None,
+    )
+    return tier2, tier3
 
 
 def _verdict_summary(

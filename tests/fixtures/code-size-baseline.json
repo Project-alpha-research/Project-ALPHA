@@ -21,7 +21,7 @@
     "apps/alpha-cli/src/alpha_cli/_factor_eval_screen.py::_screen_factors": 140,
     "apps/alpha-cli/src/alpha_cli/_forecast_cache.py::ensure_forecast_cache": 111,
     "apps/alpha-cli/src/alpha_cli/_forecast_eval.py::run_forecast_eval": 92,
-    "apps/alpha-cli/src/alpha_cli/_gauntlet.py::run_gauntlet": 211,
+    "apps/alpha-cli/src/alpha_cli/_gauntlet.py::run_gauntlet": 123,
     "apps/alpha-cli/src/alpha_cli/_hypothesis_scan.py::_attempt": 126,
     "apps/alpha-cli/src/alpha_cli/_hypothesis_scan.py::evaluate_spec": 89,
     "apps/alpha-cli/src/alpha_cli/_hypothesis_scan.py::verified_screening_reference": 81,

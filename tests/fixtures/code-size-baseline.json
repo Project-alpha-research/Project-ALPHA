@@ -146,8 +146,6 @@
     "packages/alpha-data/src/alpha_data/crypto/profiles.py::_binance_tasks": 87,
     "packages/alpha-data/src/alpha_data/crypto/providers/binance.py::parse_binance_exchange_info": 91,
     "packages/alpha-data/src/alpha_data/crypto/providers/binance_archive_download.py::_resume_binance_archive": 139,
-    "packages/alpha-data/src/alpha_data/crypto/quality.py::_family_checks": 159,
-    "packages/alpha-data/src/alpha_data/crypto/quality.py::audit_daily_bar_grid": 193,
     "packages/alpha-data/src/alpha_data/crypto/quality.py::qualify_crypto_frame": 82,
     "packages/alpha-data/src/alpha_data/health.py::_mechanical_checks": 118,
     "packages/alpha-data/src/alpha_data/pipeline.py::_quality_report": 125,

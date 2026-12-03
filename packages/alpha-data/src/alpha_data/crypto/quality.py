@@ -5,8 +5,9 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Final, cast
+from typing import Final, TypeGuard, cast
 
 import polars as pl
 
@@ -44,102 +45,121 @@ def _numeric_failures(frame: pl.DataFrame) -> set[str]:
 
 
 _VOLUME_COLUMNS: Final = ("volume", "base_volume", "quote_volume", "volume_usd")
+_OHLC_FAMILIES: Final = frozenset(
+    {"market_bars", "comparison_bars", "derivative_bars", "mark_bars", "index_bars", "dex_ohlcv"}
+)
 
 
-def _family_checks(
-    dataset: CryptoDatasetIdentityV1, frame: pl.DataFrame
-) -> tuple[set[str], set[str]]:
-    failures: set[str] = set()
-    warnings: set[str] = set()
+@dataclass(frozen=True)
+class _Columns:
+    """Column reads that record a missing or non-numeric column as a failure."""
 
-    def values(column: str) -> list[object]:
-        if column not in frame.columns:
-            failures.add(f"missing_required_column:{column}")
+    frame: pl.DataFrame
+    failures: set[str]
+
+    def values(self, column: str) -> list[object]:
+        if column not in self.frame.columns:
+            self.failures.add(f"missing_required_column:{column}")
             return []
-        return frame[column].to_list()
+        return self.frame[column].to_list()
 
-    def numbers(column: str) -> list[float]:
+    def numbers(self, column: str) -> list[float]:
         result: list[float] = []
-        for value in values(column):
+        for value in self.values(column):
             if value is None:
                 continue
             if isinstance(value, bool) or not isinstance(value, int | float):
-                failures.add(f"invalid_numeric_column:{column}")
+                self.failures.add(f"invalid_numeric_column:{column}")
             else:
                 result.append(float(value))
         return result
 
-    if dataset.family in {
-        "market_bars",
-        "comparison_bars",
-        "derivative_bars",
-        "mark_bars",
-        "index_bars",
-        "dex_ohlcv",
-    }:
-        opens, highs, lows, closes = (values(name) for name in ("open", "high", "low", "close"))
-        for open_, high, low, close in zip(opens, highs, lows, closes, strict=False):
-            raw = (open_, high, low, close)
-            if any(isinstance(item, bool) or not isinstance(item, int | float) for item in raw):
-                failures.add("invalid_ohlc")
-                continue
-            open_value, high_value, low_value, close_value = (
-                float(cast(int | float, item)) for item in raw
-            )
-            if (
-                high_value < max(open_value, close_value)
-                or low_value > min(open_value, close_value)
-                or high_value < low_value
-            ):
-                failures.add("invalid_ohlc")
-        if dataset.family != "index_bars":
-            present = [name for name in _VOLUME_COLUMNS if name in frame.columns]
-            if not present:
-                failures.add("missing_required_column:volume")
-            elif any(
-                isinstance(value, int | float) and not isinstance(value, bool) and value < 0
-                for name in present
-                for value in frame[name].to_list()
-            ):
-                failures.add("negative_volume")
-    elif dataset.family == "premium_bars":
+
+def _bar_checks(family: str, columns: _Columns) -> None:
+    failures, frame = columns.failures, columns.frame
+    opens, highs, lows, closes = (columns.values(name) for name in ("open", "high", "low", "close"))
+    for open_, high, low, close in zip(opens, highs, lows, closes, strict=False):
+        raw = (open_, high, low, close)
+        if any(isinstance(item, bool) or not isinstance(item, int | float) for item in raw):
+            failures.add("invalid_ohlc")
+            continue
+        open_value, high_value, low_value, close_value = (
+            float(cast(int | float, item)) for item in raw
+        )
+        if (
+            high_value < max(open_value, close_value)
+            or low_value > min(open_value, close_value)
+            or high_value < low_value
+        ):
+            failures.add("invalid_ohlc")
+    if family != "index_bars":
+        present = [name for name in _VOLUME_COLUMNS if name in frame.columns]
+        if not present:
+            failures.add("missing_required_column:volume")
+        elif any(
+            isinstance(value, int | float) and not isinstance(value, bool) and value < 0
+            for name in present
+            for value in frame[name].to_list()
+        ):
+            failures.add("negative_volume")
+
+
+def _listing_checks(family: str, columns: _Columns) -> None:
+    """Families checked only for the presence of their required columns."""
+    values = columns.values
+    if family == "premium_bars":
         values("close")
-    elif dataset.family == "instrument_catalog":
+    elif family == "instrument_catalog":
         values("symbol")
         values("status")
         values("base_coin")
         values("quote_coin")
-    elif dataset.family == "market_membership":
+    elif family == "market_membership":
         values("symbol")
         values("status")
         values("base_asset")
         values("quote_asset")
         values("contract_type")
         values("contract_size")
-    elif dataset.family == "derivative_trades":
+    elif family == "onchain_catalog":
+        values("asset")
+        values("metric")
+        values("family")
+        values("frequency")
+
+
+def _trading_checks(family: str, columns: _Columns) -> None:
+    """Trade, book, funding, open interest and positioning families."""
+    failures, values, numbers = columns.failures, columns.values, columns.numbers
+    if family == "derivative_trades":
         values("trade_id")
         if any(value <= 0 for value in numbers("price")):
             failures.add("invalid_trade_price")
         if any(value <= 0 for value in numbers("size")):
             failures.add("invalid_trade_size")
-    elif dataset.family == "derivative_book_snapshots":
+    elif family == "derivative_book_snapshots":
         values("side")
         values("level")
         if any(value <= 0 for value in numbers("price")):
             failures.add("invalid_book_price")
         if any(value <= 0 for value in numbers("size")):
             failures.add("invalid_book_size")
-    elif dataset.family == "funding":
+    elif family == "funding":
         if any(abs(value) > 1 for value in numbers("funding_rate")):
             failures.add("funding_rate_out_of_bounds")
-    elif dataset.family == "open_interest":
+    elif family == "open_interest":
         if any(value < 0 for value in numbers("open_interest")):
             failures.add("negative_open_interest")
-    elif dataset.family == "long_short_ratio":
+    elif family == "long_short_ratio":
         if any(value <= 0 for value in numbers("long_short_ratio")):
             failures.add("invalid_long_short_ratio")
-    elif dataset.family in {"option_quotes", "option_instruments"}:
-        if dataset.family == "option_quotes":
+
+
+def _volatility_checks(family: str, columns: _Columns, warnings: set[str]) -> None:
+    """Option and historical volatility families."""
+    failures, frame, numbers = columns.failures, columns.frame, columns.numbers
+    if family in {"option_quotes", "option_instruments"}:
+        if family == "option_quotes":
             if any(value < 0 for value in numbers("mark_iv")):
                 failures.add("negative_implied_volatility")
             if any(value < 0 for value in numbers("open_interest")):
@@ -150,10 +170,15 @@ def _family_checks(
                 warnings.add("stale_option_snapshot")
         elif any(value <= 0 for value in numbers("strike_price")):
             failures.add("invalid_option_strike")
-    elif dataset.family == "historical_volatility":
-        if any(value < 0 for value in numbers("volatility")):
-            failures.add("negative_volatility")
-    elif dataset.family == "dex_pools":
+    elif family == "historical_volatility" and any(value < 0 for value in numbers("volatility")):
+        failures.add("negative_volatility")
+
+
+def _onchain_and_defi_checks(family: str, columns: _Columns, warnings: set[str]) -> None:
+    """DEX pool, on-chain metric, reference, TVL, stablecoin and yield families."""
+    failures, frame = columns.failures, columns.frame
+    values, numbers = columns.values, columns.numbers
+    if family == "dex_pools":
         reserves = values("reserve_usd")
         volumes = values("h24_volume_usd")
         if any(value is None for value in reserves) or any(
@@ -172,27 +197,22 @@ def _family_checks(
                 and volume / reserve > 100
             ):
                 warnings.add("dex_volume_reserve_extreme")
-    elif dataset.family == "onchain_catalog":
-        values("asset")
-        values("metric")
-        values("family")
-        values("frequency")
-    elif dataset.family == "onchain_metrics":
+    elif family == "onchain_metrics":
         metric_values = values("value")
         if any(value is None for value in metric_values):
             warnings.add("missing_onchain_value")
         if any(value < 0 for value in numbers("value")):
             failures.add("negative_onchain_value")
-    elif dataset.family == "market_reference":
+    elif family == "market_reference":
         if "current_price" in frame.columns and frame["current_price"].null_count() > 0:
             warnings.add("missing_reference_price")
-    elif dataset.family == "protocol_tvl":
+    elif family == "protocol_tvl":
         if any(value < 0 for value in numbers("tvl_usd")):
             failures.add("negative_protocol_tvl")
-    elif dataset.family == "stablecoin_supply":
+    elif family == "stablecoin_supply":
         if any(value < 0 for value in numbers("circulating_supply")):
             failures.add("negative_stablecoin_supply")
-    elif dataset.family == "yield_pools":
+    elif family == "yield_pools":
         values("pool_id")
         values("chain")
         values("project")
@@ -200,11 +220,25 @@ def _family_checks(
         if any(value < 0 for value in numbers("tvl_usd")):
             failures.add("negative_yield_tvl")
         numbers("apy")
-    elif dataset.family == "yield_history":
+    elif family == "yield_history":
         if any(value < 0 for value in numbers("tvl_usd")):
             failures.add("negative_yield_tvl")
         numbers("apy")
-    return failures, warnings
+
+
+def _family_checks(
+    dataset: CryptoDatasetIdentityV1, frame: pl.DataFrame
+) -> tuple[set[str], set[str]]:
+    columns = _Columns(frame, set())
+    warnings: set[str] = set()
+    if dataset.family in _OHLC_FAMILIES:
+        _bar_checks(dataset.family, columns)
+    # Each step below ignores the families it does not own.
+    _listing_checks(dataset.family, columns)
+    _trading_checks(dataset.family, columns)
+    _volatility_checks(dataset.family, columns, warnings)
+    _onchain_and_defi_checks(dataset.family, columns, warnings)
+    return columns.failures, warnings
 
 
 def qualify_crypto_frame(
@@ -324,25 +358,15 @@ def missing_slot_ranges(slots: set[int], expected: int) -> Iterator[range]:
         cursor = position + 1
 
 
-def audit_daily_bar_grid(
+def _require_daily_bar_request(
     dataset: CryptoDatasetIdentityV1,
     frame: pl.DataFrame,
     *,
-    artifact_sha256: str,
-    start: datetime,
-    end: datetime,
-    as_of: datetime,
     cadence_seconds: int,
     max_rows: int,
     max_missing_ranges: int,
-) -> dict[str, object]:
-    """Inspect one explicit daily UTC grid; never repair or requalify retained bars.
-
-    Grid anchor is caller start, not inferred exchange/calendar/source availability.
-    Missing slots mean absent observations on that grid, not a provider-history claim.
-    Only in-window valid timestamps enter OHLCV/order checks; unplaceable timestamps
-    remain a blocking finding. Original order/duplicates are preserved for qualification.
-    """
+) -> None:
+    """Refuse an identity, limit or schema the daily bar audit does not support."""
     if not (
         dataset.provider == dataset.venue == "binance"
         and dataset.market_type == "spot"
@@ -364,63 +388,76 @@ def audit_daily_bar_grid(
         dtype = frame.schema[name]
         if isinstance(dtype, pl.Datetime) and dtype.time_unit == "ns":
             raise DataError("retained daily bar audit timestamp precision unsupported")
-    first = require_utc(start, "audit start")
-    final = require_utc(end, "audit end")
-    cutoff = require_utc(as_of, "audit as_of")
+
+
+def _micros(delta: timedelta) -> int:
+    return (delta.days * 86400 + delta.seconds) * 1_000_000 + delta.microseconds
+
+
+def _is_aware(value: object) -> TypeGuard[datetime]:
+    return (
+        isinstance(value, datetime) and value.tzinfo is not None and value.utcoffset() is not None
+    )
+
+
+def _value_key(value: object) -> object:
+    """Comparable identity of one retained value, for duplicate-conflict detection."""
+    if _is_aware(value):
+        return value.astimezone(UTC)
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return (type(value).__name__, repr(value))
+    if isinstance(value, float) and not math.isfinite(value):
+        return ("nonfinite", repr(value))
+    return value
+
+
+def _invalid_trade_count(count: object) -> bool:
+    return (
+        isinstance(count, bool)
+        or not isinstance(count, int | float)
+        or not math.isfinite(count)
+        or count < 0
+        or (isinstance(count, float) and not count.is_integer())
+    )
+
+
+@dataclass
+class _DailyRowScan:
+    """Per-row findings of one pass over the retained bars, in original row order."""
+
+    mask: list[bool] = field(default_factory=list)
+    invalid_time: int = 0
+    invalid_close_time: int = 0
+    outside: int = 0
+    off_grid: int = 0
+    invalid_numeric: int = 0
+    invalid_count: int = 0
+    slots: set[int] = field(default_factory=set)
+    groups: dict[datetime, list[tuple[object, ...]]] = field(default_factory=dict)
+
+
+def _scan_daily_rows(
+    frame: pl.DataFrame, *, first: datetime, final: datetime, cadence_seconds: int
+) -> _DailyRowScan:
+    scan = _DailyRowScan()
     step = cadence_seconds * 1_000_000
-
-    def micros(delta: timedelta) -> int:
-        return (delta.days * 86400 + delta.seconds) * 1_000_000 + delta.microseconds
-
-    duration = micros(final - first)
-    if duration <= 0 or duration % step or final > cutoff:
-        raise DataError("retained daily grid must have whole closed periods before as_of")
-    expected = duration // step
-    mask: list[bool] = []
-    invalid_time = invalid_close_time = outside = off_grid = invalid_numeric = 0
-    invalid_count = 0
-    slots: set[int] = set()
-    groups: dict[datetime, list[tuple[object, ...]]] = {}
-
-    def value_key(value: object) -> object:
-        if (
-            isinstance(value, datetime)
-            and value.tzinfo is not None
-            and value.utcoffset() is not None
-        ):
-            return value.astimezone(UTC)
-        if isinstance(value, bool) or not isinstance(value, int | float):
-            return (type(value).__name__, repr(value))
-        if isinstance(value, float) and not math.isfinite(value):
-            return ("nonfinite", repr(value))
-        return value
-
     for row in frame.select(DAILY_BAR_AUDIT_COLUMNS).iter_rows(named=True):
         timestamp = row["open_time"]
-        if (
-            not isinstance(timestamp, datetime)
-            or timestamp.tzinfo is None
-            or timestamp.utcoffset() is None
-        ):
-            invalid_time += 1
-            mask.append(False)
+        if not _is_aware(timestamp):
+            scan.invalid_time += 1
+            scan.mask.append(False)
             continue
         timestamp = timestamp.astimezone(UTC)
         inside = first <= timestamp < final
-        mask.append(inside)
+        scan.mask.append(inside)
         if not inside:
-            outside += 1
+            scan.outside += 1
             continue
         close_time = row["close_time"]
-        if (
-            not isinstance(close_time, datetime)
-            or close_time.tzinfo is None
-            or close_time.utcoffset() is None
-            or not timestamp
-            <= close_time.astimezone(UTC)
-            < timestamp + timedelta(seconds=cadence_seconds)
-        ):
-            invalid_close_time += 1
+        if not _is_aware(close_time) or not timestamp <= close_time.astimezone(
+            UTC
+        ) < timestamp + timedelta(seconds=cadence_seconds):
+            scan.invalid_close_time += 1
         values = tuple(row[name] for name in DAILY_BAR_AUDIT_COLUMNS[1:])
         if any(
             isinstance(row[name], bool)
@@ -428,47 +465,33 @@ def audit_daily_bar_grid(
             or not math.isfinite(row[name])
             for name in DAILY_BAR_AUDIT_NUMERIC_COLUMNS
         ):
-            invalid_numeric += 1
-        count = row["trade_count"]
-        if (
-            isinstance(count, bool)
-            or not isinstance(count, int | float)
-            or not math.isfinite(count)
-            or count < 0
-            or (isinstance(count, float) and not count.is_integer())
-        ):
-            invalid_count += 1
-        groups.setdefault(timestamp, []).append(tuple(value_key(value) for value in values))
-        offset = micros(timestamp - first)
+            scan.invalid_numeric += 1
+        if _invalid_trade_count(row["trade_count"]):
+            scan.invalid_count += 1
+        scan.groups.setdefault(timestamp, []).append(tuple(_value_key(value) for value in values))
+        offset = _micros(timestamp - first)
         if offset % step:
-            off_grid += 1
+            scan.off_grid += 1
         else:
-            slots.add(offset // step)
-    checked = frame.select(DAILY_BAR_AUDIT_COLUMNS).filter(pl.Series(mask, dtype=pl.Boolean))
-    mechanical = qualify_crypto_frame(
-        dataset,
-        checked,
-        artifact_sha256=artifact_sha256,
-        observed_column="open_time",
-        key_columns=("open_time",),
-        knowledge_time=cutoff,
-        as_of=cutoff,
-        expected_cadence=timedelta(seconds=cadence_seconds),
-        period_start_timestamps=True,
+            scan.slots.add(offset // step)
+    return scan
+
+
+def _scan_failures(scan: _DailyRowScan) -> set[str]:
+    found = (
+        (scan.invalid_time, "invalid_or_unplaceable_timestamp"),
+        (scan.invalid_close_time, "invalid_native_bar_close_time"),
+        (scan.invalid_numeric, "invalid_required_ohlcv_numeric"),
+        (scan.invalid_count, "invalid_native_trade_count"),
+        (scan.off_grid, "off_declared_grid"),
     )
-    failures = set(mechanical.failures)
-    if invalid_time:
-        failures.add("invalid_or_unplaceable_timestamp")
-    if invalid_close_time:
-        failures.add("invalid_native_bar_close_time")
-    if invalid_numeric:
-        failures.add("invalid_required_ohlcv_numeric")
-    if invalid_count:
-        failures.add("invalid_native_trade_count")
-    if off_grid:
-        failures.add("off_declared_grid")
-    duplicates = [values for values in groups.values() if len(values) > 1]
-    conflicts = sum(len(set(values)) > 1 for values in duplicates)
+    return {failure for count, failure in found if count}
+
+
+def _missing_range_report(
+    slots: set[int], expected: int, *, first: datetime, step: int, max_missing_ranges: int
+) -> tuple[list[dict[str, object]], int]:
+    """The first missing stretches up to the limit, and how many stretches there are in all."""
     ranges: list[dict[str, object]] = []
     missing_ranges = 0
     for gap in missing_slot_ranges(slots, expected):
@@ -485,7 +508,72 @@ def audit_daily_bar_grid(
                 "slots": len(gap),
             }
         )
-    missing = expected - len(slots)
+    return ranges, missing_ranges
+
+
+def _duplicate_report(groups: dict[datetime, list[tuple[object, ...]]]) -> dict[str, int]:
+    duplicates = [values for values in groups.values() if len(values) > 1]
+    conflicts = sum(len(set(values)) > 1 for values in duplicates)
+    return {
+        "duplicate_timestamp_groups": len(duplicates),
+        "duplicate_extra_rows": sum(len(values) - 1 for values in duplicates),
+        "conflicting_duplicate_groups": conflicts,
+        "identical_duplicate_groups": len(duplicates) - conflicts,
+    }
+
+
+def audit_daily_bar_grid(
+    dataset: CryptoDatasetIdentityV1,
+    frame: pl.DataFrame,
+    *,
+    artifact_sha256: str,
+    start: datetime,
+    end: datetime,
+    as_of: datetime,
+    cadence_seconds: int,
+    max_rows: int,
+    max_missing_ranges: int,
+) -> dict[str, object]:
+    """Inspect one explicit daily UTC grid; never repair or requalify retained bars.
+
+    Grid anchor is caller start, not inferred exchange/calendar/source availability.
+    Missing slots mean absent observations on that grid, not a provider-history claim.
+    Only in-window valid timestamps enter OHLCV/order checks; unplaceable timestamps
+    remain a blocking finding. Original order/duplicates are preserved for qualification.
+    """
+    _require_daily_bar_request(
+        dataset,
+        frame,
+        cadence_seconds=cadence_seconds,
+        max_rows=max_rows,
+        max_missing_ranges=max_missing_ranges,
+    )
+    first = require_utc(start, "audit start")
+    final = require_utc(end, "audit end")
+    cutoff = require_utc(as_of, "audit as_of")
+    step = cadence_seconds * 1_000_000
+    duration = _micros(final - first)
+    if duration <= 0 or duration % step or final > cutoff:
+        raise DataError("retained daily grid must have whole closed periods before as_of")
+    expected = duration // step
+    scan = _scan_daily_rows(frame, first=first, final=final, cadence_seconds=cadence_seconds)
+    checked = frame.select(DAILY_BAR_AUDIT_COLUMNS).filter(pl.Series(scan.mask, dtype=pl.Boolean))
+    mechanical = qualify_crypto_frame(
+        dataset,
+        checked,
+        artifact_sha256=artifact_sha256,
+        observed_column="open_time",
+        key_columns=("open_time",),
+        knowledge_time=cutoff,
+        as_of=cutoff,
+        expected_cadence=timedelta(seconds=cadence_seconds),
+        period_start_timestamps=True,
+    )
+    failures = set(mechanical.failures) | _scan_failures(scan)
+    ranges, missing_ranges = _missing_range_report(
+        scan.slots, expected, first=first, step=step, max_missing_ranges=max_missing_ranges
+    )
+    missing = expected - len(scan.slots)
     return {
         "grid_basis": "caller_declared_start_and_native_daily_cadence",
         "start": first.isoformat(),
@@ -493,22 +581,19 @@ def audit_daily_bar_grid(
         "as_of": cutoff.isoformat(),
         "cadence_seconds": cadence_seconds,
         "expected_slots": expected,
-        "covered_slots": len(slots),
+        "covered_slots": len(scan.slots),
         "missing_slots": missing,
         "missing_ranges": ranges,
         "missing_range_count": missing_ranges,
         "missing_ranges_truncated": missing_ranges > len(ranges),
         "row_count": frame.height,
         "in_window_rows": checked.height,
-        "outside_window_rows": outside,
-        "invalid_timestamp_rows": invalid_time,
-        "invalid_close_timestamp_rows": invalid_close_time,
-        "off_grid_rows": off_grid,
-        "invalid_numeric_rows": invalid_numeric,
-        "duplicate_timestamp_groups": len(duplicates),
-        "duplicate_extra_rows": sum(len(values) - 1 for values in duplicates),
-        "conflicting_duplicate_groups": conflicts,
-        "identical_duplicate_groups": len(duplicates) - conflicts,
+        "outside_window_rows": scan.outside,
+        "invalid_timestamp_rows": scan.invalid_time,
+        "invalid_close_timestamp_rows": scan.invalid_close_time,
+        "off_grid_rows": scan.off_grid,
+        "invalid_numeric_rows": scan.invalid_numeric,
+        **_duplicate_report(scan.groups),
         "failures": sorted(failures),
         "warnings": list(mechanical.warnings),
         "audited_columns": list(DAILY_BAR_AUDIT_COLUMNS),

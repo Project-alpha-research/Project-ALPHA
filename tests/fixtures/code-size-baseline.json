@@ -132,7 +132,6 @@
     "apps/alpha-web/src/alpha_web/app.py::create_app": 103,
     "packages/alpha-backtest/src/alpha_backtest/engine.py::run_backtest": 138,
     "packages/alpha-backtest/src/alpha_backtest/feed.py::to_execution_feed": 95,
-    "packages/alpha-backtest/src/alpha_backtest/portfolio_replay.py::run_weight_replay": 321,
     "packages/alpha-data/src/alpha_data/adapters/alpaca_adapter.py::AlpacaAdapter.fetch": 103,
     "packages/alpha-data/src/alpha_data/adapters/alpaca_adapter.py::_actions": 94,
     "packages/alpha-data/src/alpha_data/adapters/alpaca_adapter.py::_pages": 86,

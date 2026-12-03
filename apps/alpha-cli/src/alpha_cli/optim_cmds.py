@@ -7,14 +7,16 @@ is flagged rather than trusted. Artifacts land under ``data_dir/optim/<run_id>/m
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
 from alpha_cli import _analytics_artifacts, _artifacts, _mcpt, _optim, _runner, _seeds
 from alpha_cli._artifacts import sanitize
+from alpha_cli._identity import RunIdentity
 from alpha_cli.spine import reserve
-from alpha_core import DataError
+from alpha_core import Bar, CorporateAction, DataError
 from alpha_core.config import AlphaSettings
 
 optim_app = typer.Typer(
@@ -140,6 +142,46 @@ def grid(
         )
     except DataError as exc:
         raise typer.BadParameter(str(exc)) from exc
+    _sweep_grid(
+        symbol,
+        base,
+        grid_axes,
+        settings=settings,
+        held=held,
+        bars=bars,
+        dividends=dividends,
+        snapshot_id=snapshot_id,
+        pbo_blocks=pbo_blocks,
+        n_resamples=n_resamples,
+        mean_block=mean_block,
+        dsr_threshold=dsr_threshold,
+        alpha=alpha,
+        resolved_seed=resolved_seed,
+        max_workers=max_workers,
+        research_gate_override=research_gate_override,
+    )
+
+
+def _sweep_grid(
+    symbol: str,
+    base: _runner.RunSpec,
+    grid_axes: dict[str, list[float]],
+    *,
+    settings: AlphaSettings,
+    held: reserve.Hold,
+    bars: list[Bar],
+    dividends: list[CorporateAction],
+    snapshot_id: str | None,
+    pbo_blocks: int,
+    n_resamples: int,
+    mean_block: float,
+    dsr_threshold: float,
+    alpha: float,
+    resolved_seed: int,
+    max_workers: int | None,
+    research_gate_override: bool,
+) -> None:
+    """Identify and run the sweep on the loaded data, then publish and report it."""
     identity = _runner.run_identity_for(
         {
             "command": "optim_grid",
@@ -179,6 +221,36 @@ def grid(
         raise typer.BadParameter(str(exc)) from exc
 
     rdir = settings.data_dir / "optim" / run_id
+    _publish_grid(
+        rdir,
+        result,
+        identity=identity,
+        held=held,
+        symbol=symbol,
+        snapshot_id=snapshot_id,
+        research_gate_override=research_gate_override,
+    )
+    _echo_report(
+        result,
+        held=held,
+        symbol=symbol,
+        rdir=rdir,
+        dsr_threshold=dsr_threshold,
+        alpha=alpha,
+    )
+
+
+def _publish_grid(
+    rdir: Path,
+    result: _optim.OptimResult,
+    *,
+    identity: RunIdentity,
+    held: reserve.Hold,
+    symbol: str,
+    snapshot_id: str | None,
+    research_gate_override: bool,
+) -> None:
+    """Write the sweep's artifacts under ``rdir``, the manifest last."""
     rdir.mkdir(parents=True, exist_ok=True)
     # Publish every declared outcome and the aligned successful matrix before the manifest marker.
     _optim.write_trial_ledger(rdir, result.outcomes)
@@ -194,7 +266,7 @@ def grid(
     )
     manifest = _manifest(
         result,
-        run_id=run_id,
+        run_id=identity.run_id,
         symbol=symbol,
         snapshot_id=snapshot_id,
         research_cutoff=held.research_cutoff,
@@ -204,8 +276,19 @@ def grid(
     manifest.update(identity.manifest_fields())
     _artifacts.write_manifest(rdir, manifest)
 
+
+def _echo_report(
+    result: _optim.OptimResult,
+    *,
+    held: reserve.Hold,
+    symbol: str,
+    rdir: Path,
+    dsr_threshold: float,
+    alpha: float,
+) -> None:
+    """Print the summary of a published sweep; ``rdir`` is named by its run id."""
     lines = [
-        f"optim {symbol} -> run {run_id}: {result.n_configs} declared configs "
+        f"optim {symbol} -> run {rdir.name}: {result.n_configs} declared configs "
         f"({result.n_successful_configs} successful)",
     ]
     if result.best_config is not None and result.best_sharpe is not None:

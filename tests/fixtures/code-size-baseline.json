@@ -151,7 +151,7 @@
     "packages/alpha-validation/src/alpha_validation/tearsheet.py::build_outcomes": 83,
     "scripts/crypto_data_hygiene.py::main": 93,
     "scripts/gate.py::main": 124,
-    "scripts/gate_doctor.py::doctor": 99,
+    "scripts/gate_doctor.py::doctor": 84,
     "scripts/gate_preflight.py::mutation_selection": 145,
     "scripts/gate_preflight.py::run_preflight": 89,
     "scripts/harness_quant.py::stage_mutation_tree": 107,

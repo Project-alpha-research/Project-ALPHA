@@ -111,7 +111,7 @@
     "apps/alpha-cli/src/alpha_cli/test_cmds.py::test_rule": 129,
     "apps/alpha-cli/src/alpha_cli/toolbox/families/context.py::published_factors": 96,
     "apps/alpha-cli/src/alpha_cli/toolbox/runner.py::run": 120,
-    "apps/alpha-cli/src/alpha_cli/validate_cmds.py::validate": 187,
+    "apps/alpha-cli/src/alpha_cli/validate_cmds.py::validate": 124,
     "apps/alpha-mcp/src/alpha_mcp/_invoke.py::run_alpha": 145,
     "apps/alpha-web/src/alpha_web/_invoke.py::launch": 87,
     "apps/alpha-web/src/alpha_web/_ml.py::exchange_tearsheet": 159,

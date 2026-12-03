@@ -16,9 +16,9 @@ abstract as a conclusion.
 3. Inspect the source's extraction status and warnings first. Only `extracted` documents support
    page reads. If a document is `truncated` or has another unavailable-text status, report that
    limit and do not describe it as a full-paper review.
-4. For direct evidence in an acquired extraction, read relevant pages in bounded chunks with the
-   existing `get_research_source` page inputs (`project_id`, one-based `page`, `char_offset`, and
-   `char_limit`). Continue at each returned `next_char_offset`; use the page count to navigate the
+4. For direct evidence in an acquired extraction, read relevant pages in bounded chunks from the
+   text file that `alpha library import-pdf` keeps under `<home>/library/papers/text/`.
+   Continue at each returned `next_char_offset`; use the page count to navigate the
    full relevant section rather than relying on its short preview. Cite each claim with source id,
    extraction id, page, character range, and the verified page or exact-text hash. The source claim
    path accepts only a hash-verified `SourceAnchorV1`.
@@ -60,9 +60,10 @@ Return source gaps, reuse candidates and test/design proposals in the existing s
 retain the claim, execution and owner-review boundaries below. Do not create a parallel registry.
 
 ## Output contract
-Source records and claim drafts through the control store (`create_research_source`,
-`draft_source_claim`; the `alpha research sources` commands are gone), with verified page anchors
-where claims rely on acquired text. Keep evidence and
+Nothing in the repository stores research sources or claim drafts (the `alpha research sources`
+commands are gone). The `alpha library` shelf stays and keeps papers
+([library card](../../../research/tools/library.md)). Give source records and claim drafts, with
+verified page anchors where claims rely on acquired text. Keep evidence and
 inference distinct in the synthesis `synthesis` note. Screening and elevation stay with the owner.
 
 ## Boundaries

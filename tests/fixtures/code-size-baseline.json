@@ -120,7 +120,6 @@
     "apps/alpha-web/src/alpha_web/_ml_job_runner.py::_execute_pipeline": 96,
     "apps/alpha-web/src/alpha_web/_rdagent_run_story.py::_story": 124,
     "apps/alpha-web/src/alpha_web/_rdagent_runs.py::read_run": 98,
-    "apps/alpha-web/src/alpha_web/_runs.py::_finish_native_tearsheet": 175,
     "apps/alpha-web/src/alpha_web/app.py::create_app": 103,
     "packages/alpha-backtest/src/alpha_backtest/engine.py::run_backtest": 138,
     "packages/alpha-backtest/src/alpha_backtest/feed.py::to_execution_feed": 95,

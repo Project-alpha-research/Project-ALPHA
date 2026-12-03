@@ -23,4 +23,4 @@ that overlap are invisible to a one-file check.
 
 ## Dependencies
 
-None. New code goes in a new module (`crypto_data_cmds.py` may not grow).
+None. New code goes in a new module (`crypto_data_cmds.py` may not pass 800 lines).

@@ -606,7 +606,7 @@ layers = [
     alpha_cli._analytics_artifacts : alpha_cli._archive_bars : alpha_cli._artifacts :
     alpha_cli._backtest_run_inputs : alpha_cli._chart_data : alpha_cli._cli_json :
     alpha_cli._context_gate : alpha_cli._context_plan :
-    alpha_cli._cross_sectional : alpha_cli._crypto_acquisition :
+    alpha_cli._cross_sectional : alpha_cli._crypto_acquire_ingest : alpha_cli._crypto_acquisition :
     alpha_cli._crypto_acquisition_errors : alpha_cli._crypto_analysis :
     alpha_cli._crypto_asset_master_sources : alpha_cli._crypto_backfill :
     alpha_cli._crypto_backfill_evidence : alpha_cli._crypto_backfill_inspection :

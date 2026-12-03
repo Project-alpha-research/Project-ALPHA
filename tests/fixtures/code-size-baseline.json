@@ -27,7 +27,6 @@
     "apps/alpha-cli/src/alpha_cli/_hypothesis_scan.py::verified_screening_reference": 81,
     "apps/alpha-cli/src/alpha_cli/_lookalike_figures.py::lookalike_figure": 89,
     "apps/alpha-cli/src/alpha_cli/_lookalike_figures.py::unusual_figure": 122,
-    "apps/alpha-cli/src/alpha_cli/_native_tearsheet.py::native_tearsheet_frames": 210,
     "apps/alpha-cli/src/alpha_cli/_optim.py::_analyze_outcomes": 135,
     "apps/alpha-cli/src/alpha_cli/_optim.py::run_optimization": 94,
     "apps/alpha-cli/src/alpha_cli/_portfolio.py::run_portfolio": 157,

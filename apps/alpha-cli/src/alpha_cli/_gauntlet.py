@@ -283,64 +283,13 @@ def _null_gates(
 ) -> tuple[tuple[NullSummary, NullSummary, NullSummary], FloatArray, FloatArray, FloatArray]:
     """The three null tiers: their summaries and their raw per-path statistics."""
     ppy = spec.periods_per_year
-    # Tier 1 — cheap returns-level null: the strategy's surrogate on synthetic return paths.
-    # "bootstrap" resamples observed returns; "student_t"/"garch" draw fat-tailed paths.
-    # The statistic is scored on the walk-forward OOS index window (not the full sample), so
-    # Tier-1's observed measures the same window as Tier-2 and every other gate.
     price_returns = to_returns(np.array([b.close for b in bars], dtype=np.float64))
     surrogate = surrogate_for(spec)
     oos_idx = _oos_return_indices(price_returns.size, spec)
     oos_stat = _windowed(safe_sharpe, oos_idx)
-    if params.null_model == "bootstrap":
-        tier1 = randomized_price_null(
-            price_returns,
-            surrogate,
-            statistic=oos_stat,
-            n_paths=params.tier1_paths,
-            block=params.mean_block,
-            threshold=params.threshold,
-            periods_per_year=ppy,
-            seed=seeds["validation.tier1_null"],
-        )
-    else:
-        tier1 = parametric_price_null(
-            price_returns,
-            surrogate,
-            model=params.null_model,
-            statistic=oos_stat,
-            n_paths=params.tier1_paths,
-            threshold=params.threshold,
-            periods_per_year=ppy,
-            seed=seeds["validation.tier1_null"],
-        )
-    tier2, tier3 = _engine_nulls(
-        bars, spec, params, oos, observed, seeds, dividends, tier2_spec_for_path
+    tier1 = _returns_level_null(
+        price_returns, surrogate, params, oos_stat, ppy, seeds["validation.tier1_null"]
     )
-    divergence = _convention_divergence(bars, price_returns, surrogate, oos_idx, safe_sharpe)
-    nulls = (
-        _tier1_summary(
-            tier1,
-            tier2_passed=tier2.passed,
-            divergence=divergence,
-            tolerance=params.tier1_divergence_tol,
-        ),
-        _null_summary("full_engine", tier2),
-        _null_summary("bar_permutation", tier3),
-    )
-    return nulls, tier1.null, tier2.null, tier3.null
-
-
-def _engine_nulls(
-    bars: Sequence[Bar],
-    spec: RunSpec,
-    params: GauntletParams,
-    oos: OOSResult,
-    observed: float,
-    seeds: dict[str, int],
-    dividends: Sequence[CorporateAction],
-    tier2_spec_for_path: Callable[[list[Bar]], RunSpec] | None,
-) -> tuple[NullResult, NullResult]:
-    """Tiers 2 and 3, which both rerun the real engine."""
     # Tier 2 — full-engine faithfulness check, observed = the engine's walk-forward OOS Sharpe.
     tier2 = full_engine_null(
         bars,
@@ -370,7 +319,54 @@ def _engine_nulls(
         dividends=dividends,
         spec_for_path=tier2_spec_for_path if params.tier2_mode == "model" else None,
     )
-    return tier2, tier3
+    divergence = _convention_divergence(bars, price_returns, surrogate, oos_idx, safe_sharpe)
+    nulls = (
+        _tier1_summary(
+            tier1,
+            tier2_passed=tier2.passed,
+            divergence=divergence,
+            tolerance=params.tier1_divergence_tol,
+        ),
+        _null_summary("full_engine", tier2),
+        _null_summary("bar_permutation", tier3),
+    )
+    return nulls, tier1.null, tier2.null, tier3.null
+
+
+def _returns_level_null(
+    price_returns: FloatArray,
+    surrogate: Surrogate,
+    params: GauntletParams,
+    statistic: Statistic,
+    periods_per_year: int,
+    seed: int,
+) -> NullResult:
+    """The Tier-1 draw, by the chosen null model."""
+    # Tier 1 — cheap returns-level null: the strategy's surrogate on synthetic return paths.
+    # "bootstrap" resamples observed returns; "student_t"/"garch" draw fat-tailed paths.
+    # The statistic is scored on the walk-forward OOS index window (not the full sample), so
+    # Tier-1's observed measures the same window as Tier-2 and every other gate.
+    if params.null_model == "bootstrap":
+        return randomized_price_null(
+            price_returns,
+            surrogate,
+            statistic=statistic,
+            n_paths=params.tier1_paths,
+            block=params.mean_block,
+            threshold=params.threshold,
+            periods_per_year=periods_per_year,
+            seed=seed,
+        )
+    return parametric_price_null(
+        price_returns,
+        surrogate,
+        model=params.null_model,
+        statistic=statistic,
+        n_paths=params.tier1_paths,
+        threshold=params.threshold,
+        periods_per_year=periods_per_year,
+        seed=seed,
+    )
 
 
 def _verdict_summary(

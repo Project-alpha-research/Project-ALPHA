@@ -81,23 +81,8 @@ def _echo_reading(manifest: dict[str, Any], plain: bool) -> None:
         typer.echo(text)
 
 
-def report(
-    run_id: str,
-    json_out: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Print a plain summary of the stored result for RUN_ID (any run type)."""
-    settings = AlphaSettings()
-    manifest = _find_manifest(settings.data_dir, run_id)
-    if manifest is None:
-        raise typer.BadParameter(
-            f"no run {run_id!r} under {settings.data_dir} ({'/'.join(RUN_DIRS)})"
-        )
-    if json_out:
-        rdir = Path(manifest.pop("__dir"))
-        verify_manifest_artifacts(rdir, manifest)
-        _echo_json(manifest)
-        return
-
+def _echo_header(run_id: str, manifest: dict[str, Any]) -> None:
+    """The run line, then the research-gate watermark when the run carries one."""
     metadata = manifest.get("metadata", {})
     symbol = metadata.get("symbol") or manifest.get("symbol")
     symbols = manifest.get("symbols") or manifest.get("universe")
@@ -114,87 +99,98 @@ def report(
         # permanently watermarked EXPLORATORY / RESEARCH GATE NOT COMPLETED.
         typer.secho(str(research_gate["watermark"]), fg=typer.colors.YELLOW, bold=True)
 
-    if manifest.get("command") in ("forecast_run", "forecast_eval"):  # Kronos forecasting
-        model = manifest.get("model") or {}
-        params = manifest.get("params") or {}
-        typer.echo(
-            f"model: {model.get('model_id')}@{model.get('model_revision')} "
-            f"device={model.get('device')} determinism={model.get('determinism')}"
-        )
-        typer.echo(
-            f"params: context={params.get('context')} horizon={params.get('horizon')} "
-            f"samples={params.get('samples')} seed={params.get('seed')}"
-        )
-        typer.echo(_forecast_use(manifest))
-        if isinstance(summary := manifest.get("summary"), dict):
+
+def _echo_forecast_run(manifest: dict[str, Any]) -> None:
+    """A Kronos forecast run or evaluation: model, params, use, summaries and overlap."""
+    model = manifest.get("model") or {}
+    params = manifest.get("params") or {}
+    typer.echo(
+        f"model: {model.get('model_id')}@{model.get('model_revision')} "
+        f"device={model.get('device')} determinism={model.get('determinism')}"
+    )
+    typer.echo(
+        f"params: context={params.get('context')} horizon={params.get('horizon')} "
+        f"samples={params.get('samples')} seed={params.get('seed')}"
+    )
+    typer.echo(_forecast_use(manifest))
+    if isinstance(summary := manifest.get("summary"), dict):
+        typer.echo("summary: " + ", ".join(f"{k}={_fmt(v)}" for k, v in sorted(summary.items())))
+    for key, split_label in (
+        ("summary_pre_cutoff", "pre-cutoff"),
+        ("summary_post_cutoff", "post-cutoff"),
+    ):
+        split = manifest.get(key)
+        if isinstance(split, dict):
             typer.echo(
-                "summary: " + ", ".join(f"{k}={_fmt(v)}" for k, v in sorted(summary.items()))
+                f"{split_label}: " + ", ".join(f"{k}={_fmt(v)}" for k, v in sorted(split.items()))
             )
-        for key, split_label in (
-            ("summary_pre_cutoff", "pre-cutoff"),
-            ("summary_post_cutoff", "post-cutoff"),
-        ):
-            split = manifest.get(key)
-            if isinstance(split, dict):
-                typer.echo(
-                    f"{split_label}: "
-                    + ", ".join(f"{k}={_fmt(v)}" for k, v in sorted(split.items()))
-                )
-        pretrain = manifest.get("pretrain") or {}
-        if pretrain.get("overlap"):
-            typer.secho(
-                f"PRETRAIN OVERLAP: window {pretrain.get('overlap_start')}"
-                f"..{pretrain.get('overlap_end')} <= assumed cutoff {pretrain.get('cutoff')} "
-                f"— results may be memorized (ADR-0009)",
-                fg=typer.colors.YELLOW,
-            )
-    forecast_block = manifest.get("forecast")
-    if isinstance(forecast_block, dict):  # kronos strategy runs (backtest/validate)
-        fmodel = forecast_block.get("model") or {}
-        typer.echo(
-            f"forecast model: {fmodel.get('model_id')}@{fmodel.get('model_revision')} "
-            f"cache={forecast_block.get('cache_key')} "
-            f"tier2={forecast_block.get('tier2_policy', 'n/a')}"
+    pretrain = manifest.get("pretrain") or {}
+    if pretrain.get("overlap"):
+        typer.secho(
+            f"PRETRAIN OVERLAP: window {pretrain.get('overlap_start')}"
+            f"..{pretrain.get('overlap_end')} <= assumed cutoff {pretrain.get('cutoff')} "
+            f"— results may be memorized (ADR-0009)",
+            fg=typer.colors.YELLOW,
         )
-        fp = forecast_block.get("pretrain") or {}
-        if fp.get("overlap"):
-            typer.secho(
-                f"PRETRAIN OVERLAP: forecasts consumed bars <= assumed cutoff "
-                f"{fp.get('cutoff')} — results may be memorized (ADR-0009)",
-                fg=typer.colors.YELLOW,
-            )
-    if manifest.get("command") == "propfirm":  # prop-firm Monte Carlo run
-        rules = manifest.get("rules", {})
-        typer.echo(f"prop-firm: {manifest.get('firm')} (source {manifest.get('source')})")
-        typer.echo(
-            f"rules: account ${_fmt(rules.get('account_size'))}, "
-            f"target ${_fmt(rules.get('profit_target'))}, "
-            f"max-dd ${_fmt(rules.get('max_drawdown'))}"
-        )
-    if manifest.get("command") in {"monte_carlo_classical", "monte_carlo_kronos"}:
-        from alpha_cli import _mc_reading
 
-        folder = Path(manifest["__dir"])
-        if all((folder / name).is_file() for name in _mc_reading.READS):
-            _mc_reading.echo_stored(folder, manifest)
-        for text in monte_carlo_lines(manifest):
-            typer.echo(text)
-    if manifest.get("command") == "ml_replay":  # a stored model run: the reading in plain words
-        from alpha_cli.ml_glosses import number_lines
-        from alpha_cli.ml_reading import fold_table, ml_reading, read_folds
 
-        rdir = Path(manifest["__dir"])
-        typer.echo(ml_reading(settings.data_dir, rdir, manifest)["sentence"])
-        typer.echo("\n".join(fold_table(read_folds(rdir))))
-        typer.echo("Numbers:\n" + "\n".join(f"  {line}" for line in number_lines(manifest)))
-        typer.echo(
-            f"The replay placed {manifest['orders']} orders and filled {manifest['fills']}; "
-            f"{manifest['rejected']} were rejected. The account ended at "
-            f"{_fmt(manifest['final_equity'])}."
+def _echo_forecast_model(forecast_block: dict[str, Any]) -> None:
+    """The forecast model behind a Kronos strategy run (backtest/validate)."""
+    fmodel = forecast_block.get("model") or {}
+    typer.echo(
+        f"forecast model: {fmodel.get('model_id')}@{fmodel.get('model_revision')} "
+        f"cache={forecast_block.get('cache_key')} "
+        f"tier2={forecast_block.get('tier2_policy', 'n/a')}"
+    )
+    fp = forecast_block.get("pretrain") or {}
+    if fp.get("overlap"):
+        typer.secho(
+            f"PRETRAIN OVERLAP: forecasts consumed bars <= assumed cutoff "
+            f"{fp.get('cutoff')} — results may be memorized (ADR-0009)",
+            fg=typer.colors.YELLOW,
         )
-        return
-    plain = isinstance(manifest.get("verdict"), dict)
-    _echo_reading(manifest, plain)
+
+
+def _echo_propfirm(manifest: dict[str, Any]) -> None:
+    """The firm and account rules of a prop-firm Monte Carlo run."""
+    rules = manifest.get("rules", {})
+    typer.echo(f"prop-firm: {manifest.get('firm')} (source {manifest.get('source')})")
+    typer.echo(
+        f"rules: account ${_fmt(rules.get('account_size'))}, "
+        f"target ${_fmt(rules.get('profit_target'))}, "
+        f"max-dd ${_fmt(rules.get('max_drawdown'))}"
+    )
+
+
+def _echo_monte_carlo(manifest: dict[str, Any]) -> None:
+    """The stored Monte Carlo reading, when its files are there, then its lines."""
+    from alpha_cli import _mc_reading
+
+    folder = Path(manifest["__dir"])
+    if all((folder / name).is_file() for name in _mc_reading.READS):
+        _mc_reading.echo_stored(folder, manifest)
+    for text in monte_carlo_lines(manifest):
+        typer.echo(text)
+
+
+def _echo_ml_replay(data_dir: Path, manifest: dict[str, Any]) -> None:
+    """A stored model run: the reading in plain words."""
+    from alpha_cli.ml_glosses import number_lines
+    from alpha_cli.ml_reading import fold_table, ml_reading, read_folds
+
+    rdir = Path(manifest["__dir"])
+    typer.echo(ml_reading(data_dir, rdir, manifest)["sentence"])
+    typer.echo("\n".join(fold_table(read_folds(rdir))))
+    typer.echo("Numbers:\n" + "\n".join(f"  {line}" for line in number_lines(manifest)))
+    typer.echo(
+        f"The replay placed {manifest['orders']} orders and filled {manifest['fills']}; "
+        f"{manifest['rejected']} were rejected. The account ended at "
+        f"{_fmt(manifest['final_equity'])}."
+    )
+
+
+def _echo_statistics(manifest: dict[str, Any], plain: bool) -> None:
+    """Metrics, scalar statistics, folds, nulls and intervals."""
     if "oos_metrics" in manifest and not plain:
         metrics = ", ".join(f"{k}={_fmt(v)}" for k, v in sorted(manifest["oos_metrics"].items()))
         typer.echo(f"OOS metrics: {metrics}")
@@ -204,7 +200,8 @@ def report(
     for key in ("psr", "dsr", "best_sharpe"):
         val = manifest.get(key)
         # Only scalar values here; a dict-valued `dsr` (gauntlet/optim) is rendered by the block
-        # loop below — printing it here would emit a spurious, contradictory `dsr: n/a` line.
+        # loop in `_echo_details` — printing it here would emit a spurious, contradictory
+        # `dsr: n/a` line.
         if isinstance(val, int | float) and not isinstance(val, bool):
             typer.echo(f"{key}: {_fmt(val)}")
     if manifest.get("folds") and not plain:
@@ -220,6 +217,10 @@ def report(
             f"CI[{c['metric']}]: {_fmt(c['point'])} [{_fmt(c['lower'])}, {_fmt(c['upper'])}] "
             f"@ {_fmt(c['confidence'])}"
         )
+
+
+def _echo_details(manifest: dict[str, Any], plain: bool) -> None:
+    """Verdict blocks, best config, portfolio legs, gates and order counts."""
     for key in ("dsr", "pbo", "spa", "reality_check"):  # optim verdict blocks (nested dicts)
         block = manifest.get(key)
         if isinstance(block, dict) and not plain:
@@ -243,6 +244,42 @@ def report(
             f"rejected={manifest.get('rejected', 0)} "
             f"final_equity={_fmt(manifest.get('final_equity'))}"
         )
+
+
+def report(
+    run_id: str,
+    json_out: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Print a plain summary of the stored result for RUN_ID (any run type)."""
+    settings = AlphaSettings()
+    manifest = _find_manifest(settings.data_dir, run_id)
+    if manifest is None:
+        raise typer.BadParameter(
+            f"no run {run_id!r} under {settings.data_dir} ({'/'.join(RUN_DIRS)})"
+        )
+    if json_out:
+        rdir = Path(manifest.pop("__dir"))
+        verify_manifest_artifacts(rdir, manifest)
+        _echo_json(manifest)
+        return
+
+    _echo_header(run_id, manifest)
+    if manifest.get("command") in ("forecast_run", "forecast_eval"):  # Kronos forecasting
+        _echo_forecast_run(manifest)
+    forecast_block = manifest.get("forecast")
+    if isinstance(forecast_block, dict):  # kronos strategy runs (backtest/validate)
+        _echo_forecast_model(forecast_block)
+    if manifest.get("command") == "propfirm":  # prop-firm Monte Carlo run
+        _echo_propfirm(manifest)
+    if manifest.get("command") in {"monte_carlo_classical", "monte_carlo_kronos"}:
+        _echo_monte_carlo(manifest)
+    if manifest.get("command") == "ml_replay":
+        _echo_ml_replay(settings.data_dir, manifest)
+        return
+    plain = isinstance(manifest.get("verdict"), dict)
+    _echo_reading(manifest, plain)
+    _echo_statistics(manifest, plain)
+    _echo_details(manifest, plain)
     tearsheet = Path(manifest["__dir"]) / "tearsheet.html"
     if tearsheet.exists():
         typer.echo(f"tear sheet: {tearsheet}")

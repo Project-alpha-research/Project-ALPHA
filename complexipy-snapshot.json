@@ -1,15 +1,5 @@
 [
   {
-    "path": "packages/alpha-backtest/src/alpha_backtest/portfolio_replay.py",
-    "file_name": "portfolio_replay.py",
-    "functions": [
-      {
-        "name": "run_weight_replay",
-        "complexity": 99
-      }
-    ]
-  },
-  {
     "path": "packages/alpha-data/src/alpha_data/adapters/alpaca_adapter.py",
     "file_name": "alpaca_adapter.py",
     "functions": [
@@ -30,16 +20,6 @@
       {
         "name": "_screen_factors",
         "complexity": 69
-      }
-    ]
-  },
-  {
-    "path": "apps/alpha-cli/src/alpha_cli/report_cmds.py",
-    "file_name": "report_cmds.py",
-    "functions": [
-      {
-        "name": "report",
-        "complexity": 73
       }
     ]
   },

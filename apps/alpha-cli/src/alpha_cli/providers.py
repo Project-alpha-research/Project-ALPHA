@@ -182,6 +182,135 @@ def _definition(
     )
 
 
+def _yfinance_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """Yahoo Finance: an unofficial endpoint, for audit only."""
+    return _definition(
+        provider_id="yfinance",
+        label="Yahoo Finance (yfinance)",
+        capabilities=("historical_bars", "corporate_actions"),
+        module="yfinance",
+        network_required=True,
+        credential_names=(),
+        options={},
+        limitations=(
+            "Unofficial public endpoint; availability and throttling are vendor-controlled.",
+            "Daily history only in ALPHA; raw prices are reconstructed from adjusted rows.",
+            "Index series (^VIX, ^TNX, DX-Y.NYB) are regime context, not tradables.",
+        ),
+        asset_classes=("stock", "etf", "index"),
+        timeframes=("1D",),
+        research_authority=False,
+        budget_tier="free_audit_only",
+        factory=YFinanceAdapter,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
+def _ccxt_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """CCXT: public daily crypto history from a chosen exchange."""
+    return _definition(
+        provider_id="ccxt",
+        label="CCXT Historical Crypto",
+        capabilities=("historical_bars",),
+        module="ccxt",
+        network_required=True,
+        credential_names=(),
+        options={
+            "exchange": ProviderOption(
+                label="Exchange",
+                choices=SUPPORTED_CCXT_EXCHANGES,
+                default="coinbase",
+            )
+        },
+        limitations=(
+            "Public daily OHLCV only; exchange retention and rate limits vary.",
+            "No corporate actions; the current incomplete UTC candle is excluded.",
+        ),
+        asset_classes=("crypto",),
+        timeframes=("1D",),
+        research_authority=True,
+        budget_tier="free_public",
+        factory=CCXTAdapter,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
+def _stooq_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """Stooq: provider-adjusted stock and ETF history, for audit only."""
+    return _definition(
+        provider_id="stooq",
+        label="Stooq",
+        capabilities=("historical_bars",),
+        module="alpha_data.adapters.stooq_adapter",
+        network_required=True,
+        credential_names=(),
+        options={},
+        limitations=(
+            "Provider-adjusted prices with no separate corporate-action history.",
+            "The public CSV endpoint can be blocked by anti-bot or per-IP gates.",
+        ),
+        asset_classes=("stock", "etf"),
+        timeframes=("1D",),
+        research_authority=False,
+        budget_tier="free_audit_only",
+        factory=StooqAdapter,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
+def _tiingo_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """Tiingo: end-of-day stock and ETF history."""
+    return _definition(
+        provider_id="tiingo",
+        label="Tiingo End-of-Day",
+        capabilities=("historical_bars", "corporate_actions"),
+        module="alpha_data.adapters.tiingo_adapter",
+        network_required=True,
+        credential_names=("ALPHA_TIINGO_API_KEY",),
+        options={
+            "asset_class": ProviderOption(
+                label="Asset class",
+                choices=("stock", "etf"),
+                default="stock",
+            )
+        },
+        limitations=(
+            "Internal-use EOD data; the free tier is limited to 500 unique symbols per month.",
+            "Daily research only; provider data is never called directly from the browser.",
+        ),
+        asset_classes=("stock", "etf"),
+        timeframes=("1D",),
+        research_authority=True,
+        budget_tier="free_500_symbols",
+        factory=TiingoAdapter,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
 def _alpaca_definition(
     environ: Mapping[str, str],
     module_available: ModuleAvailable,
@@ -219,6 +348,204 @@ def _alpaca_definition(
     )
 
 
+def _binance_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """Binance: public market data only, never execution."""
+    return _definition(
+        provider_id="binance",
+        label="Binance Native Market Data + Local Sandbox Paper",
+        capabilities=(
+            "crypto_market_bars",
+            "crypto_trades",
+            "crypto_aggregate_trades",
+            "crypto_book_snapshots",
+            "live_bars",
+            "live_quotes",
+        ),
+        module="nautilus_trader.adapters.binance",
+        network_required=True,
+        credential_names=(),
+        options={},
+        limitations=(
+            "Native public archives/REST are the CEX spot/futures history authority; spot, "
+            "USD-M, and COIN-M identities remain distinct.",
+            "Public Binance market data only; ALPHA never constructs Binance execution.",
+        ),
+        asset_classes=("crypto",),
+        timeframes=("live", "1D"),
+        research_authority=False,
+        budget_tier="free_public",
+        factory=None,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
+def _bybit_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """Bybit: public derivatives and options data."""
+    return _definition(
+        provider_id="bybit",
+        label="Bybit Public Derivatives and Options",
+        capabilities=(
+            "crypto_funding",
+            "crypto_open_interest",
+            "crypto_long_short_ratio",
+            "crypto_mark_bars",
+            "crypto_index_bars",
+            "crypto_premium_bars",
+            "crypto_option_instruments",
+            "crypto_option_quotes",
+            "crypto_historical_volatility",
+        ),
+        module="alpha_data.crypto.providers.bybit",
+        network_required=True,
+        credential_names=(),
+        options={},
+        limitations=(
+            "Public market data only; no Bybit account, credential, order, or execution path.",
+            "Family-scoped authority for advanced derivatives/options only; venue prices, "
+            "linear/inverse units, and USD/USDT/USDC identities remain distinct.",
+            "Historical volatility is hourly and provider-limited; option chains are "
+            "point-in-time snapshots, not reconstructed history.",
+        ),
+        asset_classes=("crypto",),
+        timeframes=("5m", "1h", "1D", "snapshot"),
+        research_authority=True,
+        budget_tier="free_public",
+        factory=None,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
+def _coingecko_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """CoinGecko: asset identity and market reference."""
+    return _definition(
+        provider_id="coingecko",
+        label="CoinGecko Demo Asset and Market Reference",
+        capabilities=("crypto_asset_metadata", "crypto_market_reference"),
+        module="alpha_data.crypto.providers.coingecko",
+        network_required=True,
+        credential_names=("ALPHA_COINGECKO_API_KEY",),
+        options={},
+        limitations=(
+            "Asset identity and broad market reference only; never execution-price evidence.",
+            "Demo quotas apply; detailed metadata is limited to tracked or requested assets.",
+        ),
+        asset_classes=("crypto",),
+        timeframes=("1D", "snapshot"),
+        research_authority=True,
+        budget_tier="free_demo",
+        factory=None,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
+def _geckoterminal_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """GeckoTerminal: public DEX pool data."""
+    return _definition(
+        provider_id="geckoterminal",
+        label="GeckoTerminal Public DEX Data",
+        capabilities=("crypto_dex_pools", "crypto_dex_ohlcv", "crypto_dex_transactions"),
+        module="alpha_data.crypto.providers.geckoterminal",
+        network_required=True,
+        credential_names=(),
+        options={},
+        limitations=(
+            "Keyless public pool observations are manipulable and require explicit quality checks.",
+            "Only reviewed networks and exact owner-requested pool history are acquired; "
+            "the immutable receipt records the pool and no all-pool mirror exists.",
+        ),
+        asset_classes=("crypto",),
+        timeframes=("1m", "1h", "1D", "snapshot"),
+        research_authority=True,
+        budget_tier="free_public",
+        factory=None,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
+def _coinmetrics_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """Coin Metrics: community network data."""
+    return _definition(
+        provider_id="coinmetrics",
+        label="Coin Metrics Community Network Data",
+        capabilities=("crypto_onchain_metrics",),
+        module="alpha_data.crypto.providers.coinmetrics",
+        network_required=True,
+        credential_names=(),
+        options={},
+        limitations=(
+            "Community catalog availability is authoritative; unsupported metrics fail closed.",
+            "Provider status and revisions are preserved; reference metrics do not replace "
+            "CoinGecko.",
+        ),
+        asset_classes=("crypto",),
+        timeframes=("1D",),
+        research_authority=True,
+        budget_tier="free_community",
+        factory=None,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
+def _defillama_definition(
+    environ: Mapping[str, str],
+    module_available: ModuleAvailable,
+    verification: Mapping[str, object],
+) -> ProviderDefinition:
+    """DefiLlama: chain TVL as a supplemental research family."""
+    return _definition(
+        provider_id="defillama",
+        label="DefiLlama Chain TVL",
+        capabilities=("crypto_defi_tvl",),
+        module="alpha_data.crypto.providers.defillama",
+        network_required=True,
+        credential_names=(),
+        options={},
+        limitations=(
+            "Keyless public API; one chain-day TVL series per request; supplemental research "
+            "family only (ADR-0036), never validation or execution-price evidence.",
+            "A day's TVL is available only after that UTC day closes.",
+        ),
+        asset_classes=("crypto",),
+        timeframes=("1D",),
+        research_authority=True,
+        budget_tier="free_public",
+        factory=None,
+        environ=environ,
+        module_available=module_available,
+        verification=verification,
+    )
+
+
 def provider_definitions(
     *,
     environ: Mapping[str, str] | None = None,
@@ -241,255 +568,17 @@ def provider_definitions(
         return last_check_status(data_dir, provider_id)
 
     providers = (
-        _definition(
-            provider_id="yfinance",
-            label="Yahoo Finance (yfinance)",
-            capabilities=("historical_bars", "corporate_actions"),
-            module="yfinance",
-            network_required=True,
-            credential_names=(),
-            options={},
-            limitations=(
-                "Unofficial public endpoint; availability and throttling are vendor-controlled.",
-                "Daily history only in ALPHA; raw prices are reconstructed from adjusted rows.",
-                "Index series (^VIX, ^TNX, DX-Y.NYB) are regime context, not tradables.",
-            ),
-            asset_classes=("stock", "etf", "index"),
-            timeframes=("1D",),
-            research_authority=False,
-            budget_tier="free_audit_only",
-            factory=YFinanceAdapter,
-            environ=env,
-            module_available=module_available,
-            verification=verification("yfinance"),
-        ),
-        _definition(
-            provider_id="ccxt",
-            label="CCXT Historical Crypto",
-            capabilities=("historical_bars",),
-            module="ccxt",
-            network_required=True,
-            credential_names=(),
-            options={
-                "exchange": ProviderOption(
-                    label="Exchange",
-                    choices=SUPPORTED_CCXT_EXCHANGES,
-                    default="coinbase",
-                )
-            },
-            limitations=(
-                "Public daily OHLCV only; exchange retention and rate limits vary.",
-                "No corporate actions; the current incomplete UTC candle is excluded.",
-            ),
-            asset_classes=("crypto",),
-            timeframes=("1D",),
-            research_authority=True,
-            budget_tier="free_public",
-            factory=CCXTAdapter,
-            environ=env,
-            module_available=module_available,
-            verification=verification("ccxt"),
-        ),
-        _definition(
-            provider_id="stooq",
-            label="Stooq",
-            capabilities=("historical_bars",),
-            module="alpha_data.adapters.stooq_adapter",
-            network_required=True,
-            credential_names=(),
-            options={},
-            limitations=(
-                "Provider-adjusted prices with no separate corporate-action history.",
-                "The public CSV endpoint can be blocked by anti-bot or per-IP gates.",
-            ),
-            asset_classes=("stock", "etf"),
-            timeframes=("1D",),
-            research_authority=False,
-            budget_tier="free_audit_only",
-            factory=StooqAdapter,
-            environ=env,
-            module_available=module_available,
-            verification=verification("stooq"),
-        ),
-        _definition(
-            provider_id="tiingo",
-            label="Tiingo End-of-Day",
-            capabilities=("historical_bars", "corporate_actions"),
-            module="alpha_data.adapters.tiingo_adapter",
-            network_required=True,
-            credential_names=("ALPHA_TIINGO_API_KEY",),
-            options={
-                "asset_class": ProviderOption(
-                    label="Asset class",
-                    choices=("stock", "etf"),
-                    default="stock",
-                )
-            },
-            limitations=(
-                "Internal-use EOD data; the free tier is limited to 500 unique symbols per month.",
-                "Daily research only; provider data is never called directly from the browser.",
-            ),
-            asset_classes=("stock", "etf"),
-            timeframes=("1D",),
-            research_authority=True,
-            budget_tier="free_500_symbols",
-            factory=TiingoAdapter,
-            environ=env,
-            module_available=module_available,
-            verification=verification("tiingo"),
-        ),
+        _yfinance_definition(env, module_available, verification("yfinance")),
+        _ccxt_definition(env, module_available, verification("ccxt")),
+        _stooq_definition(env, module_available, verification("stooq")),
+        _tiingo_definition(env, module_available, verification("tiingo")),
         _alpaca_definition(env, module_available, verification("alpaca")),
-        _definition(
-            provider_id="binance",
-            label="Binance Native Market Data + Local Sandbox Paper",
-            capabilities=(
-                "crypto_market_bars",
-                "crypto_trades",
-                "crypto_aggregate_trades",
-                "crypto_book_snapshots",
-                "live_bars",
-                "live_quotes",
-            ),
-            module="nautilus_trader.adapters.binance",
-            network_required=True,
-            credential_names=(),
-            options={},
-            limitations=(
-                "Native public archives/REST are the CEX spot/futures history authority; spot, "
-                "USD-M, and COIN-M identities remain distinct.",
-                "Public Binance market data only; ALPHA never constructs Binance execution.",
-            ),
-            asset_classes=("crypto",),
-            timeframes=("live", "1D"),
-            research_authority=False,
-            budget_tier="free_public",
-            factory=None,
-            environ=env,
-            module_available=module_available,
-            verification=verification("binance"),
-        ),
-        _definition(
-            provider_id="bybit",
-            label="Bybit Public Derivatives and Options",
-            capabilities=(
-                "crypto_funding",
-                "crypto_open_interest",
-                "crypto_long_short_ratio",
-                "crypto_mark_bars",
-                "crypto_index_bars",
-                "crypto_premium_bars",
-                "crypto_option_instruments",
-                "crypto_option_quotes",
-                "crypto_historical_volatility",
-            ),
-            module="alpha_data.crypto.providers.bybit",
-            network_required=True,
-            credential_names=(),
-            options={},
-            limitations=(
-                "Public market data only; no Bybit account, credential, order, or execution path.",
-                "Family-scoped authority for advanced derivatives/options only; venue prices, "
-                "linear/inverse units, and USD/USDT/USDC identities remain distinct.",
-                "Historical volatility is hourly and provider-limited; option chains are "
-                "point-in-time snapshots, not reconstructed history.",
-            ),
-            asset_classes=("crypto",),
-            timeframes=("5m", "1h", "1D", "snapshot"),
-            research_authority=True,
-            budget_tier="free_public",
-            factory=None,
-            environ=env,
-            module_available=module_available,
-            verification=verification("bybit"),
-        ),
-        _definition(
-            provider_id="coingecko",
-            label="CoinGecko Demo Asset and Market Reference",
-            capabilities=("crypto_asset_metadata", "crypto_market_reference"),
-            module="alpha_data.crypto.providers.coingecko",
-            network_required=True,
-            credential_names=("ALPHA_COINGECKO_API_KEY",),
-            options={},
-            limitations=(
-                "Asset identity and broad market reference only; never execution-price evidence.",
-                "Demo quotas apply; detailed metadata is limited to tracked or requested assets.",
-            ),
-            asset_classes=("crypto",),
-            timeframes=("1D", "snapshot"),
-            research_authority=True,
-            budget_tier="free_demo",
-            factory=None,
-            environ=env,
-            module_available=module_available,
-            verification=verification("coingecko"),
-        ),
-        _definition(
-            provider_id="geckoterminal",
-            label="GeckoTerminal Public DEX Data",
-            capabilities=("crypto_dex_pools", "crypto_dex_ohlcv", "crypto_dex_transactions"),
-            module="alpha_data.crypto.providers.geckoterminal",
-            network_required=True,
-            credential_names=(),
-            options={},
-            limitations=(
-                "Keyless public pool observations are manipulable and require explicit quality "
-                "checks.",
-                "Only reviewed networks and exact owner-requested pool history are acquired; "
-                "the immutable receipt records the pool and no all-pool mirror exists.",
-            ),
-            asset_classes=("crypto",),
-            timeframes=("1m", "1h", "1D", "snapshot"),
-            research_authority=True,
-            budget_tier="free_public",
-            factory=None,
-            environ=env,
-            module_available=module_available,
-            verification=verification("geckoterminal"),
-        ),
-        _definition(
-            provider_id="coinmetrics",
-            label="Coin Metrics Community Network Data",
-            capabilities=("crypto_onchain_metrics",),
-            module="alpha_data.crypto.providers.coinmetrics",
-            network_required=True,
-            credential_names=(),
-            options={},
-            limitations=(
-                "Community catalog availability is authoritative; unsupported metrics fail closed.",
-                "Provider status and revisions are preserved; reference metrics do not replace "
-                "CoinGecko.",
-            ),
-            asset_classes=("crypto",),
-            timeframes=("1D",),
-            research_authority=True,
-            budget_tier="free_community",
-            factory=None,
-            environ=env,
-            module_available=module_available,
-            verification=verification("coinmetrics"),
-        ),
-        _definition(
-            provider_id="defillama",
-            label="DefiLlama Chain TVL",
-            capabilities=("crypto_defi_tvl",),
-            module="alpha_data.crypto.providers.defillama",
-            network_required=True,
-            credential_names=(),
-            options={},
-            limitations=(
-                "Keyless public API; one chain-day TVL series per request; supplemental research "
-                "family only (ADR-0036), never validation or execution-price evidence.",
-                "A day's TVL is available only after that UTC day closes.",
-            ),
-            asset_classes=("crypto",),
-            timeframes=("1D",),
-            research_authority=True,
-            budget_tier="free_public",
-            factory=None,
-            environ=env,
-            module_available=module_available,
-            verification=verification("defillama"),
-        ),
+        _binance_definition(env, module_available, verification("binance")),
+        _bybit_definition(env, module_available, verification("bybit")),
+        _coingecko_definition(env, module_available, verification("coingecko")),
+        _geckoterminal_definition(env, module_available, verification("geckoterminal")),
+        _coinmetrics_definition(env, module_available, verification("coinmetrics")),
+        _defillama_definition(env, module_available, verification("defillama")),
     )
     if len(ids := [provider.id for provider in providers]) != len(set(ids)):
         raise RuntimeError(f"duplicate provider ids: {ids}")

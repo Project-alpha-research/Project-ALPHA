@@ -12,7 +12,8 @@ from pathlib import Path
 import polars as pl
 import typer
 
-from alpha_cli._runner import _calendar_for, combine_source_fingerprints
+from alpha_cli._run_bar_store import _calendar_for
+from alpha_cli._runner import combine_source_fingerprints
 from alpha_cli.spine.setup_costs import EQUITY_PROVIDERS
 from alpha_cli.spine.stores import _stores, resolve_asset
 from alpha_core import DataError, UniverseMembership

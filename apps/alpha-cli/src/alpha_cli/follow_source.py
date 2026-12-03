@@ -343,13 +343,13 @@ def calendar_guard(calendar: str | None) -> Iterator[None]:
 def market_calendar(home: Path, asset: str) -> str:
     """The exchange calendar of the stored daily bars of `asset`; "" for a market that trades
     every day. `follow start` seals it in the start entry: only that sets the journal deadlines."""
-    from alpha_cli import _runner
+    from alpha_cli import _run_bar_store
     from alpha_cli.spine.stores import resolve_asset
     from alpha_data.timeframe import DAILY
 
     resolved = resolve_asset(asset, data_dir=home)
     try:
-        found = _runner._bar_store(
+        found = _run_bar_store._bar_store(
             resolved.symbol,
             data_dir=resolved.data_dir,
             snapshot_id=None,

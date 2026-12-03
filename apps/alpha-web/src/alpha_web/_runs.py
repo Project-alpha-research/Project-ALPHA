@@ -503,6 +503,154 @@ def native_tearsheet(run_id: str, *, data_dir: Path, point_limit: int = 2_000) -
     )
 
 
+def _unavailable_native_tearsheet(point_limit: int, provenance: dict[str, Any]) -> dict[str, Any]:
+    empty_bound = {"original": 0, "returned": 0, "truncated": False, "sampling": "all"}
+    empty_bounds = {
+        "point_limit": point_limit,
+        "qq": dict(empty_bound),
+        "rolling": dict(empty_bound),
+        "exposure_turnover": dict(empty_bound),
+        "benchmark": dict(empty_bound),
+    }
+    return {
+        "available": False,
+        "calendar_returns": [],
+        "yearly_returns": [],
+        "histogram": [],
+        "qq": [],
+        "rolling": [],
+        "exposure_turnover": [],
+        "benchmark": [],
+        "trade_statistics": [],
+        "exposure_available": False,
+        "turnover_available": False,
+        "benchmark_available": False,
+        "trade_statistics_available": False,
+        "provenance": provenance,
+        "bounds": empty_bounds,
+    }
+
+
+def _calendar_return_points(month_rows: pl.DataFrame) -> list[dict[str, Any]]:
+    return [
+        {
+            "year": int(row["year"]),
+            "month": int(row["month"]),
+            "return_value": float(row["return_value"]),
+        }
+        for row in month_rows.iter_rows(named=True)
+    ]
+
+
+def _yearly_return_points(year_rows: pl.DataFrame) -> list[dict[str, Any]]:
+    return [
+        {"year": int(row["year"]), "return_value": float(row["return_value"])}
+        for row in year_rows.iter_rows(named=True)
+    ]
+
+
+def _histogram_points(histogram_rows: pl.DataFrame) -> list[dict[str, Any]]:
+    return [
+        {
+            "left": float(row["left"]),
+            "right": float(row["right"]),
+            "count": int(row["count"]),
+        }
+        for row in histogram_rows.iter_rows(named=True)
+    ]
+
+
+def _qq_points(qq_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "probability": float(row["probability"]),
+            "theoretical": float(row["theoretical"]),
+            "sample": float(row["sample"]),
+        }
+        for row in qq_rows
+    ]
+
+
+def _exposure_fields(row: dict[str, Any]) -> dict[str, Any]:
+    """The exposure and turnover fields that rolling and exposure rows share."""
+    return {
+        "gross_exposure": (
+            float(row["gross_exposure"]) if row.get("gross_exposure") is not None else None
+        ),
+        "net_exposure": (
+            float(row["net_exposure"]) if row.get("net_exposure") is not None else None
+        ),
+        "turnover": (float(row["turnover"]) if row.get("turnover") is not None else None),
+        "exposure_available": row.get("exposure_available") is True,
+        "turnover_available": row.get("turnover_available") is True,
+    }
+
+
+def _rolling_points(rolling_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "ts": row["ts"].timestamp(),
+            "window": int(row["window"]),
+            "return_value": float(row["return_value"]),
+            "volatility": float(row["volatility"]),
+            "sharpe": float(row["sharpe"]) if row["sharpe"] is not None else None,
+            **_exposure_fields(row),
+        }
+        for row in rolling_rows
+    ]
+
+
+def _exposure_turnover_points(exposure_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "start_ts": row["start_ts"].timestamp(),
+            "end_ts": row["end_ts"].timestamp(),
+            **_exposure_fields(row),
+            "exposure_unavailable_reason": row.get("exposure_unavailable_reason"),
+            "turnover_unavailable_reason": row.get("turnover_unavailable_reason"),
+        }
+        for row in exposure_rows
+    ]
+
+
+def _benchmark_points(benchmark_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "ts": row["ts"].timestamp(),
+            "strategy_equity": float(row["strategy_equity"]),
+            "benchmark_equity": (
+                float(row["benchmark_equity"]) if row.get("benchmark_equity") is not None else None
+            ),
+            "strategy_return": (
+                float(row["strategy_return"]) if row.get("strategy_return") is not None else None
+            ),
+            "benchmark_return": (
+                float(row["benchmark_return"]) if row.get("benchmark_return") is not None else None
+            ),
+            "excess_return": (
+                float(row["excess_return"]) if row.get("excess_return") is not None else None
+            ),
+            "available": row.get("available") is True,
+            "benchmark_kind": row.get("benchmark_kind"),
+            "unavailable_reason": row.get("unavailable_reason"),
+        }
+        for row in benchmark_rows
+    ]
+
+
+def _trade_statistic_points(trade_stat_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "metric": str(row["metric"]),
+            "value": float(row["value"]) if row.get("value") is not None else None,
+            "unit": str(row["unit"]),
+            "available": row.get("available") is True,
+            "unavailable_reason": row.get("unavailable_reason"),
+        }
+        for row in trade_stat_rows
+    ]
+
+
 def _finish_native_tearsheet(
     *,
     point_limit: int,
@@ -514,32 +662,8 @@ def _finish_native_tearsheet(
     trade_statistics: pl.DataFrame | None,
     provenance: dict[str, Any],
 ) -> dict[str, Any]:
-    empty_bound = {"original": 0, "returned": 0, "truncated": False, "sampling": "all"}
-    empty_bounds = {
-        "point_limit": point_limit,
-        "qq": dict(empty_bound),
-        "rolling": dict(empty_bound),
-        "exposure_turnover": dict(empty_bound),
-        "benchmark": dict(empty_bound),
-    }
     if calendar is None or distribution is None or rolling is None:
-        return {
-            "available": False,
-            "calendar_returns": [],
-            "yearly_returns": [],
-            "histogram": [],
-            "qq": [],
-            "rolling": [],
-            "exposure_turnover": [],
-            "benchmark": [],
-            "trade_statistics": [],
-            "exposure_available": False,
-            "turnover_available": False,
-            "benchmark_available": False,
-            "trade_statistics_available": False,
-            "provenance": provenance,
-            "bounds": empty_bounds,
-        }
+        return _unavailable_native_tearsheet(point_limit, provenance)
 
     month_rows = calendar.filter(pl.col("period_type") == "month").sort("year", "month")
     year_rows = calendar.filter(pl.col("period_type") == "year").sort("year")
@@ -562,109 +686,14 @@ def _finish_native_tearsheet(
 
     return {
         "available": True,
-        "calendar_returns": [
-            {
-                "year": int(row["year"]),
-                "month": int(row["month"]),
-                "return_value": float(row["return_value"]),
-            }
-            for row in month_rows.iter_rows(named=True)
-        ],
-        "yearly_returns": [
-            {"year": int(row["year"]), "return_value": float(row["return_value"])}
-            for row in year_rows.iter_rows(named=True)
-        ],
-        "histogram": [
-            {
-                "left": float(row["left"]),
-                "right": float(row["right"]),
-                "count": int(row["count"]),
-            }
-            for row in histogram_rows.iter_rows(named=True)
-        ],
-        "qq": [
-            {
-                "probability": float(row["probability"]),
-                "theoretical": float(row["theoretical"]),
-                "sample": float(row["sample"]),
-            }
-            for row in qq_rows
-        ],
-        "rolling": [
-            {
-                "ts": row["ts"].timestamp(),
-                "window": int(row["window"]),
-                "return_value": float(row["return_value"]),
-                "volatility": float(row["volatility"]),
-                "sharpe": float(row["sharpe"]) if row["sharpe"] is not None else None,
-                "gross_exposure": (
-                    float(row["gross_exposure"]) if row.get("gross_exposure") is not None else None
-                ),
-                "net_exposure": (
-                    float(row["net_exposure"]) if row.get("net_exposure") is not None else None
-                ),
-                "turnover": (float(row["turnover"]) if row.get("turnover") is not None else None),
-                "exposure_available": row.get("exposure_available") is True,
-                "turnover_available": row.get("turnover_available") is True,
-            }
-            for row in rolling_rows
-        ],
-        "exposure_turnover": [
-            {
-                "start_ts": row["start_ts"].timestamp(),
-                "end_ts": row["end_ts"].timestamp(),
-                "gross_exposure": (
-                    float(row["gross_exposure"]) if row.get("gross_exposure") is not None else None
-                ),
-                "net_exposure": (
-                    float(row["net_exposure"]) if row.get("net_exposure") is not None else None
-                ),
-                "turnover": (float(row["turnover"]) if row.get("turnover") is not None else None),
-                "exposure_available": row.get("exposure_available") is True,
-                "turnover_available": row.get("turnover_available") is True,
-                "exposure_unavailable_reason": row.get("exposure_unavailable_reason"),
-                "turnover_unavailable_reason": row.get("turnover_unavailable_reason"),
-            }
-            for row in exposure_rows
-        ],
-        "benchmark": [
-            {
-                "ts": row["ts"].timestamp(),
-                "strategy_equity": float(row["strategy_equity"]),
-                "benchmark_equity": (
-                    float(row["benchmark_equity"])
-                    if row.get("benchmark_equity") is not None
-                    else None
-                ),
-                "strategy_return": (
-                    float(row["strategy_return"])
-                    if row.get("strategy_return") is not None
-                    else None
-                ),
-                "benchmark_return": (
-                    float(row["benchmark_return"])
-                    if row.get("benchmark_return") is not None
-                    else None
-                ),
-                "excess_return": (
-                    float(row["excess_return"]) if row.get("excess_return") is not None else None
-                ),
-                "available": row.get("available") is True,
-                "benchmark_kind": row.get("benchmark_kind"),
-                "unavailable_reason": row.get("unavailable_reason"),
-            }
-            for row in benchmark_rows
-        ],
-        "trade_statistics": [
-            {
-                "metric": str(row["metric"]),
-                "value": float(row["value"]) if row.get("value") is not None else None,
-                "unit": str(row["unit"]),
-                "available": row.get("available") is True,
-                "unavailable_reason": row.get("unavailable_reason"),
-            }
-            for row in trade_stat_rows
-        ],
+        "calendar_returns": _calendar_return_points(month_rows),
+        "yearly_returns": _yearly_return_points(year_rows),
+        "histogram": _histogram_points(histogram_rows),
+        "qq": _qq_points(qq_rows),
+        "rolling": _rolling_points(rolling_rows),
+        "exposure_turnover": _exposure_turnover_points(exposure_rows),
+        "benchmark": _benchmark_points(benchmark_rows),
+        "trade_statistics": _trade_statistic_points(trade_stat_rows),
         "exposure_available": exposure_available,
         "turnover_available": turnover_available,
         "benchmark_available": benchmark_available,

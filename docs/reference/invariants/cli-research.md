@@ -91,7 +91,7 @@ this file holds the command-line specifics.
 - The verified blind semantic read is gone; the semantic ledger fails loud where it needed a
   verified semantic source.
 - Research protocols are git-owned under `.agents/skills/alpha-research-protocols/`. `research_protocols.py` checks
-  every file against its indexed hash and fails loud on drift; context packets cite `protocol_content_hash`.
+  every file against its indexed hash and fails loud on drift.
 
 ## Research data and crypto research
 

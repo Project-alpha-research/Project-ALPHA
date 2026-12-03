@@ -107,7 +107,8 @@ Of the 26: Phase 1 deletes 11; open split orders cover 12, but leave `model_gate
 
 ## How to find your next step
 
-1. Take an open order on the build team's board whose `after` orders have landed.
+1. Your order is an open `order` issue in alpha-factory; the line starts it only after every issue on its
+   `after:` line is closed as completed.
 2. Find the code: `uv run python scripts/fs.py map <workspace> --find <words>`.
 3. Read the plan for the topic. Run the commands it names; a number in a plan is history.
    - The old control store (done, history only): [control-store-split.md](control-store-split.md).

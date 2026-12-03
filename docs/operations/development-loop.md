@@ -61,8 +61,8 @@ edit → gate.py check → commit → push → draft pull request → CI → mer
    oracles, `tests/acceptance`, tests mapped from the files changed since the merge base with
    `origin/main`, and last run's failures. It writes nothing except pytest and tool caches.
 3. Push and open a **draft** pull request. CI runs every component. Mark it ready when CI is
-   green; the orchestrating session then merges it with a merge commit (the owner delegated routine
-   merging on 2026-11-14). Model review is advisory and belongs on the pull request.
+   green. The merge queue runs the full suite and merges with a merge commit; orders built by the
+   line follow [the build team](../reference/project/components/delivery-and-agent-tooling.md).
 
 ## What CI checks
 

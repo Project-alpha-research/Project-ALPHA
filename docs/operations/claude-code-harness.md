@@ -48,7 +48,7 @@ to load at launch (Claude Code 2.1.322), which would put every workspace file in
 
 | Event | Entrypoint | Behavior |
 |---|---|---|
-| SessionStart | `session-start` | Bounded pointers to CLAUDE.md, the root CONTEXT.md, the delivery-pipeline stage commands, `scripts/fs.py orient|search` and the local check. No scanning or telemetry. |
+| SessionStart | `session-start` | Bounded pointers to CLAUDE.md, the root CONTEXT.md, the build-team page, `scripts/fs.py orient|search` and the local check; when the alpha-factory checkout sits beside this one, the line's queue (`factory status`). No scanning or telemetry. |
 | PreToolUse: Read/Edit/Write/MultiEdit | `pre-file-guard` | Denies hidden-holdout paths, including resolved symlinks and nested edit paths. |
 | PreToolUse: alpha MCP | `pre-mcp-guard` | Retains denial of owner research decisions, overrides and holdout reveal. |
 | PostToolUse: Edit/Write/MultiEdit | `post-edit-documents` | Retired: does nothing (pages are checked by `gate.py check`). The entry stays so the settings file does not change. |
@@ -88,8 +88,7 @@ not itself a successful behavioral test. Component/CI definitions own current sc
 
 Owner authority, provider receipts, paper opt-ins, venue/unit separation,
 and no-live-capital routing are application controls. No engineering receipt, advisory model
-response, screening result or Monte Carlo scenario output substitutes for them. The optional
-Codex bridge remains a read-only second opinion, not an approver.
+response, screening result or Monte Carlo scenario output substitutes for them.
 
 ## Historical state
 

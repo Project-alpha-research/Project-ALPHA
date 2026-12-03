@@ -171,10 +171,10 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 - Loop: edit, then `uv run python scripts/gate.py check` (ruff, import contracts, mypy,
   the tests mapped from changed files, then context coupling), then commit, push, open a draft pull request.
 - CI on the pull request is the merge gate. The full suite runs in the merge queue and nightly,
-  not again on a push to main. The orchestrating session merges on green
-  (merge commits only; owner's delegation, 2026-11-14). A commit needs only a
-  `type(scope): summary` message. Model review is advisory.
-  [ADR-0039](../../adr/0039-ci-is-the-merge-gate.md)
+  not again on a push to main. The line puts each approved order in the merge queue, which merges it
+  (merge commits only). Model output grants no research or owner authority. A commit needs only a
+  `type(scope): summary` message.
+  [ADR-0039](../../adr/0039-ci-is-the-merge-gate.md), [ADR-0059](../../adr/0059-the-build-line-v3.md)
 - One CI job locally: `uv run python scripts/gate.py component NAME` (`backend` is the whole
   backend; CI runs it as `backend-static`, `backend-tests --shard I/10` and `backend-quant`;
   also `frontend`, `frontend-full`, `literature`, `qlib`, `afml`). Every check: [checks](../checks.md).

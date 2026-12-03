@@ -64,8 +64,6 @@
     "apps/alpha-cli/src/alpha_cli/figures/rdagent_journey_figures.py::_trading": 82,
     "apps/alpha-cli/src/alpha_cli/figures/rule_periods.py::build": 139,
     "apps/alpha-cli/src/alpha_cli/figures_cmds.py::_render_one": 95,
-    "apps/alpha-cli/src/alpha_cli/forecast_cmds.py::evaluate": 210,
-    "apps/alpha-cli/src/alpha_cli/forecast_cmds.py::run": 156,
     "apps/alpha-cli/src/alpha_cli/idea_cmds.py::new": 89,
     "apps/alpha-cli/src/alpha_cli/labels_cmds.py::barrier": 91,
     "apps/alpha-cli/src/alpha_cli/labels_cmds.py::weights": 82,

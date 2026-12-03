@@ -637,7 +637,7 @@ def test_each_never_break_rule_names_its_test() -> None:
     )
 
 
-IDENTITY_MAX_BYTES = 4_232  # shrink-only: lower it when CLAUDE.md shrinks; the aim is 3,200
+IDENTITY_MAX_BYTES = 4_224  # shrink-only: lower it when CLAUDE.md shrinks; the aim is 3,200
 
 
 def test_identity_file_does_not_grow() -> None:

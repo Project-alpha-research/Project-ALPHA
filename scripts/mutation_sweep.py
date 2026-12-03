@@ -241,7 +241,114 @@ def load_json(path: Path) -> dict[str, Any]:
     return payload
 
 
-def aggregate(plan: dict[str, Any], directory: Path) -> dict[str, Any]:
+def _check_record_identity(plan: dict[str, Any], record: dict[str, Any], path: Path) -> int:
+    index = record.get("index")
+    if type(index) is not int or not 0 <= index < len(plan["jobs"]):
+        raise ValueError("Unexpected job index")
+    module = plan["jobs"][index]["module"]
+    job = plan["jobs"][index]
+    expected = {
+        "schema_version": SCHEMA,
+        "commit": plan["commit"],
+        "run_id": plan["run_id"],
+        "expected": plan["expected"],
+        "index": index,
+        "module": module,
+        "state": "complete",
+        "phase": "finished",
+        **({"fragment": job["fragment"], "mutants": job["mutants"]} if "fragment" in job else {}),
+    }
+    if any(record.get(k) != v for k, v in expected.items()):
+        raise ValueError(f"Stale, mismatched or unfinished record: {path}")
+    if "fragment" in job and type(record.get("fragment")) is not int:
+        raise ValueError("Invalid fragment identity")
+    return index
+
+
+def _check_run_bounds(record: dict[str, Any]) -> None:
+    if type(record.get("schema_version")) is not int:
+        raise ValueError("Invalid checkpoint schema")
+    workers = record.get("workers")
+    elapsed = record.get("elapsed_seconds")
+    if type(workers) is not int or not 1 <= workers <= 2:
+        raise ValueError("Invalid worker bound")
+    if (
+        not isinstance(elapsed, (int, float))
+        or isinstance(elapsed, bool)
+        or not math.isfinite(elapsed)
+        or elapsed < 0
+    ):
+        raise ValueError("Invalid checkpoint elapsed time")
+
+
+def _check_command_timings(timings: object, directory: Path) -> None:
+    phases = ["preflight", "mutation", "export"]
+    if not isinstance(timings, list) or len(timings) != len(phases):
+        raise ValueError("Missing command timings")
+    for timing, phase in zip(timings, phases, strict=True):
+        if not isinstance(timing, dict) or timing.get("phase") != phase:
+            raise ValueError("Malformed command timing")
+        seconds = timing.get("seconds")
+        if (
+            not isinstance(seconds, (int, float))
+            or isinstance(seconds, bool)
+            or not math.isfinite(seconds)
+            or seconds < 0
+        ):
+            raise ValueError("Invalid command duration")
+        if type(timing.get("ok")) is not bool or (phase != "preflight" and not timing["ok"]):
+            raise ValueError("Unfinished measurement command")
+        log = timing.get("log")
+        if not isinstance(log, str) or Path(log).name != log or not (directory / log).is_file():
+            raise ValueError("Missing command log")
+
+
+def _checked_entry(plan: dict[str, Any], record: dict[str, Any], module: str) -> dict[str, Any]:
+    validate_report(record.get("report"), module)
+    entry: dict[str, Any] = record["report"]["modules"][module]
+    if entry.get("tool") != plan["tools"][module]:
+        raise ValueError("Mutation backend mismatched with frozen inventory")
+    floor = plan["floors"][module]
+    denominator = entry["total"] - entry.get("skipped", 0)
+    rate = entry["killed"] / denominator if denominator > 0 else 0.0
+    status = "fail" if rate + harness_quant.MUTATION_TOLERANCE < floor else "pass"
+    if entry["required"] != round(floor, 4) or entry["status"] != status:
+        raise ValueError("Mutation floor or verdict mismatched with frozen baseline")
+    return entry
+
+
+def _check_fragment_entry(plan: dict[str, Any], job: dict[str, Any], entry: dict[str, Any]) -> None:
+    module = job["module"]
+    results = entry.get("mutant_results")
+    if (
+        entry.get("mutant_inventory") != plan["mutants"][module]
+        or not isinstance(results, dict)
+        or set(results) != set(job["mutants"])
+    ):
+        raise ValueError("Fragment mutant identities mismatch")
+    if any(status not in mutation_fragment.COUNTS for status in results.values()):
+        raise ValueError("Unknown fragment verdict")
+    if "no_tests_proof" in entry:
+        mutation_fragment.validate_no_tests_proof(
+            entry["no_tests_proof"],
+            plan["source_hashes"][module],
+            plan["mutants"][module],
+            entry.get("mutation_config_sha256", ""),
+            module.partition("/src/")[2].removesuffix(".py").replace("/", "."),
+        )
+        if any(value != "no_tests" for value in results.values()):
+            raise ValueError("Certified no-tests fragment contains other verdicts")
+    if entry["total"] != len(results) or any(
+        entry.get(name, 0) != sum(v == name for v in results.values())
+        for name in mutation_fragment.COUNTS
+    ):
+        raise ValueError("Fragment counts differ from measured verdicts")
+
+
+def _collect_entries(
+    plan: dict[str, Any], directory: Path
+) -> tuple[dict[str, Any], dict[str, list[dict[str, Any]]]]:
+    """Validate every job record once; return whole-module entries and fragment entries."""
     reports: dict[str, Any] = {}
     fragments: dict[str, list[dict[str, Any]]] = {}
     seen: set[int] = set()
@@ -249,143 +356,64 @@ def aggregate(plan: dict[str, Any], directory: Path) -> dict[str, Any]:
         if path.name == "mutation-summary.json":
             continue
         record = load_json(path)
-        index = record.get("index")
-        if type(index) is not int or not 0 <= index < len(plan["jobs"]):
-            raise ValueError("Unexpected job index")
+        index = _check_record_identity(plan, record, path)
         module = plan["jobs"][index]["module"]
         job = plan["jobs"][index]
-        expected = {
-            "schema_version": SCHEMA,
-            "commit": plan["commit"],
-            "run_id": plan["run_id"],
-            "expected": plan["expected"],
-            "index": index,
-            "module": module,
-            "state": "complete",
-            "phase": "finished",
-            **(
-                {"fragment": job["fragment"], "mutants": job["mutants"]}
-                if "fragment" in job
-                else {}
-            ),
-        }
-        if any(record.get(k) != v for k, v in expected.items()):
-            raise ValueError(f"Stale, mismatched or unfinished record: {path}")
-        if "fragment" in job and type(record.get("fragment")) is not int:
-            raise ValueError("Invalid fragment identity")
         if index in seen:
             raise ValueError(f"Duplicate result: {module}")
         seen.add(index)
-        if type(record.get("schema_version")) is not int:
-            raise ValueError("Invalid checkpoint schema")
-        workers = record.get("workers")
-        elapsed = record.get("elapsed_seconds")
-        if type(workers) is not int or not 1 <= workers <= 2:
-            raise ValueError("Invalid worker bound")
-        if (
-            not isinstance(elapsed, (int, float))
-            or isinstance(elapsed, bool)
-            or not math.isfinite(elapsed)
-            or elapsed < 0
-        ):
-            raise ValueError("Invalid checkpoint elapsed time")
-        timings = record.get("timings")
-        phases = ["preflight", "mutation", "export"]
-        if not isinstance(timings, list) or len(timings) != len(phases):
-            raise ValueError("Missing command timings")
-        for timing, phase in zip(timings, phases, strict=True):
-            if not isinstance(timing, dict) or timing.get("phase") != phase:
-                raise ValueError("Malformed command timing")
-            seconds = timing.get("seconds")
-            if (
-                not isinstance(seconds, (int, float))
-                or isinstance(seconds, bool)
-                or not math.isfinite(seconds)
-                or seconds < 0
-            ):
-                raise ValueError("Invalid command duration")
-            if type(timing.get("ok")) is not bool or (phase != "preflight" and not timing["ok"]):
-                raise ValueError("Unfinished measurement command")
-            log = timing.get("log")
-            if (
-                not isinstance(log, str)
-                or Path(log).name != log
-                or not (path.parent / log).is_file()
-            ):
-                raise ValueError("Missing command log")
-        validate_report(record.get("report"), module)
-        entry = record["report"]["modules"][module]
-        if entry.get("tool") != plan["tools"][module]:
-            raise ValueError("Mutation backend mismatched with frozen inventory")
-        floor = plan["floors"][module]
-        denominator = entry["total"] - entry.get("skipped", 0)
-        rate = entry["killed"] / denominator if denominator > 0 else 0.0
-        status = "fail" if rate + harness_quant.MUTATION_TOLERANCE < floor else "pass"
-        if entry["required"] != round(floor, 4) or entry["status"] != status:
-            raise ValueError("Mutation floor or verdict mismatched with frozen baseline")
+        _check_run_bounds(record)
+        _check_command_timings(record.get("timings"), path.parent)
+        entry = _checked_entry(plan, record, module)
         if job.get("mutants") is not None:
-            results = entry.get("mutant_results")
-            if (
-                entry.get("mutant_inventory") != plan["mutants"][module]
-                or not isinstance(results, dict)
-                or set(results) != set(job["mutants"])
-            ):
-                raise ValueError("Fragment mutant identities mismatch")
-            if any(status not in mutation_fragment.COUNTS for status in results.values()):
-                raise ValueError("Unknown fragment verdict")
-            if "no_tests_proof" in entry:
-                mutation_fragment.validate_no_tests_proof(
-                    entry["no_tests_proof"],
-                    plan["source_hashes"][module],
-                    plan["mutants"][module],
-                    entry.get("mutation_config_sha256", ""),
-                    module.partition("/src/")[2].removesuffix(".py").replace("/", "."),
-                )
-                if any(value != "no_tests" for value in results.values()):
-                    raise ValueError("Certified no-tests fragment contains other verdicts")
-            if entry["total"] != len(results) or any(
-                entry.get(name, 0) != sum(v == name for v in results.values())
-                for name in mutation_fragment.COUNTS
-            ):
-                raise ValueError("Fragment counts differ from measured verdicts")
+            _check_fragment_entry(plan, job, entry)
             fragments.setdefault(module, []).append(entry)
         else:
             reports[module] = entry
     if seen != set(range(len(plan["jobs"]))):
         raise ValueError(f"Missing results: jobs {sorted(set(range(len(plan['jobs']))) - seen)}")
+    return reports, fragments
+
+
+def _merge_fragments(
+    plan: dict[str, Any], module: str, entries: list[dict[str, Any]]
+) -> dict[str, Any]:
+    results = {key: status for entry in entries for key, status in entry["mutant_results"].items()}
+    if len(results) != sum(len(entry["mutant_results"]) for entry in entries) or set(
+        results
+    ) != set(plan["mutants"][module]):
+        raise ValueError("Duplicated or missing complete mutant coverage")
+    exclusions = entries[0].get("excluded_tests", [])
+    if any(entry.get("excluded_tests", []) != exclusions for entry in entries):
+        raise ValueError("Fragment test exclusion audit differs")
+    merged = {
+        **{
+            name: sum(status == name for status in results.values())
+            for name in mutation_fragment.COUNTS
+        },
+        "total": len(results),
+        "check_was_interrupted_by_user": 0,
+        "seconds": round(sum(entry["seconds"] for entry in entries), 1),
+        "required": round(plan["floors"][module], 4),
+        "tool": plan["tools"][module],
+        "excluded_tests": exclusions,
+        "mutant_results": results,
+        "no_tests_proofs": [
+            entry["no_tests_proof"] for entry in entries if "no_tests_proof" in entry
+        ],
+    }
+    rate = harness_quant.mutation_kill_rate(merged)
+    merged["kill_rate"] = round(rate, 4)
+    merged["status"] = (
+        "fail" if rate + harness_quant.MUTATION_TOLERANCE < plan["floors"][module] else "pass"
+    )
+    return merged
+
+
+def aggregate(plan: dict[str, Any], directory: Path) -> dict[str, Any]:
+    reports, fragments = _collect_entries(plan, directory)
     for module, entries in fragments.items():
-        results = {
-            key: status for entry in entries for key, status in entry["mutant_results"].items()
-        }
-        if len(results) != sum(len(entry["mutant_results"]) for entry in entries) or set(
-            results
-        ) != set(plan["mutants"][module]):
-            raise ValueError("Duplicated or missing complete mutant coverage")
-        exclusions = entries[0].get("excluded_tests", [])
-        if any(entry.get("excluded_tests", []) != exclusions for entry in entries):
-            raise ValueError("Fragment test exclusion audit differs")
-        merged = {
-            **{
-                name: sum(status == name for status in results.values())
-                for name in mutation_fragment.COUNTS
-            },
-            "total": len(results),
-            "check_was_interrupted_by_user": 0,
-            "seconds": round(sum(entry["seconds"] for entry in entries), 1),
-            "required": round(plan["floors"][module], 4),
-            "tool": plan["tools"][module],
-            "excluded_tests": exclusions,
-            "mutant_results": results,
-            "no_tests_proofs": [
-                entry["no_tests_proof"] for entry in entries if "no_tests_proof" in entry
-            ],
-        }
-        rate = harness_quant.mutation_kill_rate(merged)
-        merged["kill_rate"] = round(rate, 4)
-        merged["status"] = (
-            "fail" if rate + harness_quant.MUTATION_TOLERANCE < plan["floors"][module] else "pass"
-        )
-        reports[module] = merged
+        reports[module] = _merge_fragments(plan, module, entries)
     if set(reports) != set(plan["expected"]):
         raise ValueError(f"Missing results: {sorted(set(plan['expected']) - set(reports))}")
     reports = {module: reports[module] for module in plan["expected"]}

@@ -21,11 +21,11 @@ always work end to end on real data:
   [Rule](docs/reference/invariants/research-integrity.md#invalid-data-fails-loud) (test: `tests/acceptance/test_acceptance_spine_defects.py`)
 - Runs, snapshots, receipts and admitted evidence are immutable and hash-bound.
   [Rule](docs/reference/invariants/research-integrity.md#immutable-hash-bound-artefacts) (test: `tests/unit/test_manifest_v3.py`)
-- Seeds and execution fingerprints are deterministic; D0/D1 seeds are frozen.
+- Seeds and execution fingerprints are deterministic.
   [Rule](docs/reference/invariants/research-integrity.md#deterministic-seeds-and-identity) (test: `tests/unit/test_semantic_seeds.py`)
 - Research before strategy; only the owner promotes, on verified evidence.
   [Rule](docs/reference/invariants/research-integrity.md#research-before-strategy)
-  (test: `tests/integration/test_mcp_server.py`, owner half; research half reset in step 12)
+  (tests: `tests/unit/test_follow_cmds.py`, research half; `tests/integration/test_mcp_server.py`, owner half)
 - Owner acts need explicit local owner confirmation; no route reaches live capital.
   [Owner](docs/reference/invariants/research-integrity.md#owner-authority),
   [capital](docs/reference/invariants/research-integrity.md#no-live-capital)

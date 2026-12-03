@@ -76,20 +76,18 @@ an ADR, never a quiet code change.
   the code that ran. The same inputs give the same run id and the same bytes.
   [ADR-0007](../../adr/0007-deterministic-run-id-and-seeds.md)
 - Seeds come from named semantic namespaces, so results do not depend on the order things run in.
-- Seeds for the D0 (synthetic pilot) and D1 (registered discovery) research tiers are frozen in
-  code, never derived from user settings.
 - Machine-local paths, caches and wall-clock times never enter a run id or manifest.
   `uv run python scripts/gate.py determinism` reruns the determinism tests under a perturbed hash
   seed and timezone.
 
 ## Research before strategy
 
-- Research comes first and is finite. Every new project gets a governed Research Case; no strategy
-  version can bypass its approved confirmation contract.
-  [ADR-0019](../../adr/0019-governed-research-cases-before-strategy-development.md)
-- Tiers: D0 = synthetic pilot; D1 = registered discovery (discovery only); D2 = one-shot
-  confirmation on sealed data, approved by the owner; D3 = the final holdout, never used by research.
-  [ADR-0027](../../adr/0027-tiered-research-readiness-semantics.md)
+- A strategy is followed only from a stored rule test, setup find or setup trade: `alpha follow start`
+  takes exactly one stored source and freezes its spec hash, and a followed rule test or setup trade
+  whose stored spec no longer matches is refused at update.
+  [`follow_source.py`](../../../apps/alpha-cli/src/alpha_cli/follow_source.py)
+- Following is never research evidence: a follow writes only under `forward/` and adds no
+  trial-ledger row.
 - Promotion to strategy work needs verified evidence and an owner decision. Never infer either.
 - Intraday research cannot become daily validation evidence.
   [ADR-0020](../../adr/0020-intraday-event-research-is-not-daily-validation-evidence.md)

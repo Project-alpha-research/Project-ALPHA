@@ -113,7 +113,6 @@
     "apps/alpha-cli/src/alpha_cli/validate_cmds.py::validate": 187,
     "apps/alpha-mcp/src/alpha_mcp/_invoke.py::run_alpha": 145,
     "apps/alpha-web/src/alpha_web/_invoke.py::launch": 87,
-    "apps/alpha-web/src/alpha_web/_ml.py::exchange_tearsheet": 159,
     "apps/alpha-web/src/alpha_web/_ml.py::launch_action": 101,
     "apps/alpha-web/src/alpha_web/_ml.py::launch_experiment_generation": 81,
     "apps/alpha-web/src/alpha_web/_ml_experiment_list.py::list_experiments": 92,

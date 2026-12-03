@@ -193,7 +193,6 @@
     "workers/rdagent/factor_loop_calls.py::call_split": 113,
     "workers/rdagent/factor_loop_launch.py::Launch.finish": 116,
     "workers/rdagent/factor_loop_launch.py::Launch.gateway": 82,
-    "workers/rdagent/fixture_entry.py::main": 153,
     "workers/rdagent/fixture_owner.py::FixtureOwner._continue": 85,
     "workers/rdagent/gateway_chat.py::CodexChat.complete": 146,
     "workers/rdagent/gateway_embeddings.py::embeddings": 108,

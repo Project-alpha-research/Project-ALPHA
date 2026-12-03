@@ -565,6 +565,20 @@ def snapshot(
     typer.echo(f"snapshot {snapshot_id} created for {symbols}")
 
 
+def _candle_window(start: str | None, end: str | None) -> tuple[datetime | None, datetime | None]:
+    """The as-of cutoff and the lower bound of a candle request, in that order."""
+    from alpha_cli._run_options import parse_cutoff
+
+    when = parse_cutoff(end)
+    # Preserve the existing candle date window, including its last microsecond.
+    if end is not None and len(end) == 10 and when is not None:
+        when = when.replace(microsecond=999999)
+    lower = parse_cutoff(start)
+    if start is not None and len(start) == 10 and lower is not None:
+        lower = datetime.combine(lower.date(), time.min, tzinfo=UTC)
+    return when, lower
+
+
 @data_app.command()
 def candles(
     symbol: str,
@@ -585,19 +599,12 @@ def candles(
     Reads through the same look-ahead firewall a backtest uses, so a chart can never show a bar past
     its window nor a split not yet known at ``--end``.
     """
-    from alpha_cli._run_options import parse_cutoff
     from alpha_cli._runner import load_bars
 
     try:
         target = parse_timeframe(timeframe)
         stored = parse_timeframe(source_timeframe or timeframe)
-        when = parse_cutoff(end)
-        # Preserve the existing candle date window, including its last microsecond.
-        if end is not None and len(end) == 10 and when is not None:
-            when = when.replace(microsecond=999999)
-        lower = parse_cutoff(start)
-        if start is not None and len(start) == 10 and lower is not None:
-            lower = datetime.combine(lower.date(), time.min, tzinfo=UTC)
+        when, lower = _candle_window(start, end)
     except DataError as exc:
         raise typer.BadParameter(str(exc)) from exc
     try:

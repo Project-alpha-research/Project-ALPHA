@@ -142,9 +142,8 @@ an ADR, never a quiet code change.
   check on the reserved period has no confirmation step; Claude runs `alpha confirm run` when the
   owner asks in chat ([reserved period](../project/reserved-period.md#the-owners-confirmation)). Which surface may do what is
   listed in the generated [capability authority matrix](../../governance/capability-authority-matrix.md).
-- Owner actions need explicit local confirmation: an expiring, one-use token bound to the action,
-  project, artefact, case revision, consequence and reason. It records local intent, not proof of
-  human presence. [ADR-0038](../../adr/0038-local-confirmation-and-terminal-archive-charts.md)
+- Owner actions need explicit local confirmation, and those owner-only commands are the route for it. The one-use
+  token was removed with owner tokens ([ADR-0038](../../adr/0038-local-confirmation-and-terminal-archive-charts.md) is history).
 - Agent tools must never call the owner-action routes or start owner credential ceremonies; the
   `pre-owner-action-guard` hook in `scripts/claude_hooks.py` blocks them. Do not weaken it.
 - Drafts and advisory output (Codex, assistants, evaluations) confer no authority. Drift or

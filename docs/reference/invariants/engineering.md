@@ -85,17 +85,15 @@ Project-wide coding rules. Area files add their own detail and link here. The re
 
 - Every file in `packages/alpha-research/src`, the CLI module `research_crypto_data.py` (the research
   intake module, the research runtime and the crypto research runtime also fed it until they were
-  deleted) and the root `uv.lock` feed the research implementation hash
-  frozen in owner-approved research contracts (the alpha research code that computed and checked it
-  is gone). No rule approval binds an `alpha_cli`
+  deleted) and the root `uv.lock` fed the research implementation hash
+  frozen in owner-approved research contracts. Those contracts were removed, with the code that computed
+  and checked the hash. No rule approval binds an `alpha_cli`
   file any more.
 - Approvals bind code structure ([ADR-0045](../../adr/0045-approvals-bind-code-structure.md)): an
   approval made since ADR-0045 (scheme 2) survived comments, blank lines, formatting and unread
   docstrings, and was invalidated by any change to what the code does. The digest module that
   computed it is gone; the ADR is the dated record.
-- An approval made before ADR-0045 (scheme 1) stays bound to exact bytes until the owner re-approves.
-  So while such an approval may be live, make no cosmetic edits in those files; change them only when
-  the behaviour must change, and say in the pull request that approvals will need renewing.
+- The no-cosmetic-edits rule for those files stays: change them only when the behaviour must change.
 - Run identity also fingerprints source bytes (`apps/alpha-cli/src/alpha_cli/_identity.py`), so
   edits to engine, strategy and CLI code change run ids. Details: `cli-runs.md` and `cli-native.md`
   in this folder.

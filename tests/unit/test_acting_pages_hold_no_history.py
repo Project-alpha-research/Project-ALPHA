@@ -18,7 +18,6 @@ ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "docs/reference/project"
 WAITING = (
     "docs/reference/project/components/literature-worker.md",
-    "docs/reference/project/components/research-cases-and-approval.md",
     "docs/reference/project/overview.md",
 )
 _LINK_TARGET = re.compile(r"\]\([^)]*\)")

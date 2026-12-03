@@ -34,7 +34,7 @@ owner's decisions.
   separate process for actions. Their reads import named light `alpha_cli` modules
   ([Subprocess boundary](../../invariants/engineering.md#subprocess-boundary)).
 - Jobs, leases and the data home are the control plane. The old control store is gone (history:
-  [ADR-0014](../../../adr/0014-cli-owned-development-control-plane.md)); research cases are retired.
+  [ADR-0014](../../../adr/0014-cli-owned-development-control-plane.md)); research cases were removed.
 
 ## What is real today
 
@@ -57,7 +57,7 @@ let the user choose the ideas a waiting worker builds and read the verdict for e
 
 - **Workspaces:** `apps/alpha-cli`, `packages/alpha-core`
 - **Capabilities:** `rule-test`, `one-trial-ledger`, `front-door`, `idea-card`, `forward-follow`, `portfolio-book`, `idea-library`,
-  `nightly-run`, `home-backup`, `reserved-period-confirmation`
+  `nightly-run`, `home-backup`, `reserved-period-confirmation`, `research-cases` (removed lane)
 - Code: `apps/alpha-cli/src/alpha_cli/`, `packages/alpha-core/src/alpha_core/`.
 - Commands: `uv run python scripts/commands_reference.py` (generated).
 - How to change it: [apps/alpha-cli/CONTEXT.md](../../../../apps/alpha-cli/CONTEXT.md),

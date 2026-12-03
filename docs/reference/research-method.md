@@ -6,18 +6,17 @@ sources:
 
 # Research method
 
-How to work a governed research case in the older staged lane: the words, limits and habits of
-its phases. New ideas do not start here: they go through
-[the research playbook](../../research/PLAYBOOK.md) and `alpha test`. The staged lane's phases
-and commands are listed in [the older staged lane](#the-older-staged-lane) below;
-the rules that must never break are in [research integrity](invariants/research-integrity.md);
-the per-step method is the protocol library (`.agents/skills/alpha-research-protocols/`).
+A record of how a research case was worked in the older staged lane, which was removed. Nothing
+on this page is a current rule. Ideas go through
+[the research playbook](../../research/PLAYBOOK.md) and `alpha test`;
+the rules that must never break are in [research integrity](invariants/research-integrity.md).
 
 ## The older staged lane
 
-The governed Research Case lane (its old control store is gone, with its phases) is being removed (owner decision 2026-11-23,
-[entry](project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first)). Its
-alpha research commands are gone, so no case can be captured or run; take every idea through the playbook.
+The Research Case lane was removed with its store and phases ([owner decision][removal]),
+and so were its alpha research commands.
+
+[removal]: project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first
 
 | Phase | Commands it had (gone) | Owner act |
 |---|---|---|
@@ -32,7 +31,7 @@ Its method library, `.agents/skills/alpha-research-protocols/`, stays: the progr
 
 ## Phases and evidence zones
 
-Phase values, used byte-for-byte:
+The phase values it used:
 
 ```text
 captured -> triage -> exploration_review -> pilot
@@ -42,16 +41,10 @@ confirmation_review -> sealed_confirmation | research_decision
 sealed_confirmation -> research_decision -> closed
 ```
 
-- D0, D1, D2 and D3 are evidence zones, never phase names. D0 is synthetic and carries no
-  real-market weight; `pilot` proves the evaluator on D0, `deep_research` uses D1 only and
-  `sealed_confirmation` uses D2 only.
-- The default split assigns whole, chronologically ordered date/session/dependency groups
-  60/20/20 to D1/D2/D3; one dependence group is never split. Another split needs event-blind
-  owner approval before D1 is touched, and D3 never falls below 20%.
-- A revision is a new exploration-contract lineage. It may reuse only a never-authorised sealed
-  D2 boundary, never a consumed or contaminated one. The D2 hash binds the allocation rule, the
-  D2/D3 shares, the chart fingerprint, the data hash and the event definition: do not approve or
-  run a contract whose boundary is missing or changed. The code that built and read that boundary is gone.
+- The evidence zones D0, D1, D2 and D3 were removed with the lane: D0 was synthetic; `pilot` used it,
+  `deep_research` used the removed D1 zone and `sealed_confirmation` the removed D2 zone.
+- The default split gave whole, ordered date/session/dependency groups 60/20/20 to the removed D1, D2 and
+  D3 zones. The code that built and read the sealed boundary was removed.
 
 ## Capture and questions
 
@@ -83,7 +76,7 @@ sealed_confirmation -> research_decision -> closed
 - Stop at the contract's triage budget (default 20 minutes, 20 candidates, five full texts)
   unless the owner approved more.
 
-## What a contract freezes
+## What a contract froze
 
 The primary claim, mechanism, alternatives and confounder map; instrument, session, timeframe,
 event definition and `available_at` rule; the primary outcome, executable measurement time and
@@ -92,7 +85,7 @@ sample; matched, negative and placebo controls, overlap policy and uncertainty m
 primary specification, sensitivity grid, multiplicity family and chronological evaluation;
 costs where relevant; any bounded machine-learning role; the falsifier, practical effect
 threshold, budgets, continuation triggers and stop rules; known limitations. Nothing
-hypothesis-specific runs before the owner approves that exact contract.
+hypothesis-specific ran before the owner approved that exact contract.
 
 ## Research inside the frozen family
 

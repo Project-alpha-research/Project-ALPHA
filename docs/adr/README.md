@@ -24,7 +24,7 @@ This folder records the **load-bearing decisions** behind Project ALPHA's archit
 | [0016](0016-isolated-qlib-worker.md) | Isolate Qlib behind immutable JSON/Parquet exchange contracts | Accepted; feature layer delegated to upstream by 0042 | 2026-07-19 |
 | [0017](0017-authoritative-daily-data-and-broker-paper-boundary.md) | Qualify authoritative daily data before releasing broker-paper intents | Accepted; interim Alpaca source on the Dell by 0047 | 2026-08-03 |
 | [0018](0018-quantpad-external-research-data-boundary.md) | Split QuantPad discovery from bulk research-data access | Superseded 2026-11-14 (QuantPad code removed) | 2026-08-04 |
-| [0019](0019-governed-research-cases-before-strategy-development.md) | Govern finite research cases before strategy development | Accepted | 2026-08-06 |
+| [0019](0019-governed-research-cases-before-strategy-development.md) | Govern finite research cases before strategy development | Superseded 2026-12-02 (research cases removed) | 2026-08-06 |
 | [0020](0020-intraday-event-research-is-not-daily-validation-evidence.md) | Keep intraday event research outside daily validation and paper evidence | Accepted | 2026-08-06 |
 | [0021](0021-research-workstation-read-plane-and-command-center.md) | Research workstation read plane and the Research Command Center desk | Accepted | 2026-08-07 |
 | [0022](0022-codex-collaboration-surface.md) | Codex collaboration surface — context packets, protocol library, AI boundary | Accepted | 2026-08-07 |
@@ -32,7 +32,7 @@ This folder records the **load-bearing decisions** behind Project ALPHA's archit
 | [0024](0024-literature-acquisition-worker-and-claim-model.md) | Lawful literature acquisition worker and the claim-level evidence model | Accepted | 2026-08-07 |
 | [0025](0025-empirical-d1-research-runner-admission.md) | Empirical D1 research-runner admission | Accepted | 2026-08-07 |
 | [0026](0026-d2-confirmation-readiness-gate-promotion-override.md) | D2 confirmation authority, readiness gate, promotion packet, exploratory override | Accepted | 2026-08-07 |
-| [0027](0027-tiered-research-readiness-semantics.md) | Tiered research readiness is Python-authoritative and non-numeric | Accepted | 2026-08-11 |
+| [0027](0027-tiered-research-readiness-semantics.md) | Tiered research readiness is Python-authoritative and non-numeric | Superseded 2026-12-02 (research cases removed) | 2026-08-11 |
 | [0028](0028-governed-market-state-and-model-candidates.md) | Govern market state, calibrated Kronos, and Qlib rank ensembles as separate candidates | Accepted | 2026-08-11 |
 | [0029](0029-four-family-monte-carlo-validation.md) | Require four-family Monte Carlo path-risk validation | Accepted | 2026-08-12 |
 | [0030](0030-touch-id-owner-presence-for-research-actions.md) | Require fresh Touch ID for Workstation research authority | Partially superseded by 0038 | 2026-08-13 |
@@ -43,7 +43,7 @@ This folder records the **load-bearing decisions** behind Project ALPHA's archit
 | [0035](0035-generic-study-composition-and-external-capability-adapters.md) | Govern generic study composition as a projection layer | Accepted; RD-Agent row superseded by 0044, 0049 | 2026-08-21 |
 | [0036](0036-defillama-tvl-supplemental-research-family.md) | Add DefiLlama chain TVL as a supplemental crypto research family | Accepted | 2026-09-14 |
 | [0037](0037-agent-neutral-research-engineering.md) | Agent-neutral engineering, shared component gates and reproducible research | Accepted; local stamps superseded by 0039, Atlas views by 0040, hidden suite by 0041; superseded in part by 0056 | 2026-09-16 |
-| [0038](0038-local-confirmation-and-terminal-archive-charts.md) | Local action confirmation and terminal archive charts | Accepted | 2026-09-30 |
+| [0038](0038-local-confirmation-and-terminal-archive-charts.md) | Local action confirmation and terminal archive charts | Accepted; owner tokens superseded 2026-11-23 (removed) | 2026-09-30 |
 | [0039](0039-ci-is-the-merge-gate.md) | CI on the pull request is the merge gate; local commits need only a well-formed message | Accepted | 2026-11-13 |
 | [0040](0040-one-file-system-atlas-retired.md) | One file system; the Atlas graph, viewer and gate component are retired | Accepted | 2026-11-13 |
 | [0041](0041-no-hidden-test-suite.md) | No hidden test suite; the seed tests are visible acceptance tests | Accepted | 2026-11-13 |

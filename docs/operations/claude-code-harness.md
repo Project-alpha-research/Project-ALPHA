@@ -86,7 +86,7 @@ metamorphic, calibration and differential tests. Quantification remains in Pytho
 mutant is not a kill; preserve honest mutation floors. `raise-cov` reports uncovered raises and is
 not itself a successful behavioral test. Component/CI definitions own current scheduling.
 
-Owner Touch ID, sealed D2 authorization, provider receipts, paper opt-ins, venue/unit separation,
+Owner authority, provider receipts, paper opt-ins, venue/unit separation,
 and no-live-capital routing are application controls. No engineering receipt, advisory model
 response, screening result or Monte Carlo scenario output substitutes for them. The optional
 Codex bridge remains a read-only second opinion, not an approver.

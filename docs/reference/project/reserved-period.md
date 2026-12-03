@@ -38,7 +38,7 @@ families, its post-verdict checks and its journey figures lock it, and so do rul
 Three kinds: the code locks it out (it refuses reserved rows or aborts), only labels it, or holds nothing back.
 
 - [What locks it out](reserved-period-locks.md): RD-Agent, rule tests and setups, search and score commands.
-- [ML input, labels and the rest](reserved-period-ml-and-labels.md): research cases, ML input and forecasts,
+- [ML input, labels and the rest](reserved-period-ml-and-labels.md): crypto research reads, ML input and forecasts,
   what only labels it, what holds nothing back and what is open.
 
 ## The owner's confirmation

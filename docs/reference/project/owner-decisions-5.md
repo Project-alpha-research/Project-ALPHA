@@ -27,7 +27,7 @@ part that owns it can link to one clear entry.
   exercised.
 - **In practice:** each stand-in exchange is judged as a test of the collaboration flow, and the
   report says what it was like to use.
-- **Governs:** [RD-Agent](components/rd-agent.md); [research cases and approval](components/research-cases-and-approval.md).
+- **Governs:** [RD-Agent](components/rd-agent.md); research cases and approval (page removed).
   The rule that only the owner approves: [owner authority](../invariants/research-integrity.md#owner-authority).
 - **Status (2026-11-18):** the pause ("propose and discuss") mode is built on the command line only (PR #281); the Workstation screen for it is not built.
 

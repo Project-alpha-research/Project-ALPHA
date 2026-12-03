@@ -26,7 +26,7 @@ Steps 3 to 6 of the [research loop](../overview.md#the-research-loop): propose a
 the experiment built (a [Qlib](qlib.md) model or a [trading rule](strategies-and-signals.md)),
 have it backtested by [Nautilus](nautilus.md), take the verdict of the
 [statistical checks](validation-and-evidence.md) as feedback, and go round again. It never decides
-what counts as evidence; [the owner does](research-cases-and-approval.md).
+what counts as evidence; [the owner does](../../invariants/research-integrity.md#owner-authority).
 
 ## Intended design
 - A separate worker program with its own install, started and supervised only by the [command line](command-line.md).

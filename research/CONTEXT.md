@@ -24,7 +24,7 @@ approval gate is before paper or live trading. How a change is built: [the build
 | [lessons](lessons/README.md) | — | before proposing a test |
 | [research integrity](../docs/reference/invariants/research-integrity.md) | Owner authority | before paper or live trading, or any owner act |
 | [what this part is for](../docs/reference/project/overview.md) | The research loop | the current path: test, ideas, follow |
-| [research cases (being removed)](../docs/reference/project/components/research-cases-and-approval.md) | — | only to remove them |
+| [what research/ is for](../docs/reference/project/components/ai-assistants.md) | — | before you keep, shelve or remove it |
 | [architecture](../docs/ARCHITECTURE.md) | Runtime data-directory layout | finding where records live |
 | [research README](README.md) | Skills by trigger | the owner's words say which skill to use |
 

@@ -13,7 +13,6 @@ import status
 ROOT = Path(__file__).parents[2]
 STATE = "Being removed"
 HEADING = "## Being removed: do not build on"
-RESEARCH_CASES_PAGE = "docs/reference/project/components/research-cases-and-approval.md"
 _LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 
@@ -25,14 +24,12 @@ def _being_removed() -> list[capabilities.Capability]:
 
 
 def _removed_pages() -> set[Path]:
-    pages = {(ROOT / doc).resolve() for cap in _being_removed() for doc in cap.docs}
-    assert pages, "no Being-removed capability lists a document"
-    return pages
+    return {(ROOT / doc).resolve() for cap in _being_removed() for doc in cap.docs}
 
 
-def _context_files() -> list[Path]:
+def _context_files(root: Path) -> list[Path]:
     found: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(ROOT):
+    for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [
             d
             for d in dirnames
@@ -68,10 +65,6 @@ def test_being_removed_capabilities_link_the_owner_decision() -> None:
         assert "owner-decisions-6.md" in removal, cap.id
 
 
-def test_research_case_page_belongs_to_a_being_removed_capability() -> None:
-    assert (ROOT / RESEARCH_CASES_PAGE).resolve() in _removed_pages()
-
-
 def test_status_page_lists_being_removed_first() -> None:
     text = status.render(ROOT)
     headings = [line for line in text.splitlines() if line.startswith("## ")]
@@ -82,17 +75,19 @@ def test_status_page_lists_being_removed_first() -> None:
         assert f"**{cap.label}**" in section, cap.id
 
 
-def test_every_being_removed_page_starts_with_the_marker() -> None:
-    for page in sorted(_removed_pages()):
+def _unmarked_pages(pages: set[Path]) -> list[str]:
+    unmarked = []
+    for page in sorted(pages):
         assert page.is_file(), page
         first = _body_first_line(page.read_text(encoding="utf-8"))
-        assert first.lstrip("*_> ").startswith(STATE), f"{page}: {first!r}"
+        if not first.lstrip("*_> ").startswith(STATE):
+            unmarked.append(f"{page}: {first!r}")
+    return unmarked
 
 
-def test_read_first_rows_linking_a_being_removed_page_are_marked() -> None:
-    pages = _removed_pages()
-    checked = 0
-    for ctx in _context_files():
+def _unmarked_rows(root: Path, pages: set[Path]) -> list[str]:
+    unmarked = []
+    for ctx in _context_files(root):
         for line in ctx.read_text(encoding="utf-8").splitlines():
             if not line.startswith("|"):
                 continue
@@ -104,7 +99,28 @@ def test_read_first_rows_linking_a_being_removed_page_are_marked() -> None:
                 target = link.split("#", 1)[0]
                 if not target or "://" in target:
                     continue
-                if (ctx.parent / target).resolve() in pages:
-                    checked += 1
-                    assert "(being removed)" in read, f"{ctx.relative_to(ROOT)}: {line}"
-    assert checked >= 2, "the alpha-research and alpha-study rows should link the page"
+                if (ctx.parent / target).resolve() in pages and "(being removed)" not in read:
+                    unmarked.append(f"{ctx.relative_to(root)}: {line}")
+    return unmarked
+
+
+def test_every_being_removed_page_starts_with_the_marker() -> None:
+    assert not _unmarked_pages(_removed_pages())
+
+
+def test_read_first_rows_linking_a_being_removed_page_are_marked() -> None:
+    assert not _unmarked_rows(ROOT, _removed_pages())
+
+
+def test_an_unmarked_page_and_row_are_caught(tmp_path: Path) -> None:
+    page = tmp_path.resolve() / "old.md"
+    context = tmp_path / "CONTEXT.md"
+    page.write_text("---\nowner: x\n---\n# Old\n\nStill in use.\n", encoding="utf-8")
+    context.write_text("| [old part](old.md#old) | — | never |\n", encoding="utf-8")
+    assert len(_unmarked_pages({page})) == 1
+    assert len(_unmarked_rows(tmp_path, {page})) == 1
+
+    page.write_text("# Old\n\nBeing removed: do not build on.\n", encoding="utf-8")
+    context.write_text("| [old part (being removed)](old.md) | — | never |\n", encoding="utf-8")
+    assert not _unmarked_pages({page})
+    assert not _unmarked_rows(tmp_path, {page})

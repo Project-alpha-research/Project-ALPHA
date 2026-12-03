@@ -107,7 +107,7 @@ It is a surface like the web backend: it composes nothing and has no authority o
 
 ## Authority
 
-- No MCP tool approves, rejects or decides research, consumes or launches D2 (the confirmation stage), reveals a
+- No MCP tool approves, rejects or decides research, reveals a
   holdout, writes corroborated evidence, or touches paper trading, brokers or orders. MCP has no owner-auth access.
   [ADR-0022](../../adr/0022-codex-collaboration-surface.md),
   [ADR-0030](../../adr/0030-touch-id-owner-presence-for-research-actions.md).
@@ -139,8 +139,7 @@ A stdio MCP (Model Context Protocol) server that lets an AI client call bounded 
 It sits on top of the import graph (import-linter contracts "alpha_mcp imports only public
 platform surfaces" and "alpha_mcp sits atop the DAG"). It runs the CLI as a subprocess for
 actions; reads and the job-lease reservation import named light `alpha_cli` modules
-([engineering § Subprocess boundary](engineering.md#subprocess-boundary)). It can never approve or decide research, consume
-D2 confirmation, reveal a holdout or place orders.
+([engineering § Subprocess boundary](engineering.md#subprocess-boundary)). It can never approve or decide research, reveal a holdout or place orders.
 
 - Code: `apps/alpha-mcp/src/alpha_mcp/` (`server.py` holds the tools and each tool's option
   allowlist; `spine_tools.py` holds the research-path tools; `front_door_tools.py` holds the front-door tools; `_invoke.py` runs the CLI).

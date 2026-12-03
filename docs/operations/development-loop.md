@@ -128,7 +128,7 @@ A focused result never replaces the lane sequence in CI.
 
 ## Prove a workflow end to end
 
-`tests/smoke/` runs each user workflow (data, backtest, validation, research case, web app)
+`tests/smoke/` runs each user workflow (data, backtest, validation, web app and others)
 through the installed `alpha` and `alpha-web` programs in a fresh temporary home, offline, in
 about two minutes. CI's `check` job runs them; the fast local tier leaves them out.
 

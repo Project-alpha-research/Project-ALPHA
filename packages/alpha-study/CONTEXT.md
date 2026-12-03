@@ -21,8 +21,8 @@ It owns no persistence, commands, approvals, evidence or trading authority.
 | [research integrity](../../docs/reference/invariants/research-integrity.md) | Owner authority | always |
 | [research integrity](../../docs/reference/invariants/research-integrity.md) | Point-in-time reads | always |
 | [study invariants](../../docs/reference/invariants/study.md) | — | changing clocks, setup rules, operators or capabilities |
-| [research invariants](../../docs/reference/invariants/research.md) | Phase allocation | the change touches D0 or D1 references |
-| [what it is for (being removed)](../../docs/reference/project/components/research-cases-and-approval.md) | — | before you keep, shelve or remove it |
+| [research invariants](../../docs/reference/invariants/research.md) | Phase allocation | the change touches the data split |
+| [what it is for](../../docs/reference/project/components/strategies-and-signals.md) | — | before you keep, shelve or remove it |
 | [study invariants](../../docs/reference/invariants/study.md) | Code map | finding a module or its tests |
 
 ## How to change it

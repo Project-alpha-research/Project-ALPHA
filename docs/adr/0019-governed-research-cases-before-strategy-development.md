@@ -1,5 +1,7 @@
 # ADR-0019: Govern finite research cases before strategy development
 
+Superseded 2026-12-02: research cases were removed; see [research before strategy](../reference/invariants/research-integrity.md#research-before-strategy).
+
 **Status:** Accepted
 **Date:** 2026-08-06
 **Deciders:** Project ALPHA owner and AI build agents

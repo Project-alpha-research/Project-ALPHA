@@ -32,7 +32,6 @@ recommend keeping, changing, shelving or removing any part. Rules for changing c
 | [Setup Lab](components/setup-lab.md) | Chart setups: find every match, study what followed, trade it |
 | [Monte Carlo](components/monte-carlo.md) | The four path-risk methods: how bad could it get |
 | [Validation and evidence](components/validation-and-evidence.md) | The statistical checks and the reports they produce |
-| [Research cases and approval](components/research-cases-and-approval.md) | Research cases, phases and the owner's decisions |
 | [Literature worker](components/literature-worker.md) | Finds papers and screens their claims |
 | [Command line](components/command-line.md) | The `alpha` command, jobs, data home, shared core |
 | [Web workstation](components/web-workstation.md) | The browser screens |
@@ -92,17 +91,17 @@ paths 1 and 2 reach a screen first ([entry](owner-decisions-4.md#2026-11-18-work
 
 ## The research loop
 
-The loop below is what the old lanes implement. It stays until the golden paths replace it.
+These are the steps an idea goes through. Each part's page names the step it serves.
 
 | Step | What happens | Done by |
 |---|---|---|
-| 1. Question | The owner asks; papers can feed it | [cases](components/research-cases-and-approval.md), [literature](components/literature-worker.md) |
+| 1. Question | The owner asks; papers can feed it | [AI assistants](components/ai-assistants.md), [literature](components/literature-worker.md) |
 | 2. Data | Exact, frozen, point-in-time data is chosen for the test | [data layer](components/data-layer.md) |
 | 3. Propose | An AI model proposes a concrete hypothesis and experiment | [RD-Agent](components/rd-agent.md) |
 | 4. Build | Train a model or write a rule | [Qlib](components/qlib.md), [rules](components/strategies-and-signals.md), [Kronos](components/forecasting.md) |
 | 5. Backtest | Simulated with costs: decide at a close, fill at the next open | [Nautilus](components/nautilus.md) |
 | 6. Judge | Statistics judge it; feedback goes to step 3 | [validation](components/validation-and-evidence.md), [RD-Agent](components/rd-agent.md) |
-| 7. Decide | Only the owner admits evidence and promotes a strategy | [cases and approval](components/research-cases-and-approval.md) |
+| 7. Decide | Only the owner admits evidence and promotes a strategy | [owner authority](../invariants/research-integrity.md#owner-authority) |
 | 8. Trade | Paper trading first; live capital only in a later phase the owner approves | [paper and live trading](components/paper-and-live.md) |
 
 In the owner's words (2026-11-14): "RD-Agent runs the research loop; Qlib supplies research tools

@@ -111,11 +111,6 @@ with no edge. Demo data.*
 
 *Data area: a frozen snapshot of stored prices that can be verified later. Demo data.*
 
-![A research case listing the questions to answer before an idea can be tested](docs/assets/workstation/research-case.png)
-
-*A research case: the idea is written down, and the open questions are listed before any test
-runs. Demo case.*
-
 ![The RD-Agent panel: a run list, how many ideas passed each check, recorded caps and a factor marked as a candidate](docs/assets/workstation/rdagent-panel.png)
 
 *The RD-Agent panel is read-only and shows what a run recorded. Made-up demo data: these are not real runs.*

@@ -135,7 +135,7 @@ project with its own lock; no ALPHA package imports it and it imports no ALPHA p
 
 ### Literature code map
 
-An isolated process that discovers, fetches and extracts research literature for research cases
+An isolated process that discovers, fetches and extracts research literature
 and returns bounded, validated claims. It is a separate uv project with its own lock; no root
 package imports it. The CLI starts it with a minimal environment, no inherited credentials and
 resource limits; its output is advisory evidence, never research authority.

@@ -722,13 +722,12 @@ needs = []
 state = "Being removed"
 missing = "being removed after a private export: the alpha research commands and the store that held cases are gone; use alpha test, ideas, Setup Lab, alpha follow and alpha confirm instead"
 removal = "docs/reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first"
-docs = ["docs/reference/project/components/research-cases-and-approval.md"]
 
 [[capability]]
 id = "quick-screening"
 name = "Quick idea screening"
 codes = ["Phase C"]
-what = "Run a fast, recorded first look at many ideas before any of them becomes a formal research case."
+what = "Run a fast, recorded first look at many ideas before testing any of them in full."
 see_it = ["uv run alpha scan hypotheses --as-of <date>"]
 entry_points = ["cli: alpha scan hypotheses", "cli: alpha scan replay"]
 proof_synthetic = [

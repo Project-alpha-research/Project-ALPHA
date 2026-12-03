@@ -81,10 +81,8 @@ What stays: `scripts/gate_test_durations.json` is guarded (`scripts/gate*`) and 
 
 ## Approvals bind structure
 
-- Owner approvals bind code structure, not bytes ([ADR-0045](../../docs/adr/0045-approvals-bind-code-structure.md)): editing
-  `research_crypto_data.py` invalidates them only
-  when behaviour changes (comments and formatting are free). No daily rule approval binds an `alpha_cli` file any more.
-  The digest module is gone.
+- The approved contracts that bound code structure ([ADR-0045](../../docs/adr/0045-approvals-bind-code-structure.md))
+  were removed, and so was the digest module. No approval binds an `alpha_cli` file.
 
 ## Also read
 | Read | Section | When |

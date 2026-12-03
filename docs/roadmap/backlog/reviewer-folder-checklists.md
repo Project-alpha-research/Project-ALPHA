@@ -16,7 +16,7 @@ series ends, a verify message). Whether each is fixed on main has not been check
 
 ## Where it would live
 
-`.claude/agents/reviewer.md` (protected: a reviewed pull request).
+The line's reviewer text in alpha-factory, measured on its stored review cases (not in this repository).
 
 ## What "done" looks like
 

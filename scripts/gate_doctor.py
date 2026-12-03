@@ -508,21 +508,6 @@ def doctor(
                 )
             )
 
-    agents_dir = root / ".claude" / "agents"
-    if agents_dir.is_dir():
-        for agent in sorted(agents_dir.glob("*.md")):
-            fields = _frontmatter(agent.read_text())
-            ok = bool(fields.get("name")) and bool(fields.get("description"))
-            skills = _bracket_list(fields.get("skills", ""))
-            missing = [s for s in skills if not (skills_dir / s).is_dir()]
-            checks.append(
-                (
-                    f"agent frontmatter valid: {agent.stem}",
-                    ok and not missing,
-                    "missing skills: " + ", ".join(missing) if missing else "name+description",
-                )
-            )
-
     rules_dir = root / ".claude" / "rules"
     if rules_dir.is_dir():
         for rule in sorted(rules_dir.glob("*.md")):

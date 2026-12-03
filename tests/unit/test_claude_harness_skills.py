@@ -3,9 +3,9 @@
 `.claude/skills/<name>/SKILL.md` stubs exist only for auto-discovery; the
 canonical skill body lives in `.agents/skills/<name>/SKILL.md`. These tests
 check the 1:1 mapping (a stub with no body would load nothing), frontmatter
-integrity, that every skill an agent preloads exists, and the load-bearing
-`alpha-research-protocols` library that `alpha_cli` reads and must never be
-stubbed. Skill wording is reviewed in the pull request, not pinned here.
+integrity and the load-bearing `alpha-research-protocols` library that
+`alpha_cli` reads and must never be stubbed. Skill wording is reviewed in the
+pull request, not pinned here.
 """
 
 from __future__ import annotations
@@ -56,12 +56,3 @@ class TestStubRegistry:
     def test_protocol_library_path_intact(self) -> None:
         protocols = CANONICAL_DIR / "alpha-research-protocols" / "protocols.json"
         assert protocols.is_file(), "load-bearing protocols.json moved — alpha_cli breaks"
-
-
-def test_every_skill_an_agent_preloads_exists() -> None:
-    agents = sorted((REPO_ROOT / ".claude" / "agents").glob("*.md"))
-    assert agents
-    for agent in agents:
-        fields = gate_doctor._frontmatter(agent.read_text())
-        for name in filter(None, (s.strip() for s in fields.get("skills", "").split(","))):
-            assert (STUB_DIR / name / "SKILL.md").is_file(), f"{agent.name} preloads {name}"

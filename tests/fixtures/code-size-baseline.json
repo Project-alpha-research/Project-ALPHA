@@ -79,7 +79,7 @@
     "apps/alpha-cli/src/alpha_cli/ml_refit.py::plan_refit": 102,
     "apps/alpha-cli/src/alpha_cli/ml_result_validation.py::_validate_predictions": 114,
     "apps/alpha-cli/src/alpha_cli/optim_cmds.py::_manifest": 85,
-    "apps/alpha-cli/src/alpha_cli/optim_cmds.py::grid": 162,
+    "apps/alpha-cli/src/alpha_cli/optim_cmds.py::grid": 94,
     "apps/alpha-cli/src/alpha_cli/optim_cmds.py::mcpt": 144,
     "apps/alpha-cli/src/alpha_cli/propfirm_cmds.py::run": 149,
     "apps/alpha-cli/src/alpha_cli/providers.py::provider_definitions": 275,

@@ -1,5 +1,7 @@
 # ADR-0027: Tiered research readiness is Python-authoritative and non-numeric
 
+Superseded 2026-12-02: research cases were removed; see [research before strategy](../reference/invariants/research-integrity.md#research-before-strategy).
+
 **Status:** Accepted
 **Date:** 2026-08-11
 **Deciders:** Project ALPHA owner and AI build agents

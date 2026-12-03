@@ -21,7 +21,7 @@ Related architecture decisions:
 - [ADR-0015: Evidence ledger, not agent memory](../adr/0015-evidence-ledger-not-agent-memory.md)
 - [ADR-0016: Isolated Qlib worker](../adr/0016-isolated-qlib-worker.md)
 - [ADR-0018: QuantPad external research-data boundary](../adr/0018-quantpad-external-research-data-boundary.md)
-- [ADR-0019: Governed Research Cases](../adr/0019-governed-research-cases-before-strategy-development.md)
+- [ADR-0019: Governed Research Cases](../adr/0019-governed-research-cases-before-strategy-development.md) (superseded: research cases removed)
 - [ADR-0020: Intraday event research is not daily validation evidence](../adr/0020-intraday-event-research-is-not-daily-validation-evidence.md)
 
 Related approved scope:

@@ -21,8 +21,8 @@ double-bottom adapter and the blind semantic read are gone.
   [ADR-0035](../../adr/0035-generic-study-composition-and-external-capability-adapters.md).
 - Lower layers and the MCP and web surfaces must not import `alpha_study`; their contracts forbid it.
   Only `alpha_cli` composes it. [engineering § Import layers](engineering.md#import-layers).
-- The package owns no persistence, CLI commands, UI, external dependencies, approvals, D1/D2 transitions,
-  promotion, paper, broker or order authority. D1 stays owner-launched.
+- The package owns no persistence, CLI commands, UI, external dependencies, approvals,
+  promotion, paper, broker or order authority.
 
 ## Projection only
 
@@ -32,7 +32,7 @@ double-bottom adapter and the blind semantic read are gone.
 - Only an existing-authority CLI verifier may upgrade a reference into usable point-in-time
   lineage. Map any new analytical or authority-linked code to that seam before adding it.
 - `authority.py` references (`OperatorRegistrationV1`, `DetectorValidationV1`, `ExplorationMandateV1`)
-  are permanently `not_checked`. They perform no live lookup and create no D1 reservation, verdict or
+  are permanently `not_checked`. They perform no live lookup and create no reservation, verdict or
   launch authority. `tests/unit/study/test_authority.py`.
 - The id checks (`_project_id` canonical UUID, `_content_id` prefix plus hash) live once in `_contracts.py`.
 

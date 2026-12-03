@@ -23,7 +23,7 @@ The `alpha research diagnostic` commands (`weekly-classifier`, `check-review`, `
 `execution-digest`, `suggest`) are gone with the `alpha research` group; no command runs those steps. New ideas go
 through [the research playbook](../../research/PLAYBOOK.md) and `alpha test`. The rest of this page is a record.
 
-Use for an open research question, indicator investigation or model request. This is a discovery procedure; existing case, source-pack, one-shot confirmation and owner gates still apply.
+Use for an open research question, indicator investigation or model request. This was a discovery procedure; its case and source-pack gates were removed.
 
 1. State the exact target, decision time, permitted data window and intended output. Inspect available commands and verified snapshot coverage before drafting variants. Record the current question, baseline, maximum three candidates, inspected/failed attempts and stop rule in one append-only ledger.
 2. Check representability and authority. Distinguish an unsupported governed operator from an available standalone diagnostic. Never silently change the target to fit a recipe, use an owner override, or call a proposed protocol completed research. If execution is blocked, record the exact command/error and missing capability; stop variant generation.

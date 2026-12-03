@@ -86,7 +86,7 @@ entries are in the first. New entries are appended at the end of this file.
   `alpha library` shelf stays. A step that edits a protected file still needs the owner's yes for that file. The replacing path is
   `alpha test`, ideas, Setup Lab, `alpha follow` and `alpha confirm`.
 - **Context:** the new pipeline replaced the case lane, and the owner wants a thin system.
-- **Governs:** [research cases page](components/research-cases-and-approval.md); [command line research](../invariants/cli-research.md);
+- **Governs:** research cases page (removed); [command line research](../invariants/cli-research.md);
   [reserved period](reserved-period.md).
 
 ### 2026-11-24 The build team replaces the Software Team and the delivery pipeline

@@ -17,7 +17,7 @@ It must never grant authority the owner did not give, and never route live capit
 | [research integrity](../../docs/reference/invariants/research-integrity.md) | Owner authority | always |
 | [engineering rules](../../docs/reference/invariants/engineering.md) | Subprocess boundary | always |
 | [engineering rules](../../docs/reference/invariants/engineering.md) | Hash-bound source bytes | always |
-| [command line research](../../docs/reference/invariants/cli-research.md) | — | research cases, D0/D1/D2 runs (being removed) |
+| [command line research](../../docs/reference/invariants/cli-research.md) | — | `research_*` left of the removed lane |
 | [command line control store](../../docs/reference/invariants/cli-control-store.md) | — | the data home's SQLite file, jobs, leases, slots |
 | [command line runs](../../docs/reference/invariants/cli-runs.md) | — | backtest, validate, rule tests, tools, suites, nightly run |
 | [command line native](../../docs/reference/invariants/cli-native.md) | — | starting RD-Agent loops, the model replay bench |
@@ -29,7 +29,7 @@ It must never grant authority the owner did not give, and never route live capit
 ## How to change it
 - Code and tests: [code map](README.md#code-map). A new or changed command: [change loop](README.md#change-loop).
 - Check: `uv run python scripts/gate.py check`.
-- Owner approvals bind code structure, not bytes: [approvals](README.md#approvals-bind-structure).
+- No approval binds an `alpha_cli` file: [approvals](README.md#approvals-bind-structure).
 
 ## Outputs
 - Tests and the owning `cli-*.md` page: see the [code map](README.md#code-map) and [change loop](README.md#change-loop).

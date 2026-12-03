@@ -43,34 +43,19 @@ Empty, duplicate/conflicting, foreign-identity and future-settlement pages fail 
 Full bounded pages still require narrowing through the existing fetch path. Short pages
 do not prove full historical coverage. Receipt schemas and retained readers are unchanged.
 
-The research-case bullets below are history: the old control store that ran them is gone.
+Research cases, their store and owner tokens were removed; their rules are history in
+[ADR-0019](../adr/0019-governed-research-cases-before-strategy-development.md) and
+[ADR-0038](../adr/0038-local-confirmation-and-terminal-archive-charts.md). What still holds:
 
-- Raw observations use the Research Scientist workflow before strategies or hypothesis sweeps.
-  Each new project captures a research-required case; only pre-launch projects present during
-  the v2 migration are grandfathered. Screening artifacts confer no research-gate authority.
-- D0 acceptance readers recompute exact registered evidence and bind its SQLite selector to the
-  current manifest. Detector/fixture/power/runtime constant changes require a `_D0_FIXTURE_VERSION`
-  bump. Foreign generations receive generation-mismatch errors, not false tampering diagnoses.
-  D0 and D1 protocol seeds remain frozen at 7; settings must not alter acceptance recomputation.
-- D1 executes the frozen registered plan on discovery data. D2 requires owner approval and reads
-  the sealed share once; exact re-execution governs crash recovery. Implementation or data drift
-  can contaminate the sealed share; evidence-free or D0-only decisions cannot claim support.
-  Promotion requires supported evidence, the owner disposition and the complete linked dossier.
-  Gate overrides remain append-only owner events with permanent run watermarks.
+- Screening artifacts confer no research authority.
 - SQLite control schema v7 is the last schema the old store wrote; the store and its migrations are gone.
   An old home keeps its v7 tables and no code migrates, versions or reads them; the kept features open the file
   through `home_db.py` and leave `PRAGMA user_version` alone.
 - `alpha-study` owns deterministic contracts, not persistence, CLI execution, owner
-  decisions, D1/D2 transitions or promotion. Its byte-bound blind semantic read is gone.
-  Masking and readiness stay server-authoritative, never browser-derived.
-- Generated project workspaces contain identifier/hash references, twelve indexes, immutable
-  revisions and an atomic current pointer. Explicit quarantine recovery never relocates raw
-  evidence, rewrites SQLite or grants authority (ADR-0035).
-- Explicit owner confirmation is separate from actor labels and engineering checks.
-  [ADR-0038](../adr/0038-local-confirmation-and-terminal-archive-charts.md) defines the default
-  trusted-local confirmation flow; ADR-0030 describes the distinct authenticator policy. Paper acceptance
-  requires mechanically verified receipts; legacy producer flags and elapsed time do not pass it.
-  No live-capital route exists. Monte Carlo scenario/path-risk evidence cannot establish edge.
+  decisions or promotion. Masking and readiness stay server-authoritative, never browser-derived.
+- Owner authority is separate from actor labels and engineering checks
+  ([rule](../reference/invariants/research-integrity.md#owner-authority)). No live-capital route exists.
+  Monte Carlo scenario/path-risk evidence cannot establish edge.
 
 ## Design navigation
 

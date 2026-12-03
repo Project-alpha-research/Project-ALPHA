@@ -11,12 +11,12 @@ sources:
 Part of [the reserved period](reserved-period.md). The shared boundary, `Hold` and sentence are described in
 [what locks it out](reserved-period-locks.md).
 
-### Locks it out: research cases, ML input and forecasts
+### Locks it out: crypto research reads, ML input and forecasts
 
-The research-case part is being removed (owner decision 2026-11-23): see
+Research cases were removed; the crypto reads they used remain and still cut. Decision:
 [owner-decisions-6.md](owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first).
 
-- Research-case lane (its alpha research commands, data audit and D1/D2 engines are gone): the crypto crowding and
+- Crypto research reads (the alpha research commands, data audit and D1/D2 engines were removed): the crypto crowding and
   hedged-basis reads cut at the same boundary and say so. The crypto reads drop rows inside the
   parquet scan: Bybit rows by their stamp, Binance spot bars when they close after the boundary. `alpha strategy-candidate run` (the sandbox-only
   hedged-basis candidate of ADR-0033) cuts at 2023-12-31 by default and caps a later `--as-of`; it records `reserve` and the label. Its count reads time

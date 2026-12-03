@@ -8,20 +8,20 @@ sources:
 # Literature worker
 
 A separate program that finds research papers, fetches them, extracts their text and screens the
-claims they make, so a research case can start from published work and link each claim to the
-experiment that tests it.
+claims they make, so an idea can start from published work. The link from a paper claim to an
+experiment was removed.
 
 ## Why it exists
 
-Good ideas often come from published research. ALPHA needs to find papers, keep the exact
-original files, and record which claim led to which experiment, without trusting a paper's
-numbers and without exposing the owner's machine to the internet by default
+Good ideas often come from published research. ALPHA needs to find papers and keep the exact
+original files, without trusting a paper's numbers and without exposing the owner's machine to the
+internet by default
 ([ADR-0024](../../../adr/0024-literature-acquisition-worker-and-claim-model.md)).
 
 ## Its job in the research loop
 
 Step 1 of the [research loop](../overview.md#the-research-loop): it feeds questions and claims
-into [research cases](research-cases-and-approval.md). Its output is advisory.
+into the ideas to be tested. Its output is advisory.
 
 ## Intended design
 

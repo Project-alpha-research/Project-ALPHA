@@ -1,5 +1,7 @@
 # ADR-0038: Local action confirmation and terminal archive charts
 
+Superseded 2026-11-23 in part: owner tokens were removed (the archive chart rules stand); see [owner authority](../reference/invariants/research-integrity.md#owner-authority).
+
 **Status:** Accepted by explicit owner direction, 2026-09-30.
 
 Supersedes ADR-0030's mandatory biometric ceremony for ordinary Workstation research actions. The owner requested simple click confirmation and restoration of the Windows-style terminal references.

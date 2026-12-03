@@ -33,8 +33,8 @@ covered with the CLI; the gate meanings are here.
   change points are hindsight and labelled so. Their `regimes.py` Markov model is unrelated to the
   `regime_switching` Monte Carlo family below.
 - Primitives take `seed: int | None`; `None` draws fresh entropy and is for interactive use only. Every
-  composer passes a semantic, settings-derived seed, except the D0/D1 research protocols, whose seeds are
-  frozen in code — [research integrity § Deterministic seeds and identity](research-integrity.md#deterministic-seeds-and-identity).
+  composer passes a semantic, settings-derived seed —
+  [research integrity § Deterministic seeds and identity](research-integrity.md#deterministic-seeds-and-identity).
 
 ## Gauntlet gates
 

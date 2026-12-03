@@ -16,7 +16,7 @@ Rules for the pinned RD-Agent worker in `workers/rdagent/`. The other workers ar
   [rule and do-not-change list](../../../workers/rdagent/judge-rules.md#thirds-and-ties).
 - A development-only probe of pinned RD-Agent native loops on fixed synthetic inputs, plus the ALPHA-judged factor
   loop below, which `alpha rdagent run` starts. No ALPHA package imports the worker. Every probe result stays synthetic,
-  `not_admitted`; no scientific run id or completed D1 attempt is invented.
+  `not_admitted`; no scientific run id is invented.
 - Upstream source stays external at commit `484776c211e4fbbeef03e0ec00d6bbee7362a4f4`; point
   `ALPHA_RDAGENT_SOURCE` at a byte-identical `rdagent/` copy. `source_pin.py` verifies the tree digest before
   any upstream import, and the source root is never put on `sys.path`. Never vendor upstream code here.

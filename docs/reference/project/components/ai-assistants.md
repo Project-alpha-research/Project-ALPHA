@@ -4,6 +4,7 @@ sources:
   - apps/alpha-mcp/CONTEXT.md
   - docs/reference/invariants/cli-assistant.md
   - research/PLAYBOOK.md
+  - research/CONTEXT.md
   - .agents/skills/*/SKILL.md
 ---
 
@@ -70,7 +71,7 @@ by the program; the tool server does not load it. For the rest see the capabilit
 
 ## Where it lives
 
-- **Workspaces:** `apps/alpha-mcp`
+- **Workspaces:** `apps/alpha-mcp`, `research`
 - **Capabilities:** `ai-tools-connection`, `honesty-selftest`
 - Partner instructions: `research/PLAYBOOK.md`, `research/tools/`, `research/lessons/`,
   `.agents/skills/`; routed from [research/CONTEXT.md](../../../../research/CONTEXT.md).

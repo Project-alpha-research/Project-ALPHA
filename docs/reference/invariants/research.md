@@ -12,25 +12,23 @@ sources:
 # Research primitive invariants
 
 What must hold in `alpha_research` (`packages/alpha-research/src/alpha_research/`): pure, deterministic
-primitives for the governed research phases. Phase codes: D0 = synthetic pilot (no market claim),
-D1 = preregistered discovery on registered data, D2 = owner-approved one-shot sealed confirmation,
-D3 = final holdout, prohibited to research. The phase workflow itself is
-[research integrity § Research before strategy](research-integrity.md#research-before-strategy).
+research primitives. The staged phases they were built for were removed: D0 (synthetic pilot, removed),
+D1 (registered discovery, removed), D2 (one-shot confirmation, removed) and D3 (final holdout, removed).
+The rule today is [research integrity § Research before strategy](research-integrity.md#research-before-strategy).
 
 ## Package boundary
 
 - Quant tier: changes here carry the quant-tier obligations in [engineering § Quant tier](engineering.md#quant-tier),
-  and this package's `.py` bytes feed owner-approved implementation hashes — see
+  and this package's `.py` bytes are hash-bound — see
   [engineering § Hash-bound source bytes](engineering.md#hash-bound-source-bytes).
 - Import only `alpha_core` (numpy, scipy, deterministic Matplotlib allowed) — import-linter contract
   `alpha_research depends only on core`. No `alpha_data`, `alpha_patterns` or `alpha_validation` imports.
 - No network, persistence, credentials, broker, scheduler, wall-clock read or dynamic code. Inputs arrive as
   values; `alpha_cli` reads storage, composes and records. The one file read is the packaged theme JSON.
 - The package grants no strategy, validation, holdout, paper or execution authority. A primitive's output is
-  evidence only after the CLI's governed admission re-verifies it.
-- Stop first: every `.py` byte here feeds the research implementation hash checked against
-  owner-approved contracts. Even a comment edit invalidates approvals. Make no cosmetic edits;
-  say in the pull request when approvals will need renewing.
+  not evidence by itself.
+- Stop first: make no cosmetic edits to any `.py` byte here. The approved contracts that froze these bytes
+  were removed; the rule stays.
 
 ## Phase allocation
 
@@ -41,7 +39,7 @@ D3 = final holdout, prohibited to research. The phase workflow itself is
   group counts, a final holdout below 10% of observations is rejected, not warned about.
 - A non-zero forward-outcome horizon must be registered. Its final observations in every zone become
   ineligible event anchors; an outcome that would cross a zone boundary raises (`cross_boundary_outcomes: REJECT`).
-- The sealed D2 boundary records, with their alternative shares, are gone; no code here writes or reads one.
+- The sealed D2 boundary records, with their alternative shares, were removed; no code here writes or reads one.
 - Tests: `tests/unit/test_research_topology.py`.
 
 ## Research bars and datasets
@@ -55,7 +53,7 @@ D3 = final holdout, prohibited to research. The phase workflow itself is
   ([ADR-0028](../../adr/0028-governed-market-state-and-model-candidates.md)). Enforced by
   `tests/bias_guards/test_market_state_future_poison.py`.
 
-## Event studies and D1 families
+## Event studies and discovery families
 
 General rule: [research integrity § Point-in-time reads](research-integrity.md#point-in-time-reads).
 [ADR-0025](../../adr/0025-empirical-d1-research-runner-admission.md).
@@ -89,23 +87,17 @@ General rule: [research integrity § Point-in-time reads](research-integrity.md#
 
 General rule: [research integrity § Statistical evidence](research-integrity.md#statistical-evidence).
 
-- The mechanical D2 classifier and the terminal gate packet are gone
+- The mechanical D2 classifier and the terminal gate packet were removed
   ([ADR-0027](../../adr/0027-tiered-research-readiness-semantics.md) is their dated rule).
 - Secondary hypotheses are adjusted by Holm over one immutable, preregistered family (`multiple_testing.py`). The
   adjusted values come from `statsmodels` and equal the earlier hand-written loop bit for bit
   (`tests/unit/test_stats_library_parity.py`); the rejection rule (adjusted `<=` alpha) stays ALPHA's.
 - Power is prospective, under an explicit known-sigma model, with an explicit seed (default 7).
 
-## D0 recomputation
+## Frozen research seeds
 
-- D0 acceptance was admitted only by exact recomputation of the frozen detector, null, embargo and power
-  criteria (the CLI's D0 engine, now gone), never by a stored pass flag.
-- Changing any constant of a registered D0 generation (detector spec, fixture lows, power parameters and seed,
-  runtime version) requires bumping that generation's `fixture_version`. Adding a new generation must not bump
-  existing versions. A changed primitive here can therefore orphan completed D0 runs.
-- D0 and D1 protocol seeds stay frozen at 7 and do not follow settings —
+- The crowding plan rejects any `bootstrap_seed` other than 7: it does not follow settings —
   [research integrity § Deterministic seeds and identity](research-integrity.md#deterministic-seeds-and-identity).
-  The crowding plan rejects any `bootstrap_seed` other than 7.
 
 ## Figures and charts
 
@@ -133,7 +125,7 @@ General rule: [research integrity § Statistical evidence](research-integrity.md
 ## Code map
 
 Pure, deterministic research primitives: research bars and datasets, the group-atomic split of
-history into D0/D1/D2/D3 phases (synthetic pilot, discovery, one-shot confirmation, final holdout),
+history (60/20/20),
 causal event studies, power and multiplicity control and lineage-bound figures. It
 imports only `alpha_core` (import-linter contract "alpha_research depends only on core") and has no
 network, persistence or authority; `alpha_cli` and `alpha_study` use it.

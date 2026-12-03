@@ -3,6 +3,7 @@ owner: project layer
 sources:
   - packages/alpha-validation/CONTEXT.md
   - apps/alpha-cli/src/alpha_cli/spine/**
+  - packages/alpha-research/CONTEXT.md
 ---
 
 # Validation and evidence
@@ -22,7 +23,7 @@ This is that test.
 
 Step 6 of the [research loop](../overview.md#the-research-loop): it judges each experiment after
 [Nautilus](nautilus.md) has run it. Its verdict is the feedback [RD-Agent](rd-agent.md) uses for
-the next round, and the evidence the owner looks at in [research cases](research-cases-and-approval.md).
+the next round, and the evidence the owner looks at.
 
 ## Intended design
 
@@ -72,7 +73,7 @@ See the capabilities below on `uv run python scripts/status.py`.
 
 ## Where it lives
 
-- **Workspaces:** `packages/alpha-validation`
+- **Workspaces:** `packages/alpha-validation`, `packages/alpha-research`
 - **Capabilities:** `validation-gauntlet`, `risk-numbers`, `prop-firm-check`, `run-reports`, `result-diagnostics`,
   `answer-check`, `family-deflated-sharpe`, `inverted-signal-control`, `walk-forward-efficiency`, `price-noise`, `implausibly-good`
 - Code: `packages/alpha-validation/src/`; the gauntlet is assembled in

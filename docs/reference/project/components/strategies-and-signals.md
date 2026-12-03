@@ -32,7 +32,7 @@ Step 4 of the [research loop](../overview.md#the-research-loop): a rule is the e
 - Indicators and patterns are reported only once they were knowable from the bars seen so far.
 - A strategy decides on the close of a bar and fills at the next open, never earlier.
 - Rules are saved as specs, so a rule can be reopened and rerun exactly.
-- Research comes before strategy: a market idea becomes a research case first
+- A strategy is followed only from a stored rule test, setup find or setup trade
   ([rule](../../invariants/research-integrity.md#research-before-strategy)).
 
 ## What is real today
@@ -59,16 +59,16 @@ See the capabilities below on `uv run python scripts/status.py`.
 
 ## Where it lives
 
-- **Workspaces:** `packages/alpha-strategies`, `packages/alpha-patterns`
-- **Capabilities:** `rules-and-scans`, `price-lookalikes`, `price-novelty`
-- Code: `packages/alpha-strategies/src/`, `packages/alpha-patterns/src/`; the `alpha rules`,
+- **Workspaces:** `packages/alpha-strategies`, `packages/alpha-patterns`, `packages/alpha-study`
+- **Capabilities:** `rules-and-scans`, `price-lookalikes`, `price-novelty`, `quick-screening`
+- Code: `packages/alpha-strategies/src/`, `packages/alpha-patterns/src/`, `packages/alpha-study/src/`; the `alpha rules`,
   `alpha scan`, `alpha lookalike`, `alpha unusual` and `alpha setup` commands in
   `apps/alpha-cli/`.
 - How to change it: [packages/alpha-strategies/CONTEXT.md](../../../../packages/alpha-strategies/CONTEXT.md),
-  [packages/alpha-patterns/CONTEXT.md](../../../../packages/alpha-patterns/CONTEXT.md).
+  [packages/alpha-patterns/CONTEXT.md](../../../../packages/alpha-patterns/CONTEXT.md),
+  [packages/alpha-study/CONTEXT.md](../../../../packages/alpha-study/CONTEXT.md).
 - Decision records: [ADR-0003](../../../adr/0003-t+1-fill-encoding.md),
-  [ADR-0051](../../../adr/0051-glue-rules-for-outside-projects.md) (how STUMPY is glued),
-  [ADR-0019](../../../adr/0019-governed-research-cases-before-strategy-development.md).
+  [ADR-0051](../../../adr/0051-glue-rules-for-outside-projects.md) (how STUMPY is glued).
 - **Plan:** [stages 1 and 3](../../../roadmap/production-scope.md#3-look-before-testing) of the
   checklist.
 
@@ -81,6 +81,6 @@ See the capabilities below on `uv run python scripts/status.py`.
 - Never slim away lookalike search or the chart-pattern and trend-line code: they are RD-Agent's tools,
   owed wiring ([log](../owner-decisions-5.md#2026-11-18-kronos-the-four-monte-carlos-lookalike-and-pattern-tools-are-rd-agents-toolbox)).
 - Never let a rule or pattern use a bar it could not yet have seen.
-- Never write strategy code for a market idea that has not been through a research case.
+- Never follow a strategy except from a stored rule test, setup find or setup trade ([rule](../../invariants/research-integrity.md#research-before-strategy)).
 - The rules: [strategy invariants](../../invariants/strategies.md) and
   [pattern invariants](../../invariants/patterns.md).

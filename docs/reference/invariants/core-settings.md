@@ -19,7 +19,7 @@ What must hold for the typed settings in `alpha_core` (`config.py`). The rest of
 - `forecast_hub_cache` and `forecast_local_only` are machine-local
   execution details: never put them in run ids, manifests or signal-cache keys. Kronos weight identity is
   model id plus revision. [ADR-0010](../../adr/0010-local-kronos-weights-offline-policy.md).
-- `random_seed` (default 7) is a setting; research D0/D1 seeds are frozen, not derived from settings.
+- `random_seed` (default 7) is a setting.
   [research integrity § Deterministic seeds and identity](research-integrity.md#deterministic-seeds-and-identity).
 - Forecast settings (device, revisions, pretrain cutoff) are covered in [forecast § Settings and leakage](forecast.md#settings-and-leakage).
 - A new setting is a field on `AlphaSettings` (`TID251` bans `os.environ`/`os.getenv`; old ones

@@ -29,7 +29,7 @@ themes](#workstation-themes-and-readability), [Tests](#tests), [Adding a panel](
   watermarks, CLI errors) verbatim.
 - Steps an ADR keeps CLI-only get `components/CopyCommand.tsx`
   with the exact command, never a button. See [research-integrity § Owner authority](research-integrity.md#owner-authority).
-- Never label local confirmation as verified physical presence. [ADR-0038](../../adr/0038-local-confirmation-and-terminal-archive-charts.md)
+- The browser has no owner action or confirmation step ([web API](web-api.md#owner-actions-and-the-local-origin-check)).
 - The crypto/equities profile (`state/settings.ts`, `shell/profiles.ts`) is a display setting. It is never sent to the server and never grants anything.
   Selecting a project confers no research authority either.
 - No screen shows an A–F grade. The frontend holds no band table; the stored manifest `verdict` stays for old records and machines.
@@ -46,8 +46,9 @@ themes](#workstation-themes-and-readability), [Tests](#tests), [Adding a panel](
 - The menu bar lists screens only (View, Insert › Indicators, Window, Help › Search); a menu with no item is hidden. Raw CLI commands are not listed: they
   are terminal steps. `shell/menuModel.ts` `GROUP_MENU` still names every CLI command group the server's catalog serves
   (`tests/unit/test_web_menu_groups.py`).
-- Nothing dead on screen: a menu item, button, tab or tree node either works on stored data or is removed. Research cases, projects (the Project selector),
-  providers, paper and the crypto-only data windows were removed from the product and have no entry. The Navigator lists only stored runs.
+- Nothing dead on screen: a menu item, button, tab or tree node either works on stored data or is removed.
+  Removed from the product, with no entry: research cases, projects (the Project selector), providers, paper and the crypto-only data windows.
+  The Navigator lists only stored runs.
 - Overview shows the recent tests (`panels/RecentTests.tsx`, `GET /api/recent-runs`), what is followed today and the market view. Results opens on All tests.
 - The Market selector defaults to Stocks & ETFs; a saved Crypto counts only when the owner picked it (`profileChosen`). The chart opens the market's
   default symbol (SPY or BTC/USDT) when it is stored, else the first stored symbol.

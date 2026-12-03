@@ -117,7 +117,8 @@ diskutil info /Volumes/Expansion | grep 'Volume UUID'
 **Owner token, overrides and audit journal — removed (2026-11-13).** With
 [ADR-0039](../adr/0039-ci-is-the-merge-gate.md) there is no local gate to escape, so the harness
 owner token, `gate.py override|ack|audit` and the hash-chained journal are gone. CI on the pull
-request and your merge are the controls. Application owner confirmation (ADR-0038) is unchanged.
+request and your merge are the controls. The application's owner confirmation tokens were removed later
+(2026-11-23).
 
 **Branch push / PR.** `claude/blissful-edison-00b74b` has no upstream and has never been pushed.
 That is intentional; push and open the PR from the main session, not from a fork.

@@ -83,18 +83,18 @@ regime testing), not these work packages.
 
 ## Research stages
 
-The stages of one governed research case. Data is split by date groups, 60/20/20, into D1, D2, D3.
+Words from old records; the staged lane that used them was removed.
 
-- **D0** — Synthetic Pilot. Tests the detector on made-up data before any real market data is touched.
-- **D1** — Deep Research. Runs the frozen plan on the first 60% of real data (the discovery share).
-- **D2** — One-Shot Confirmation. A sealed 20% share, read exactly once after you approve.
-- **D3** — The last 20% of data. Research may never use it. Paper trading stays separate.
+- **D0** (removed 2026-12-02) — synthetic pilot on made-up data. Now: `alpha test`.
+- **D1** (removed 2026-12-02) — discovery on 60% of real data. Now: `alpha test`.
+- **D2** (removed 2026-12-02) — one-shot confirmation. Now: `alpha confirm run`.
+- **D3** (removed 2026-12-02) — last 20% of data. Now: the reserved period.
 - **R1** — Research Command Center: read-only case list, evidence hub and scorecard.
 - **R2** — Codex research desk: context packets, notes and protocols for the AI assistant.
 - **R3** — Research Data Hub: data inventory, snapshots and data audits.
 - **R4** — Source plane: papers and sources, and the claims drawn from them.
-- **R5** — Pre-strategy experiment engine: the analysis plan and the D1 runner.
-- **R6** — Confirmation, gate, promotion: the D2 runner, the checklist and promotion of a result.
+- **R5** — Experiment engine: analysis plan and D1 runner (removed).
+- **R6** — Confirmation and promotion: D2 runner and checklist (removed).
 
 ## Delivery items
 
@@ -151,8 +151,8 @@ The stages of one governed research case. Data is split by date groups, 60/20/20
   isolated worker.
 - **RD-Agent** — Microsoft's AI research agent, which writes and tests ideas by itself. "Native" in
   ALPHA means running through RD-Agent. ALPHA prefers its native loops over custom code.
-- **Research Case** — One idea tracked from capture through the research stages to your decision.
-- **Workstation** — The local ALPHA app: charts, Research Cases and reports in one window.
+- **Research Case** (removed 2026-12-02) — one tracked idea. Now: idea cards and `alpha test`.
+- **Workstation** — The local ALPHA app: charts and reports in one window.
 
 ## Unclear — to confirm
 

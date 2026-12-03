@@ -37,7 +37,7 @@ The option text was written by the agent, so it is not quoted as the owner's wor
 - **Said (chose an offered option; exact words not recorded):** a research approval stays valid
   when only comments, formatting or docstrings change, and becomes invalid on any change to
   behaviour. It must be built with tests proving a real logic change still invalidates it.
-- **Governs:** [research cases and approval](components/research-cases-and-approval.md),
+- **Governs:** research cases and approval (page removed),
   [validation and evidence](components/validation-and-evidence.md).
 
 ### 2026-11-14 A weekly automatic health check
@@ -70,7 +70,7 @@ The option text was written by the agent, so it is not quoted as the owner's wor
 - **Said:** "Yes" (to: bind daily-rule approvals to three files the daily rule depends on that
   were not covered: `_control_schema.py`, `_ml_observation_store.py`,
   `_native_daily_rule_history.py`).
-- **Governs:** [research cases and approval](components/research-cases-and-approval.md).
+- **Governs:** research cases and approval (page removed).
 
 ### 2026-11-14 The control-store split is the assistant's call
 

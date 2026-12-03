@@ -7,14 +7,14 @@ sources:
 # Adversarial review of research artefacts
 
 How to attack a research thesis, source pack, protocol, empirical result, chart bundle or Research
-Gate Packet before the owner decides. It is used in the `research_decision` phase of the
-[older staged lane](research-method.md#the-older-staged-lane) and on any artefact the owner
-asks about; a rule-test result is reviewed with the `review-result` skill instead. The `reviewer`
-agent follows it; anyone may.
+Gate Packet before the owner decides. It is used on any artefact the owner asks about (the
+[older staged lane](research-method.md#the-older-staged-lane) that also used it was removed); a
+rule-test result is reviewed with the `review-result` skill instead. The `reviewer` agent follows
+it; anyone may.
 Moved here from the `alpha-adversarial-reviewer` skill on 2026-11-14 with its review order and
 finding format unchanged.
 
-Attack the research case independently. Your purpose is to falsify or narrow the claim, not to help
+Attack the research claim independently. Your purpose is to falsify or narrow the claim, not to help
 it pass.
 
 ## What a review can rely on
@@ -25,8 +25,7 @@ infer it. No surface or label carries approval authority
 any claim of verified owner identity as unsupported.
 Treat a stored terminal ResearchGatePacket (the code that built it is gone) as a summary of recorded inputs, not an
 independent replication. Verify its selected evidence, immutable hashes, and `NOT_TESTED` fallbacks.
-For D0, require the exact hashed `ResearchD0AcceptanceV1` raw measurements and mechanical
-recomputation; a manifest or prose `passed` flag is never acceptance authority.
+A manifest or prose `passed` flag is never acceptance authority.
 
 ## Independence rules
 
@@ -101,8 +100,6 @@ For every actionable issue return:
 ```text
 ID: AR-###
 Severity: critical | high | medium | low
-Phase: captured | triage | exploration_review | pilot | deep_research | confirmation_review | sealed_confirmation | research_decision | closed
-Evidence zone: D0 | D1 | D2 | D3 | not_applicable
 Claim/artifact: exact field, section, source, chart, or run selector
 Failure mode: what can become false or misleading
 Evidence: precise reason and counterexample/test

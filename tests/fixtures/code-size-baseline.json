@@ -172,7 +172,6 @@
     "workers/literature/src/literature_worker/discovery.py::discover": 109,
     "workers/literature/src/literature_worker/metadata.py::_record": 82,
     "workers/qlib/src/alpha_qlib_worker/contract.py::validate_request": 140,
-    "workers/qlib/src/alpha_qlib_worker/diagnostics.py::_diagnostic_signal_analysis": 168,
     "workers/qlib/src/alpha_qlib_worker/diagnostics.py::_portable_diagnostics": 129,
     "workers/qlib/src/alpha_qlib_worker/features.py::_symbol_features": 114,
     "workers/qlib/src/alpha_qlib_worker/fit_provenance.py::validate_reference_graph": 149,

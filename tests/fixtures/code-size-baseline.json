@@ -181,7 +181,6 @@
     "workers/qlib/src/alpha_qlib_worker/real.py::_fold_model": 394,
     "workers/qlib/src/alpha_qlib_worker/real.py::_run_real": 169,
     "workers/qlib/src/alpha_qlib_worker/tabular_adapters.py::_ordered_double_class": 96,
-    "workers/qlib/src/alpha_qlib_worker/tabular_adapters.py::fit_tabular": 329,
     "workers/qlib/src/alpha_qlib_worker/upstream_alpha158.py::upstream_fold_frames": 98,
     "workers/rdagent/admitted_probe.py::_run": 132,
     "workers/rdagent/alpha_factor_judge.py::FamilyGuard._refuse": 90,

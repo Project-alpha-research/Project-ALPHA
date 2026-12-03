@@ -54,16 +54,6 @@
     ]
   },
   {
-    "path": "workers/qlib/src/alpha_qlib_worker/tabular_adapters.py",
-    "file_name": "tabular_adapters.py",
-    "functions": [
-      {
-        "name": "fit_tabular",
-        "complexity": 91
-      }
-    ]
-  },
-  {
     "path": "workers/rdagent/model_gateway.py",
     "file_name": "model_gateway.py",
     "functions": [

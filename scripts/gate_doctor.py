@@ -245,22 +245,7 @@ def _rdagent_runtime_items(runtime: Path, env: dict[str, str]) -> list[dict[str,
     ]
 
 
-def machine_readiness(
-    root: Path,
-    environ: dict[str, str] | None = None,
-    run: ProbeRunner = _run_probe,
-    which: Callable[[str], str | None] = shutil.which,
-    usage: Callable[[Path], Any] = shutil.disk_usage,
-    codex: Callable[[], tuple[bool, str]] | None = None,
-) -> list[dict[str, Any]]:
-    """Every item synthetic-data development needs, present or missing, with the fixing command.
-
-    Reads only the repository tree, a few non-secret environment variables, ``codex login
-    status`` and Docker's own status; never ``.env``, never ``~/.codex``. Standard library only.
-    """
-    env = dict(os.environ if environ is None else environ)
-    items: list[dict[str, Any]] = []
-
+def _root_python_item(root: Path, run: ProbeRunner) -> dict[str, Any]:
     venv_python = _python_in(root / ".venv")
     importable = False
     if venv_python.is_file():
@@ -275,32 +260,31 @@ def machine_readiness(
             root,
         )
         importable = code == 0
-    items.append(
-        _item(
-            "Root Python environment",
-            True,
-            importable,
-            ".venv has the ALPHA packages installed" if importable else "no usable .venv here",
-            "uv sync --locked",
-        )
+    return _item(
+        "Root Python environment",
+        True,
+        importable,
+        ".venv has the ALPHA packages installed" if importable else "no usable .venv here",
+        "uv sync --locked",
     )
 
+
+def _web_bundle_item(root: Path) -> dict[str, Any]:
     bundle = root / _WEB_BUNDLE
     built = bundle.is_file() and bundle.stat().st_size > 0
-    items.append(
-        _item(
-            "Built web app",
-            True,
-            built,
-            f"{_WEB_BUNDLE} exists"
-            if built
-            else f"{_WEB_BUNDLE} is missing (the web app is not built)",
-            f"cd {_FRONTEND} && npm ci && npm run build",
-        )
+    return _item(
+        "Built web app",
+        True,
+        built,
+        f"{_WEB_BUNDLE} exists"
+        if built
+        else f"{_WEB_BUNDLE} is missing (the web app is not built)",
+        f"cd {_FRONTEND} && npm ci && npm run build",
     )
 
-    items.append(_browser_item(root, env))
 
+def _worker_items(root: Path) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
     for worker, label in (("qlib", "Qlib"), ("literature", "Literature")):
         python = _python_in(root / "workers" / worker / ".venv")
         items.append(
@@ -314,35 +298,39 @@ def machine_readiness(
                 f"cd workers/{worker} && uv sync --locked",
             )
         )
+    return items
 
-    runtime = root / STATE_DIR / "runtime"
+
+def _rdagent_build_items(root: Path, runtime: Path, env: dict[str, str]) -> list[dict[str, Any]]:
+    """Doctor items for the pinned RD-Agent source and its rule and economics environments."""
     source = Path(env.get("ALPHA_RDAGENT_SOURCE") or runtime / "rdagent-source")
     has_source = (source / "rdagent").is_dir()
-    items.append(
-        _item(
-            "RD-Agent source (pinned)",
-            False,
-            has_source,
-            f"found at {source}" if has_source else f"not found at {source}",
-            f"{SETUP_COMMAND} --with-rdagent",
-        )
+    source_item = _item(
+        "RD-Agent source (pinned)",
+        False,
+        has_source,
+        f"found at {source}" if has_source else f"not found at {source}",
+        f"{SETUP_COMMAND} --with-rdagent",
     )
     profiles = [
         root / "workers" / "rdagent" / ".venv-rule-qualified",
         root / "workers" / "rdagent" / ".venv-economics-qualified",
     ]
     absent_profiles = [p.name for p in profiles if not _python_in(p).is_file()]
-    items.append(
-        _item(
-            "RD-Agent rule and economics environments",
-            False,
-            not absent_profiles,
-            "both built" if not absent_profiles else "not built: " + ", ".join(absent_profiles),
-            f"{SETUP_COMMAND} --with-rdagent",
-        )
+    profiles_item = _item(
+        "RD-Agent rule and economics environments",
+        False,
+        not absent_profiles,
+        "both built" if not absent_profiles else "not built: " + ", ".join(absent_profiles),
+        f"{SETUP_COMMAND} --with-rdagent",
     )
-    items += _rdagent_runtime_items(runtime, env)
+    return [source_item, profiles_item]
 
+
+def _docker_item(
+    root: Path, run: ProbeRunner, which: Callable[[str], str | None]
+) -> tuple[bool, dict[str, Any]]:
+    """(is Docker answering, its doctor item); the daily-study image check needs the first."""
     docker_fix = "install Docker (https://docs.docker.com/engine/install/) and start it"
     if which("docker") is None:
         docker_ok, docker_detail = False, "the docker command is not installed"
@@ -355,8 +343,10 @@ def machine_readiness(
             else "Docker is installed but not answering (not running, or no permission): "
             + out[:80]
         )
-    items.append(_item("Docker", False, docker_ok, docker_detail, docker_fix))
+    return (docker_ok, _item("Docker", False, docker_ok, docker_detail, docker_fix))
 
+
+def _daily_image_item(root: Path, run: ProbeRunner, docker_ok: bool) -> dict[str, Any]:
     pin = _daily_image_pin(root)
     image_fix = f"{SETUP_COMMAND} --with-daily-container"
     if pin is None:
@@ -376,39 +366,63 @@ def machine_readiness(
             if image_ok
             else f"python@{pin[0][:19]}... is not pulled (or is a different image)"
         )
-    items.append(
-        _item("Daily-study Docker image (pinned)", False, image_ok, image_detail, image_fix)
-    )
+    return _item("Daily-study Docker image (pinned)", False, image_ok, image_detail, image_fix)
 
+
+def _codex_item(codex: Callable[[], tuple[bool, str]] | None) -> dict[str, Any]:
     codex_ok, codex_detail = (codex or codex_probe)()
-    items.append(
-        _item(
-            "Codex CLI, signed in",
-            False,
-            codex_ok,
-            codex_detail,
-            "install the Codex CLI, then run: codex login"
-            if "not on PATH" in codex_detail
-            else "codex login",
-        )
+    return _item(
+        "Codex CLI, signed in",
+        False,
+        codex_ok,
+        codex_detail,
+        "install the Codex CLI, then run: codex login"
+        if "not on PATH" in codex_detail
+        else "codex login",
     )
 
+
+def _disk_item(root: Path, env: dict[str, str], usage: Callable[[Path], Any]) -> dict[str, Any]:
     try:
         _, disk_detail = storage_advisory(root, env, usage)
         disk_ok = not disk_detail.startswith("LOW DISK SPACE")
     except OSError as exc:
         disk_ok, disk_detail = False, f"could not read free disk space: {exc}"
-    items.append(
-        _item(
-            "Free disk space above the storage reserve",
-            False,
-            disk_ok,
-            disk_detail,
-            "free some disk space, or record your own reserve: "
-            f"{SETUP_COMMAND} --data-dir /ABSOLUTE/DATA/FOLDER --storage-reserve-gb 10 "
-            "(docs/operations/storage-settings.md)",
-        )
+    return _item(
+        "Free disk space above the storage reserve",
+        False,
+        disk_ok,
+        disk_detail,
+        "free some disk space, or record your own reserve: "
+        f"{SETUP_COMMAND} --data-dir /ABSOLUTE/DATA/FOLDER --storage-reserve-gb 10 "
+        "(docs/operations/storage-settings.md)",
     )
+
+
+def machine_readiness(
+    root: Path,
+    environ: dict[str, str] | None = None,
+    run: ProbeRunner = _run_probe,
+    which: Callable[[str], str | None] = shutil.which,
+    usage: Callable[[Path], Any] = shutil.disk_usage,
+    codex: Callable[[], tuple[bool, str]] | None = None,
+) -> list[dict[str, Any]]:
+    """Every item synthetic-data development needs, present or missing, with the fixing command.
+
+    Reads only the repository tree, a few non-secret environment variables, ``codex login
+    status`` and Docker's own status; never ``.env``, never ``~/.codex``. Standard library only.
+    """
+    env = dict(os.environ if environ is None else environ)
+    items = [_root_python_item(root, run), _web_bundle_item(root), _browser_item(root, env)]
+    items += _worker_items(root)
+    runtime = root / STATE_DIR / "runtime"
+    items += _rdagent_build_items(root, runtime, env)
+    items += _rdagent_runtime_items(runtime, env)
+    docker_ok, docker = _docker_item(root, run, which)
+    items.append(docker)
+    items.append(_daily_image_item(root, run, docker_ok))
+    items.append(_codex_item(codex))
+    items.append(_disk_item(root, env, usage))
     return items
 
 

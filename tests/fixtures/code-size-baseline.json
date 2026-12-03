@@ -155,7 +155,6 @@
     "scripts/crypto_data_hygiene.py::main": 93,
     "scripts/gate.py::main": 124,
     "scripts/gate_doctor.py::doctor": 99,
-    "scripts/gate_doctor.py::machine_readiness": 165,
     "scripts/gate_preflight.py::freshness_index_alignment": 158,
     "scripts/gate_preflight.py::mutation_selection": 145,
     "scripts/gate_preflight.py::run_preflight": 89,

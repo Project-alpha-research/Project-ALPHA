@@ -18,10 +18,9 @@ abstract as a conclusion.
    limit and do not describe it as a full-paper review.
 4. For direct evidence in an acquired extraction, read relevant pages in bounded chunks from the
    text file that `alpha library import-pdf` keeps under `<home>/library/papers/text/`.
-   Continue at each returned `next_char_offset`; use the page count to navigate the
-   full relevant section rather than relying on its short preview. Cite each claim with source id,
-   extraction id, page, character range, and the verified page or exact-text hash. The source claim
-   path accepts only a hash-verified `SourceAnchorV1`.
+   Read the full relevant section page by page rather than rely on its short preview. Cite each
+   claim with source id, extraction id, page, character range, and the verified page or exact-text
+   hash.
 5. For every reported result, state the metric and estimand: outcome and contrast, target quantity,
    units, sample selection and size, market, period and horizon, estimator, uncertainty measure,
    and identifying or statistical assumptions. Explain what the metric does and does not mean.
@@ -43,7 +42,8 @@ abstract as a conclusion.
 A book cover is metadata, not book-text evidence. For a textbook or course lead, record the
 visible title/edition separately from acquired pages; keep an unknown edition, missing slide,
 truncated extraction or unsupported topic explicit. Do not attribute a formula, theorem or
-financial application to a book without a verified `SourceAnchorV1` for the relevant text.
+financial application to a book without a verified page anchor (page and exact-text hash) for the
+relevant text.
 
 Keep **knowledge evidence**, **numerical verification** and **research/promotion authority**
 separate: no automatic promotion follows from a citation or passing test. Reuse existing

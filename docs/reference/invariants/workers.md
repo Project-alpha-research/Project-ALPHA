@@ -156,8 +156,7 @@ See [§ Qlib worker](#qlib-worker) and [ADR-0016](../../adr/0016-isolated-qlib-w
 - Code: `workers/qlib/src/alpha_qlib_worker/`; modules:
   `uv run python scripts/fs.py map workers/qlib --find <words>`; tests: `workers/qlib/tests/`;
   boundary tests: `tests/unit/test_qlib_isolation.py`, `tests/unit/test_ml_*.py`.
-- Fold model: `alpha_qlib_worker/real.py::_fold_model` (in tests/fixtures/code-size-baseline.json:
-  only shrinks); adapters: `alpha_qlib_worker/tabular_adapters.py::fit_tabular`;
+- Fold model: `alpha_qlib_worker/real.py::_fold_model`; adapters: `alpha_qlib_worker/tabular_adapters.py::fit_tabular`;
   [README](../../../workers/qlib/README.md) (exchange contract, W09);
   [backlog item](../../roadmap/backlog/qlib-model-zoo-and-fold-retraining.md).
 - From `workers/qlib` (own environment): `uv lock --check`, `uv sync --locked`,

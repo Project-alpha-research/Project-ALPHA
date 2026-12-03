@@ -190,145 +190,85 @@ def _classical_path_risk(returns: np.ndarray) -> tuple[dict[str, object], bool]:
     }, status == "clear"
 
 
-def _analysis_result(
-    analysis: str, result: HedgedBasisEvaluationV1
-) -> tuple[dict[str, object], bool]:
-    returns = np.asarray([trade.net_return for trade in result.trades], dtype=np.float64)
-    if analysis == "baseline":
-        passed = bool(returns.size and float(np.mean(returns)) > 0.0)
-        return {"method": "full_registered_event_replay_v1"}, passed
-    if analysis == "holdout":
-        passed = bool(returns.size and float(np.mean(returns)) > 0.0)
-        return {
-            "method": "one_shot_locked_event_window_v1",
-            "event_count": int(returns.size),
-            "mean_net_return": float(np.mean(returns)),
-        }, passed
-    if analysis == "inner_oos":
-        start = max(0, int(np.floor(returns.size * 0.8)))
-        selected = returns[start:]
-        passed = bool(selected.size and float(np.mean(selected)) > 0.0)
-        return {
-            "method": "ordered_last_20_percent_event_groups_v1",
-            "event_count": int(selected.size),
-            "mean_net_return": float(np.mean(selected)),
-        }, passed
+def _fake_ar1_path_risk(returns: np.ndarray) -> tuple[dict[str, object], bool]:
+    """Path risk from the disclosed fake AR(1) generator."""
+    paths = 2048
+    rng = np.random.default_rng(9419)
+    # The deterministic acceptance fixture deliberately does not claim a
+    # downloaded Kronos model. It exercises the model-family boundary with
+    # a disclosed AR(1) generator calibrated only on the admitted returns.
+    lag = returns[:-1]
+    lead = returns[1:]
+    denominator = float(np.dot(lag, lag)) if lag.size else 0.0
+    phi = (
+        0.0 if denominator == 0.0 else float(np.clip(np.dot(lag, lead) / denominator, -0.95, 0.95))
+    )
+    residuals = lead - phi * lag if lead.size else returns
+    scale = float(np.std(residuals, ddof=1)) if residuals.size >= 2 else 0.0
+    simulated = np.empty((paths, returns.size), dtype=np.float64)
+    simulated[:, 0] = rng.choice(returns, size=paths)
+    for index in range(1, returns.size):
+        simulated[:, index] = phi * simulated[:, index - 1] + rng.normal(0.0, scale, size=paths)
+    method = "disclosed_fake_ar1_generator_v1"
+    model = "fake"
+    terminal = np.prod(1.0 + simulated, axis=1) - 1.0
+    loss_probability = float(np.mean(terminal <= 0.0))
+    status = "clear" if loss_probability <= 0.25 else "warning"
+    return {
+        "method": method,
+        "model": model,
+        "paths": paths,
+        "seed": 9419,
+        "loss_probability": loss_probability,
+        "terminal_return_p05": float(np.quantile(terminal, 0.05)),
+        "status": status,
+    }, status == "clear"
 
-    if analysis in {"monte_carlo_classical", "monte_carlo_kronos_fixture"}:
-        if analysis == "monte_carlo_classical":
-            return _classical_path_risk(returns)
-        paths = 2048
-        rng = np.random.default_rng(9419)
-        # The deterministic acceptance fixture deliberately does not claim a
-        # downloaded Kronos model. It exercises the model-family boundary with
-        # a disclosed AR(1) generator calibrated only on the admitted returns.
-        lag = returns[:-1]
-        lead = returns[1:]
-        denominator = float(np.dot(lag, lag)) if lag.size else 0.0
-        phi = (
-            0.0
-            if denominator == 0.0
-            else float(np.clip(np.dot(lag, lead) / denominator, -0.95, 0.95))
-        )
-        residuals = lead - phi * lag if lead.size else returns
-        scale = float(np.std(residuals, ddof=1)) if residuals.size >= 2 else 0.0
-        simulated = np.empty((paths, returns.size), dtype=np.float64)
-        simulated[:, 0] = rng.choice(returns, size=paths)
-        for index in range(1, returns.size):
-            simulated[:, index] = phi * simulated[:, index - 1] + rng.normal(0.0, scale, size=paths)
-        method = "disclosed_fake_ar1_generator_v1"
-        model = "fake"
-        terminal = np.prod(1.0 + simulated, axis=1) - 1.0
-        loss_probability = float(np.mean(terminal <= 0.0))
-        status = "clear" if loss_probability <= 0.25 else "warning"
-        return {
-            "method": method,
-            "model": model,
-            "paths": paths,
-            "seed": 9419,
-            "loss_probability": loss_probability,
-            "terminal_return_p05": float(np.quantile(terminal, 0.05)),
-            "status": status,
-        }, status == "clear"
-    if analysis == "optimize_cost_sensitivity":
-        gross = returns + 0.004
-        trials = [
+
+def _cost_sensitivity(returns: np.ndarray) -> tuple[dict[str, object], bool]:
+    """Replay the frozen round-trip cost grid; the registered cost decides."""
+    gross = returns + 0.004
+    trials = [
+        {
+            "trial": index,
+            "total_round_trip_cost_bps": cost,
+            "mean_net_return": float(np.mean(gross - cost / 10_000.0)),
+            "selected": cost == 40,
+        }
+        for index, cost in enumerate((20, 40, 60))
+    ]
+    passed = bool(trials[1]["mean_net_return"] > 0.0)
+    return {
+        "method": "frozen_cost_sensitivity_no_adaptive_selection_v1",
+        "registered_cost_bps": 40,
+        "trials": trials,
+    }, passed
+
+
+def _fixed_stress(returns: np.ndarray) -> tuple[dict[str, object], bool]:
+    """Apply the fixed additive return stresses."""
+    scenarios = [
+        ("cost_plus_20_bps", -0.002),
+        ("perp_gap_minus_1_percent", -0.010),
+        ("funding_removed", -0.001),
+        ("combined_adverse", -0.013),
+    ]
+    return {
+        "method": "fixed_additive_return_stress_v1",
+        "scenarios": [
             {
-                "trial": index,
-                "total_round_trip_cost_bps": cost,
-                "mean_net_return": float(np.mean(gross - cost / 10_000.0)),
-                "selected": cost == 40,
+                "name": name,
+                "return_adjustment": adjustment,
+                "cumulative_return": float(np.prod(1.0 + returns + adjustment) - 1.0),
             }
-            for index, cost in enumerate((20, 40, 60))
-        ]
-        passed = bool(trials[1]["mean_net_return"] > 0.0)
-        return {
-            "method": "frozen_cost_sensitivity_no_adaptive_selection_v1",
-            "registered_cost_bps": 40,
-            "trials": trials,
-        }, passed
-    if analysis == "portfolio_concentration":
-        return {
-            "method": "single_candidate_concentration_diagnostic_v1",
-            "candidate_count": 1,
-            "gross_exposure_legs": 2,
-            "venues": ["bybit", "binance"],
-            "concentration_warning": "single_registered_asset",
-        }, True
-    if analysis == "cross_asset_scope":
-        return {
-            "method": "registered_universe_scope_check_v1",
-            "status": "completed_not_applicable_single_registered_asset",
-            "eligible_cross_assets": [],
-            "reason": "ADR-0033 registers BTCUSDT only; no second asset may be invented.",
-        }, True
-    if analysis == "fixed_stress":
-        scenarios = [
-            ("cost_plus_20_bps", -0.002),
-            ("perp_gap_minus_1_percent", -0.010),
-            ("funding_removed", -0.001),
-            ("combined_adverse", -0.013),
-        ]
-        return {
-            "method": "fixed_additive_return_stress_v1",
-            "scenarios": [
-                {
-                    "name": name,
-                    "return_adjustment": adjustment,
-                    "cumulative_return": float(np.prod(1.0 + returns + adjustment) - 1.0),
-                }
-                for name, adjustment in scenarios
-            ],
-            "governing_null_test": False,
-        }, True
-    if analysis == "qlib_fixture":
-        lagged = returns[:-1]
-        outcomes = returns[1:]
-        directional_accuracy = (
-            None if outcomes.size == 0 else float(np.mean(np.sign(lagged) == np.sign(outcomes)))
-        )
-        return {
-            "method": "qlib_contract_temporal_fixture_v1",
-            "model": "lag_sign_baseline",
-            "external_qlib_model_loaded": False,
-            "promotion_authority": False,
-            "directional_accuracy": directional_accuracy,
-        }, True
-    if analysis in {"kronos_forecast_fixture", "kronos_eval_fixture"}:
-        return {
-            "method": (
-                "disclosed_fake_last_return_forecast_v1"
-                if analysis == "kronos_forecast_fixture"
-                else "disclosed_fake_rolling_error_evaluation_v1"
-            ),
-            "model": "fake",
-            "real_kronos_weights_loaded": False,
-            "promotion_authority": False,
-            "mean_absolute_error": (
-                None if returns.size < 2 else float(np.mean(np.abs(returns[1:] - returns[:-1])))
-            ),
-        }, True
+            for name, adjustment in scenarios
+        ],
+        "governing_null_test": False,
+    }, True
 
+
+def _location_null(analysis: str, returns: np.ndarray) -> tuple[dict[str, object], bool]:
+    """Two-sided test of the mean against the named deterministic null."""
     centered = returns - float(np.mean(returns))
     observed = abs(float(np.mean(returns)))
     rng = np.random.default_rng(7331)
@@ -370,6 +310,84 @@ def _analysis_result(
         "two_sided_p_value": p_value,
         "parameters": parameters,
     }, passed
+
+
+def _analysis_result(
+    analysis: str, result: HedgedBasisEvaluationV1
+) -> tuple[dict[str, object], bool]:
+    returns = np.asarray([trade.net_return for trade in result.trades], dtype=np.float64)
+    if analysis == "baseline":
+        passed = bool(returns.size and float(np.mean(returns)) > 0.0)
+        return {"method": "full_registered_event_replay_v1"}, passed
+    if analysis == "holdout":
+        passed = bool(returns.size and float(np.mean(returns)) > 0.0)
+        return {
+            "method": "one_shot_locked_event_window_v1",
+            "event_count": int(returns.size),
+            "mean_net_return": float(np.mean(returns)),
+        }, passed
+    if analysis == "inner_oos":
+        start = max(0, int(np.floor(returns.size * 0.8)))
+        selected = returns[start:]
+        passed = bool(selected.size and float(np.mean(selected)) > 0.0)
+        return {
+            "method": "ordered_last_20_percent_event_groups_v1",
+            "event_count": int(selected.size),
+            "mean_net_return": float(np.mean(selected)),
+        }, passed
+
+    if analysis in {"monte_carlo_classical", "monte_carlo_kronos_fixture"}:
+        if analysis == "monte_carlo_classical":
+            return _classical_path_risk(returns)
+        return _fake_ar1_path_risk(returns)
+    if analysis == "optimize_cost_sensitivity":
+        return _cost_sensitivity(returns)
+    if analysis == "portfolio_concentration":
+        return {
+            "method": "single_candidate_concentration_diagnostic_v1",
+            "candidate_count": 1,
+            "gross_exposure_legs": 2,
+            "venues": ["bybit", "binance"],
+            "concentration_warning": "single_registered_asset",
+        }, True
+    if analysis == "cross_asset_scope":
+        return {
+            "method": "registered_universe_scope_check_v1",
+            "status": "completed_not_applicable_single_registered_asset",
+            "eligible_cross_assets": [],
+            "reason": "ADR-0033 registers BTCUSDT only; no second asset may be invented.",
+        }, True
+    if analysis == "fixed_stress":
+        return _fixed_stress(returns)
+    if analysis == "qlib_fixture":
+        lagged = returns[:-1]
+        outcomes = returns[1:]
+        directional_accuracy = (
+            None if outcomes.size == 0 else float(np.mean(np.sign(lagged) == np.sign(outcomes)))
+        )
+        return {
+            "method": "qlib_contract_temporal_fixture_v1",
+            "model": "lag_sign_baseline",
+            "external_qlib_model_loaded": False,
+            "promotion_authority": False,
+            "directional_accuracy": directional_accuracy,
+        }, True
+    if analysis in {"kronos_forecast_fixture", "kronos_eval_fixture"}:
+        return {
+            "method": (
+                "disclosed_fake_last_return_forecast_v1"
+                if analysis == "kronos_forecast_fixture"
+                else "disclosed_fake_rolling_error_evaluation_v1"
+            ),
+            "model": "fake",
+            "real_kronos_weights_loaded": False,
+            "promotion_authority": False,
+            "mean_absolute_error": (
+                None if returns.size < 2 else float(np.mean(np.abs(returns[1:] - returns[:-1])))
+            ),
+        }, True
+
+    return _location_null(analysis, returns)
 
 
 def _identity_payload(

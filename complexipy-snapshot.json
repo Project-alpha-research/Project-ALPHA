@@ -24,30 +24,6 @@
     ]
   },
   {
-    "path": "packages/alpha-data/src/alpha_data/crypto/providers/_wire.py",
-    "file_name": "_wire.py",
-    "functions": [
-      {
-        "name": "fetch_bounded",
-        "complexity": 110
-      }
-    ]
-  },
-  {
-    "path": "packages/alpha-data/src/alpha_data/crypto/quality.py",
-    "file_name": "quality.py",
-    "functions": [
-      {
-        "name": "audit_daily_bar_grid",
-        "complexity": 62
-      },
-      {
-        "name": "_family_checks",
-        "complexity": 168
-      }
-    ]
-  },
-  {
     "path": "apps/alpha-cli/src/alpha_cli/_factor_eval_screen.py",
     "file_name": "_factor_eval_screen.py",
     "functions": [

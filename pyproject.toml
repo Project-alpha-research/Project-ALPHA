@@ -257,10 +257,10 @@ ignore_names = [
     "filtered_tag",  # workers/rdagent/native_fixture.py:42, workers/rdagent/stock_fixture.py:65
     # msg and newurl: the urllib redirect_request overrides in alpha_data
     # adapters/alpaca_adapter.py:63, adapters/tiingo_adapter.py:241, context/fred.py:72 and
-    # crypto/providers/_wire.py:95
+    # crypto/providers/_wire.py:96
     "msg",
     "newurl",
-    "retry_ordinal",  # alpha_data crypto/providers/_wire.py:221
+    "retry_ordinal",  # alpha_data crypto/providers/_wire.py:222
     "simple_background",  # workers/rdagent/native_fixture.py:43, workers/rdagent/stock_fixture.py:66
 ]
 

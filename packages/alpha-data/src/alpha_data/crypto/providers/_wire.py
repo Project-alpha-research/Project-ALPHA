@@ -15,7 +15,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.message import Message
 from typing import Any, Final, Literal, Protocol, cast
-from urllib.request import HTTPRedirectHandler, Request
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler, OpenerDirector, Request
 
 from alpha_core import DataError
 
@@ -228,6 +229,232 @@ def http_request_hash(request: Request) -> str:
     ).hexdigest()
 
 
+@dataclass(frozen=True)
+class _Exchange:
+    """One admitted request and the fixed limits every attempt at it must hold to."""
+
+    request: Request
+    expected_url: str
+    expected_method: str
+    request_hash: str | None
+    provider: str
+    host_prefix: str | tuple[str, ...]
+    content_types: frozenset[str]
+    mime_message: str
+    max_bytes: int
+    timeout_seconds: int
+    opener: OpenerDirector | None
+    budget: RequestBudget | None
+    attempt_hook: HttpAttemptHook | None
+    response_evidence: Callable[[CompleteHttpResponse], None] | None
+    error_response_evidence: Callable[[CompleteHttpResponse], None] | None
+
+    @property
+    def strict(self) -> bool:
+        return self.response_evidence is not None
+
+    def request_changed(self) -> bool:
+        """Whether the request no longer is the body-free one that was admitted."""
+        return (
+            self.request.full_url != self.expected_url
+            or self.request.get_method() != self.expected_method
+            or self.request.data is not None
+        )
+
+
+def _admit_request(
+    request_or_url: str | Request,
+    *,
+    provider: str,
+    host_prefix: str | tuple[str, ...],
+    budgeted: bool,
+    hooked: bool,
+    strict: bool,
+    error_evidence: bool,
+) -> tuple[Request, str | None]:
+    """Build the request and refuse it before any attempt; hash it when it is accounted."""
+    request = (
+        Request(request_or_url, headers=dict(_JSON_HEADERS))
+        if isinstance(request_or_url, str)
+        else request_or_url
+    )
+    if error_evidence and not strict:
+        raise DataError("error evidence requires complete response evidence")
+    request_hash = http_request_hash(request) if hooked or strict else None
+    if (hooked or strict) and (request.get_method() != "GET" or request.data is not None):
+        raise DataError("accounted HTTP transport requires a body-free GET")
+    if (budgeted or hooked or strict) and not request.full_url.startswith(host_prefix):
+        raise DataError(f"{provider} request host is invalid")
+    return request, request_hash
+
+
+def _open_context(exchange: _Exchange) -> Any:
+    import urllib.request
+
+    if exchange.strict and exchange.request_changed():
+        raise DataError("complete response identity changed before open")
+    return (
+        urllib.request.urlopen(exchange.request, timeout=exchange.timeout_seconds)
+        if exchange.opener is None
+        else exchange.opener.open(exchange.request, timeout=exchange.timeout_seconds)
+    )
+
+
+def _read_checked_body(exchange: _Exchange, response: Any) -> bytes:
+    """Revalidate the open response's identity, host and MIME, then read its bounded body."""
+    if exchange.strict and (
+        response.geturl() != exchange.expected_url or exchange.request_changed()
+    ):
+        raise DataError("complete response exact request identity changed")
+    if not str(response.geturl()).startswith(exchange.host_prefix):
+        raise DataError(f"{exchange.provider} redirect host is invalid")
+    content_type = str(response.headers.get("Content-Type", "")).split(";", 1)[0]
+    if content_type not in exchange.content_types:
+        raise DataError(f"{exchange.provider} {exchange.mime_message}")
+    budget, max_bytes = exchange.budget, exchange.max_bytes
+    body = (
+        _read_complete_identity(response, budget, max_bytes)
+        if exchange.strict
+        else bytes(response.read(max_bytes + 1))
+        if budget is None
+        else _read_budgeted(response, budget, max_bytes)
+    )
+    if exchange.attempt_hook is not None and len(body) > max_bytes:
+        raise DataError(f"{exchange.provider} response exceeds the byte limit")
+    return body
+
+
+def _emit_evidence(
+    exchange: _Exchange,
+    sink: Callable[[CompleteHttpResponse], None],
+    status_code: Literal[200, 429],
+    body: bytes,
+) -> None:
+    assert exchange.request_hash is not None  # noqa: S101
+    sink(
+        CompleteHttpResponse(
+            request_hash=exchange.request_hash,
+            status_code=status_code,
+            content_length=len(body),
+            body=body,
+        )
+    )
+
+
+def _account_http_error(exchange: _Exchange, error: HTTPError, *, opened: bool) -> None:
+    """Emit the opted-in 429 evidence or close an accounted error; the caller re-raises."""
+    sink = exchange.error_response_evidence
+    if sink is not None:
+        try:
+            if (
+                opened
+                or error.code != 429
+                or error.geturl() != exchange.expected_url
+                or exchange.request_changed()
+            ):
+                raise DataError("complete error response identity or status invalid")
+            error_body = _read_complete_identity(
+                error, exchange.budget, exchange.max_bytes, expected_status=429
+            )
+        finally:
+            error.close()
+        if error.geturl() != exchange.expected_url or exchange.request_changed():
+            raise DataError("complete error response identity changed during cleanup") from None
+        _emit_evidence(exchange, sink, 429, error_body)
+    elif exchange.attempt_hook is not None or exchange.strict:
+        error.close()
+        if opened:
+            raise DataError("accounted HTTP response read or close failed") from None
+
+
+def _open_read_close(exchange: _Exchange) -> bytes:
+    """One open, read and close; evidence is emitted only after cleanup succeeds."""
+    opened = False
+    try:
+        context = _open_context(exchange)
+        opened = True
+        with context as response:
+            body = _read_checked_body(exchange, response)
+        if exchange.response_evidence is not None:
+            if exchange.request_changed() or response.geturl() != exchange.expected_url:
+                raise DataError("complete response request identity changed during cleanup")
+            _emit_evidence(exchange, exchange.response_evidence, 200, body)
+        return body
+    except HTTPError as error:
+        _account_http_error(exchange, error, opened=opened)
+        raise
+
+
+def _run_attempt(exchange: _Exchange, attempt: int) -> bytes:
+    """Run one attempt, directly or through the hook, which must call it exactly once."""
+    budget, attempt_hook = exchange.budget, exchange.attempt_hook
+    called = False
+
+    def send() -> bytes:
+        nonlocal called
+        if called:
+            raise DataError("HTTP attempt operation already called")
+        called = True
+        if budget is not None and attempt_hook is not None:
+            budget.reserve_request()
+        return _open_read_close(exchange)
+
+    if attempt_hook is None:
+        return send()
+    assert exchange.request_hash is not None  # noqa: S101
+    payload = attempt_hook(exchange.request_hash, attempt, send)
+    if not called or type(payload) is not bytes:
+        raise DataError("HTTP attempt hook did not execute the operation")
+    return payload
+
+
+def _back_off_or_raise(
+    exchange: _Exchange, exc: HTTPError, *, may_retry: bool, attempt: int, report_http_code: bool
+) -> None:
+    """Sleep before a permitted 429 retry; otherwise raise the provider's DataError."""
+    budget = exchange.budget
+    if budget is not None and exchange.attempt_hook is None and not exchange.strict:
+        exc.close()
+    if may_retry and exc.code == 429:
+        if budget is not None and budget.requests_used >= budget.max_requests:
+            raise DataError("total request budget exhausted") from exc
+        time.sleep(_retry_after_delay(exc.headers, attempt))
+        return
+    if report_http_code:
+        raise DataError(f"{exchange.provider} request failed with HTTP {exc.code}") from exc
+    raise DataError(f"{exchange.provider} request failed") from exc
+
+
+def _attempt_until_done(
+    exchange: _Exchange, *, retry_429: bool, report_http_code: bool
+) -> bytes | None:
+    """Attempt up to four times on 429 when opted in; a transport failure ends the budget."""
+    budget = exchange.budget
+    max_attempts = 4 if retry_429 else 1
+    for attempt in range(max_attempts):
+        if budget is not None and exchange.attempt_hook is None:
+            budget.reserve_request()
+        try:
+            return _run_attempt(exchange, attempt)
+        except HTTPError as exc:
+            _back_off_or_raise(
+                exchange,
+                exc,
+                may_retry=retry_429 and attempt < max_attempts - 1,
+                attempt=attempt,
+                report_http_code=report_http_code,
+            )
+        except (URLError, TimeoutError) as exc:
+            if budget is not None:
+                budget.failed = True
+            raise DataError(f"{exchange.provider} request failed") from exc
+        except BaseException:
+            if budget is not None:
+                budget.failed = True
+            raise
+    return None
+
+
 def fetch_bounded(
     request_or_url: str | Request,
     *,
@@ -245,169 +472,38 @@ def fetch_bounded(
     error_response_evidence: Callable[[CompleteHttpResponse], None] | None = None,
 ) -> bytes:
     """Read one bounded response, revalidating the redirect host, the MIME and the byte cap."""
-    import urllib.error
     import urllib.request
 
-    request = (
-        Request(request_or_url, headers=dict(_JSON_HEADERS))
-        if isinstance(request_or_url, str)
-        else request_or_url
-    )
-    if error_response_evidence is not None and response_evidence is None:
-        raise DataError("error evidence requires complete response evidence")
     strict = response_evidence is not None
-    expected_url, expected_method = request.full_url, request.get_method()
-    request_hash = http_request_hash(request) if attempt_hook is not None or strict else None
-    if (attempt_hook is not None or strict) and (
-        request.get_method() != "GET" or request.data is not None
-    ):
-        raise DataError("accounted HTTP transport requires a body-free GET")
-    max_attempts = 4 if retry_429 else 1
-    if (
-        budget is not None or attempt_hook is not None or strict
-    ) and not request.full_url.startswith(host_prefix):
-        raise DataError(f"{provider} request host is invalid")
-    opener = (
-        urllib.request.build_opener(_NoBudgetRedirect())
-        if budget is not None or attempt_hook is not None or strict
-        else None
+    request, request_hash = _admit_request(
+        request_or_url,
+        provider=provider,
+        host_prefix=host_prefix,
+        budgeted=budget is not None,
+        hooked=attempt_hook is not None,
+        strict=strict,
+        error_evidence=error_response_evidence is not None,
     )
-    payload: bytes | None = None
-    for attempt in range(max_attempts):
-        called = False
-        if budget is not None and attempt_hook is None:
-            budget.reserve_request()
-
-        def send() -> bytes:
-            nonlocal called
-            if called:
-                raise DataError("HTTP attempt operation already called")
-            called = True
-            if budget is not None and attempt_hook is not None:
-                budget.reserve_request()
-            opened = False
-            try:
-                if strict and (
-                    request.full_url != expected_url
-                    or request.get_method() != expected_method
-                    or request.data is not None
-                ):
-                    raise DataError("complete response identity changed before open")
-                context = (
-                    urllib.request.urlopen(request, timeout=timeout_seconds)
-                    if opener is None
-                    else opener.open(request, timeout=timeout_seconds)
-                )
-                opened = True
-                with context as response:
-                    if strict and (
-                        response.geturl() != expected_url
-                        or request.full_url != expected_url
-                        or request.get_method() != expected_method
-                        or request.data is not None
-                    ):
-                        raise DataError("complete response exact request identity changed")
-                    if not str(response.geturl()).startswith(host_prefix):
-                        raise DataError(f"{provider} redirect host is invalid")
-                    content_type = str(response.headers.get("Content-Type", "")).split(";", 1)[0]
-                    if content_type not in content_types:
-                        raise DataError(f"{provider} {mime_message}")
-                    body = (
-                        _read_complete_identity(response, budget, max_bytes)
-                        if strict
-                        else bytes(response.read(max_bytes + 1))
-                        if budget is None
-                        else _read_budgeted(response, budget, max_bytes)
-                    )
-                    if attempt_hook is not None and len(body) > max_bytes:
-                        raise DataError(f"{provider} response exceeds the byte limit")
-                if response_evidence is not None:
-                    if (
-                        request.full_url != expected_url
-                        or request.get_method() != expected_method
-                        or request.data is not None
-                        or response.geturl() != expected_url
-                    ):
-                        raise DataError("complete response request identity changed during cleanup")
-                    assert request_hash is not None  # noqa: S101
-                    response_evidence(
-                        CompleteHttpResponse(
-                            request_hash=request_hash,
-                            status_code=200,
-                            content_length=len(body),
-                            body=body,
-                        )
-                    )
-                return body
-            except urllib.error.HTTPError as error:
-                if error_response_evidence is not None:
-                    try:
-                        if (
-                            opened
-                            or error.code != 429
-                            or error.geturl() != expected_url
-                            or request.full_url != expected_url
-                            or request.get_method() != expected_method
-                            or request.data is not None
-                        ):
-                            raise DataError("complete error response identity or status invalid")
-                        error_body = _read_complete_identity(
-                            error, budget, max_bytes, expected_status=429
-                        )
-                    finally:
-                        error.close()
-                    if (
-                        error.geturl() != expected_url
-                        or request.full_url != expected_url
-                        or request.get_method() != expected_method
-                        or request.data is not None
-                    ):
-                        raise DataError(
-                            "complete error response identity changed during cleanup"
-                        ) from None
-                    assert request_hash is not None  # noqa: S101
-                    error_response_evidence(
-                        CompleteHttpResponse(
-                            request_hash=request_hash,
-                            status_code=429,
-                            content_length=len(error_body),
-                            body=error_body,
-                        )
-                    )
-                elif attempt_hook is not None or strict:
-                    error.close()
-                    if opened:
-                        raise DataError("accounted HTTP response read or close failed") from None
-                raise
-
-        try:
-            if attempt_hook is None:
-                payload = send()
-            else:
-                assert request_hash is not None  # noqa: S101
-                payload = attempt_hook(request_hash, attempt, send)
-            if attempt_hook is not None and (not called or type(payload) is not bytes):
-                raise DataError("HTTP attempt hook did not execute the operation")
-            break
-        except urllib.error.HTTPError as exc:
-            if budget is not None and attempt_hook is None and not strict:
-                exc.close()
-            if retry_429 and exc.code == 429 and attempt < max_attempts - 1:
-                if budget is not None and budget.requests_used >= budget.max_requests:
-                    raise DataError("total request budget exhausted") from exc
-                time.sleep(_retry_after_delay(exc.headers, attempt))
-                continue
-            if report_http_code:
-                raise DataError(f"{provider} request failed with HTTP {exc.code}") from exc
-            raise DataError(f"{provider} request failed") from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
-            if budget is not None:
-                budget.failed = True
-            raise DataError(f"{provider} request failed") from exc
-        except BaseException:
-            if budget is not None:
-                budget.failed = True
-            raise
+    exchange = _Exchange(
+        request=request,
+        expected_url=request.full_url,
+        expected_method=request.get_method(),
+        request_hash=request_hash,
+        provider=provider,
+        host_prefix=host_prefix,
+        content_types=content_types,
+        mime_message=mime_message,
+        max_bytes=max_bytes,
+        timeout_seconds=timeout_seconds,
+        opener=urllib.request.build_opener(_NoBudgetRedirect())
+        if budget is not None or attempt_hook is not None or strict
+        else None,
+        budget=budget,
+        attempt_hook=attempt_hook,
+        response_evidence=response_evidence,
+        error_response_evidence=error_response_evidence,
+    )
+    payload = _attempt_until_done(exchange, retry_429=retry_429, report_http_code=report_http_code)
     if payload is None:
         raise DataError(f"{provider} request failed")
     if len(payload) > max_bytes:

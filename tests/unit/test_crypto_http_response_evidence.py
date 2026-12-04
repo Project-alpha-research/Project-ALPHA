@@ -91,8 +91,7 @@ def test_bounded_chunks_eof_close_then_exact_evidence(monkeypatch: pytest.Monkey
     assert response.closed and response.requests == [7, 5, 1]
     item = evidence[0]
     assert item.request_hash == http_request_hash(Request(URL)) and item.status_code == 200
-    assert item.body == b"abcdef" and item.content_length == 6 and item.actual_bytes == 6
-    assert item.body_sha256 == "bef57ec7f53a6d40beb640a780a639c83bc29ac8a9816f1fc6c5c6dcd93c4721"
+    assert item.body == b"abcdef" and item.content_length == 6
     assert item.basis == "identity_content_length_and_eof"
 
 
@@ -155,7 +154,7 @@ def test_empty_identity_body_is_complete_bytes_not_valid_json(
     response = Response(body=b"", length="0")
     evidence: list[CompleteHttpResponse] = []
     assert fetch(response, monkeypatch, evidence) == b""
-    assert evidence[0].actual_bytes == 0 and response.requests == [1]
+    assert evidence[0].body == b"" and response.requests == [1]
 
 
 def test_strict_same_host_different_url_has_no_evidence(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -11,7 +11,7 @@ sources:
 The exchange-calendars library answers only a moving window (about 20 years back, about a year ahead).
 `sessions.py` is the only module that imports it; `tests/unit/test_calendar_home_guard.py` fails if any
 other source file names it, also through the home (`xcals`, a star import) or by string. Every caller asks
-the home: `is_session`, `session_close`, `session_bounds`, `sessions_between`, `daily_session_closes`, `session_on_or_before/before/after`, `bar_known_at`.
+the home: `session_close`, `session_bounds`, `sessions_between`, `daily_session_closes`, `session_after`, `bar_known_at`.
 
 - Start: the home builds each calendar from 1950-01-01 (or the calendar's own first year, if later), so
   answers inside that range are the library's own and equal the default window for every date it covers.

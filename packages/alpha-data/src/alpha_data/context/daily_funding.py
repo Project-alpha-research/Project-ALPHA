@@ -68,7 +68,3 @@ def daily_funding_with_sources(
         pl.concat(frames).sort("date", "symbol") if frames else pl.DataFrame(schema=SCHEMA),
         sources,
     )
-
-
-def daily_funding(data_dir: Path, symbols: Sequence[str], start: date, end: date) -> pl.DataFrame:
-    return daily_funding_with_sources(data_dir, symbols, start, end)[0]

@@ -32,9 +32,6 @@ class PointInTimeSource:
         self._store = store
         self._reader = PointInTimeReader(store, actions, **clock)
 
-    def available_symbols(self) -> list[str]:
-        return self._store.list_symbols()
-
     def as_of(self, symbol: str, when: AwareDatetime, *, last: int | None = None) -> list[Bar]:
         """Validated, chronologically-ordered bars knowable at ``when`` (split-adjusted).
 

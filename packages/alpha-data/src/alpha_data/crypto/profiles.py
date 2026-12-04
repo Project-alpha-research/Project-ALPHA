@@ -94,10 +94,6 @@ class CryptoCoverageTaskV1:
     def task_id(self) -> str:
         return hashlib.sha256(canonical_bytes(self._identity())).hexdigest()
 
-    @property
-    def execution_authority(self) -> bool:
-        return False
-
     def _identity(self) -> dict[str, object]:
         return {
             "schema_version": 1,

@@ -136,14 +136,6 @@ class CompleteHttpResponse:
     basis: Literal["identity_content_length_and_eof"] = "identity_content_length_and_eof"
     schema_version: Literal[1] = 1
 
-    @property
-    def actual_bytes(self) -> int:
-        return len(self.body)
-
-    @property
-    def body_sha256(self) -> str:
-        return hashlib.sha256(self.body).hexdigest()
-
 
 def _read_complete_identity(
     response: Any, budget: RequestBudget | None, max_bytes: int, *, expected_status: int = 200

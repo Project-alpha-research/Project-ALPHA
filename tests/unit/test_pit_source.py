@@ -30,14 +30,6 @@ def test_as_of_returns_typed_split_adjusted_bars(tmp_path: Path) -> None:
     assert by_date[date(2020, 8, 31)].close == pytest.approx(106.0)  # ex day untouched
 
 
-def test_available_symbols_includes_slash_symbol(tmp_path: Path) -> None:
-    store = ParquetStore(tmp_path)
-    store.write_bars("AAPL", linear_bars("AAPL", date(2024, 1, 1), 3))
-    store.write_bars("BTC/USD", linear_bars("BTC/USD", date(2024, 1, 1), 3))
-    src = PointInTimeSource(store, actions={})
-    assert src.available_symbols() == ["AAPL", "BTC/USD"]
-
-
 def test_dividends_as_of_passthrough(tmp_path: Path) -> None:
     divs = _source(tmp_path).dividends_as_of("AAPL", datetime(2020, 9, 5, tzinfo=UTC))
     assert len(divs) == 1

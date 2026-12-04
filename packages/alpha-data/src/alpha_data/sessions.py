@@ -161,15 +161,6 @@ def _fallback_close(table: _Table, day: date) -> datetime | None:
     return _regular_close(table.zone, table.regular_close, table.close_offset, day)
 
 
-def is_session(calendar: str, day: date) -> bool:
-    """A real session inside the window; before it, every weekday (fallback); after it, refuse."""
-    table = _table(calendar)
-    _refuse_after(table, day)
-    if day < table.first:
-        return day.weekday() < 5
-    return day in table.closes
-
-
 def session_close(calendar: str, day: date) -> datetime:
     """UTC close of the session on `day`; a non-session raises ``DataError``."""
     table = _table(calendar)
@@ -235,16 +226,6 @@ def _old_close(table: _Table, day: date) -> datetime:
     if found is None:
         raise DataError(f"invalid session {day} for {table.name}: not a session")
     return found
-
-
-def session_on_or_before(calendar: str, day: date) -> date:
-    """The latest session on or before `day`; only inside the window."""
-    table = _table(calendar)
-    _refuse_after(table, day)
-    index = bisect_right(table.days, day)
-    if index == 0:
-        raise CalendarRangeError(f"the calendar {calendar} has no session on or before {day}")
-    return table.days[index - 1]
 
 
 def session_after(calendar: str, day: date) -> date:

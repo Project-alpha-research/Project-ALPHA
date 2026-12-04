@@ -44,6 +44,7 @@ ALWAYS = (
     "tests/unit/test_ci_nightly_full_suite.py",
     "tests/unit/test_jscpd_baseline.py",
     "tests/unit/test_complexipy_snapshot.py",
+    "tests/unit/test_import_cli_layers.py",
     # Guard, golden and drift tests that read source, docs, workflows, CSS or generated files
     # instead of importing what they guard, so no import maps a far change to them.
     "tests/unit/test_calendar_home_guard.py",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -82,12 +83,18 @@ def find_run_dir(data_dir: Path, run_id: str) -> Path | None:
 
 
 def read_manifest(rdir: Path) -> dict[str, Any]:
+    return read_manifest_with_sha256(rdir)[0]
+
+
+def read_manifest_with_sha256(rdir: Path) -> tuple[dict[str, Any], str]:
+    """The manifest and the SHA-256 of the very bytes it was parsed from."""
     path = rdir / "manifest.json"
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        data = path.read_bytes()
+        raw = json.loads(data.decode("utf-8"))
     except (json.JSONDecodeError, OSError) as exc:
         raise DataError(f"corrupt run manifest at {path}") from exc
     if not isinstance(raw, dict):
         raise DataError(f"invalid run manifest at {path}: expected a JSON object")
     result: dict[str, Any] = raw
-    return result
+    return result, hashlib.sha256(data).hexdigest()

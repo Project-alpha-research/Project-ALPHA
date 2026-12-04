@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -155,6 +156,9 @@ def test_run_counts_one_try_in_family_qlib(home: Path, tmp_path: Path) -> None:
     again = ml_run.run_spec(spec, data_dir=home)
     assert again["run_id"] == first["run_id"]
     assert "counted before" in again["tries_sentence"]
+    manifest_bytes = (home / "runs" / first["run_id"] / "manifest.json").read_bytes()
+    recorded = [row["manifest_sha256"] for row in read_trials(home) if row["kind"] == "ml_run"]
+    assert recorded == [hashlib.sha256(manifest_bytes).hexdigest()] * 2
     mapped = map_row("spine", home / "ledger" / "trials.jsonl", 1, rows[0])
     assert mapped.family_id == "qlib"
 

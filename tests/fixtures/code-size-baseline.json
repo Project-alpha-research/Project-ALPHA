@@ -92,7 +92,7 @@
     "apps/alpha-cli/src/alpha_cli/spine/diagnose.py::write_diagnostics": 139,
     "apps/alpha-cli/src/alpha_cli/spine/diagnostics.py::flags": 82,
     "apps/alpha-cli/src/alpha_cli/spine/event_study_figure.py::draw_event_study": 113,
-    "apps/alpha-cli/src/alpha_cli/spine/run.py::run_idea": 108,
+    "apps/alpha-cli/src/alpha_cli/spine/run.py::run_idea": 89,
     "apps/alpha-cli/src/alpha_cli/spine/run.py::write_run": 127,
     "apps/alpha-cli/src/alpha_cli/spine/setup_exits.py::simulate": 88,
     "apps/alpha-cli/src/alpha_cli/spine/setup_study.py::_summarise": 93,

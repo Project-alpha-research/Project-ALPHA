@@ -17,6 +17,7 @@ from typing import Any
 
 from alpha_cli import _artifacts, _gauntlet, _runner
 from alpha_cli._identity import RunIdentity
+from alpha_cli.run_store import read_manifest_with_sha256
 from alpha_cli.spine import cost_classes, idea_card, reserve
 from alpha_cli.spine.data_health import (
     health_labels,
@@ -442,6 +443,29 @@ def _recorded(home: Path, run_id: object) -> bool:
     )
 
 
+def _ledger_row(idea: IdeaSpec, test_id: str, result: dict[str, Any]) -> dict[str, Any]:
+    """The ledger values of one result. Without an error, it also records the run's manifest."""
+    row = {
+        "kind": "rule_test",
+        "test_id": test_id,
+        "name": idea.name,
+        "idea": idea.idea,
+        "spec_sha256": idea.spec_sha256,
+        "rule": idea.rule.family_key,
+        "params": idea.rule.params,
+        "costs": idea.costs.model_dump(),
+        **ledger_fields(result.get("reading")),
+        **{
+            key: value
+            for key, value in result.items()
+            if key not in {"asset", "run_dir", "error", "facts", "reading", "executed", "costs"}
+        },
+    }
+    if result["error"] is None:
+        row["manifest_sha256"] = read_manifest_with_sha256(Path(result["run_dir"]))[1]
+    return row
+
+
 def gauntlet_knobs(seed: int, quick: bool) -> _gauntlet.GauntletParams:
     """The engine settings of a rule test: the full gauntlet, or the small labelled one.
 
@@ -568,26 +592,7 @@ def run_idea(
             # A stored run whose ledger row was never written (a stop between the two): record
             # it now, once, as the test it is, not as a repeat of itself.
             result["labels"] = [label for label in result["labels"] if label != "repeat"]
-        row = append_trial(
-            home,
-            {
-                "kind": "rule_test",
-                "test_id": test_id,
-                "name": idea.name,
-                "idea": idea.idea,
-                "spec_sha256": idea.spec_sha256,
-                "rule": idea.rule.family_key,
-                "params": idea.rule.params,
-                "costs": idea.costs.model_dump(),
-                **ledger_fields(result.get("reading")),
-                **{
-                    key: value
-                    for key, value in result.items()
-                    if key
-                    not in {"asset", "run_dir", "error", "facts", "reading", "executed", "costs"}
-                },
-            },
-        )
+        row = append_trial(home, _ledger_row(idea, test_id, result))
         result["labels"] = row["labels"]
         total = row["total_trials"]
         if item is not None and result["error"] is None:

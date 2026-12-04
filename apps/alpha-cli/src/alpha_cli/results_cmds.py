@@ -34,7 +34,7 @@ from alpha_cli.spine.facts import (
 from alpha_cli.spine.label_meaning import legend_line
 from alpha_cli.spine.ledger import read_trials
 from alpha_cli.spine.reading import reading_text, stored_reading
-from alpha_cli.spine.reading_read import owner_word, run_reading
+from alpha_cli.spine.reading_read import CHECKED, StoredRuns, owner_word, run_reading
 from alpha_cli.spine.stores import typed_symbol
 from alpha_cli.spine.trial_reader import family_counts, spine_snapshot
 from alpha_cli.toolbox.registry import METRIC_OUTPUTS
@@ -564,9 +564,10 @@ def _no_diagnostics_reason(manifest: dict[str, Any]) -> str:
 def diagnose_run(run_id: str, json_out: bool = typer.Option(False, "--json")) -> None:
     """Read the automatic diagnostic pass and audit stored with a rule test."""
     try:
-        rdir, manifest = _run(AlphaSettings().data_dir, run_id)
-        if not (rdir / "diagnostics.json").exists():
-            if manifest.get("command") == "ml_replay":
+        run = StoredRuns(AlphaSettings().data_dir).open(run_id)
+        # A setup run has no reading, so it has no diagnostic pass to show.
+        if run.diagnostics is None or run.reading is None:
+            if run.manifest.get("command") == "ml_replay":
                 raise SpineError(
                     "NO_DIAGNOSTICS",
                     f"Run {run_id} is an ML replay. It has no diagnostics file.",
@@ -577,14 +578,16 @@ def diagnose_run(run_id: str, json_out: bool = typer.Option(False, "--json")) ->
                 f"Run {run_id} has no diagnostics.json.",
                 f"Re-run alpha test with diagnostics enabled using the original spec for {run_id}.",
             )
-        output = read_json(rdir / "diagnostics.json")
-        found = stored_reading(manifest, output)
-        from alpha_cli.spine.report_plain import plain_diagnose_lines, run_symbol
+        output = dict(run.diagnostics)
+        from alpha_cli.spine.report_plain import plain_diagnose_lines
 
+        lines = plain_diagnose_lines(output, run.reading, run.symbol)
+        if run.file_check != CHECKED:
+            lines = [run.file_check, *lines]
         emit(
-            {**output, "reading": found},
+            {**output, "reading": run.reading, "file_check": run.file_check},
             json_out=json_out,
-            fallback="\n".join(plain_diagnose_lines(output, found, run_symbol(manifest))),
+            fallback="\n".join(lines),
         )
     except (ValueError, OSError, DataError) as exc:
         _error(exc, json_out)

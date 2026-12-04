@@ -1,14 +1,160 @@
-"""Find the stored reading of a recorded rule test, for the commands that list runs."""
+"""Open a stored run by its id: find it, check its file fingerprints, read it once, answer.
+
+The rules: docs/reference/invariants/cli-rule-readings.md, "Opening a stored run".
+"""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
-from alpha_cli.run_store import find_run_dir, read_manifest
-from alpha_cli.spine.facts import read_json
+from alpha_cli.artifact_contract import verify_manifest_artifacts
+from alpha_cli.run_store import RUN_DIRS, find_run_dir, read_manifest, valid_run_id
+from alpha_cli.spine.errors import SpineError
+from alpha_cli.spine.facts import changed_study_file, read_json, study_summary
 from alpha_cli.spine.reading import old_grade_text, reading_word, stored_reading
+from alpha_cli.spine.report_plain import run_symbol
 from alpha_core import DataError
+
+CHECKED = "checked"
+OLDER_RUN = "older run: no file fingerprints"
+FIND_UNCHECKED = "setup find: no file fingerprints"
+
+_FOLDERS = (*RUN_DIRS, "setup-studies", "setup-trades", "setups")
+_STUDY_SCHEMAS = {"setup-studies": "AlphaSetupStudyV1", "setup-trades": "AlphaSetupTradeV1"}
+
+
+@dataclass(frozen=True)
+class StoredRun:
+    """One stored run as it was read; ``summary`` is set for a setup study, trade or find."""
+
+    run_id: str
+    folder: Path
+    manifest: Mapping[str, Any]
+    diagnostics: Mapping[str, Any] | None
+    summary: Mapping[str, Any] | None
+    file_check: str
+
+    @cached_property
+    def reading(self) -> dict[str, Any] | None:
+        if self.summary is not None:
+            return None
+        return stored_reading(self.manifest, self.diagnostics)
+
+    @cached_property
+    def symbol(self) -> str | None:
+        return run_symbol(self.manifest)
+
+    @cached_property
+    def flags(self) -> list[dict[str, Any]]:
+        return list((self.diagnostics or {}).get("flags", []))
+
+    @cached_property
+    def audit(self) -> list[dict[str, Any]]:
+        return list((self.diagnostics or {}).get("audit", []))
+
+
+def _changed(run_id: str, detail: str) -> SpineError:
+    return SpineError(
+        "STORED_FILES_CHANGED",
+        f"Stored files changed in run {run_id}: {detail}. No reading is shown.",
+        "Do not use this run. Restore its folder from a backup (alpha home restore).",
+    )
+
+
+def _unreadable(message: str) -> SpineError:
+    return SpineError(
+        "INVALID_ARTIFACT",
+        message,
+        "Run alpha test again from the saved spec after correcting the artifact error.",
+    )
+
+
+def _check_study(run_id: str, folder: Path, manifest: Mapping[str, Any]) -> None:
+    try:
+        name = changed_study_file(folder, manifest)
+    except FileNotFoundError as exc:
+        name = Path(exc.filename).name
+    if name is not None:
+        raise _changed(run_id, f"artifact {name} hash or size mismatch")
+
+
+def _read(run_id: str, folder: Path) -> StoredRun:
+    """Check the fingerprints first, then read and parse the run's documents."""
+    manifest = read_manifest(folder)
+    kind = folder.parent.name
+    schema = manifest.get("schema")
+    study = kind in _STUDY_SCHEMAS and schema == _STUDY_SCHEMAS[kind]
+    find = kind == "setups"
+    version = manifest.get("schema_version")
+    if find:
+        if schema != "AlphaSetupFindV1":
+            raise ValueError("invalid setup find manifest")
+        file_check = FIND_UNCHECKED
+    elif study:
+        _check_study(run_id, folder, manifest)
+        file_check = CHECKED
+    elif version == 3:
+        try:
+            verify_manifest_artifacts(folder, manifest)
+        except DataError as exc:
+            raise _changed(run_id, str(exc).replace(f" at {folder}", "")) from exc
+        file_check = CHECKED
+    elif version in (None, 1, 2):
+        file_check = OLDER_RUN
+    else:
+        raise _unreadable(
+            f"Run {run_id}: manifest schema_version {version} is not one this ALPHA reads."
+        )
+    path = folder / "diagnostics.json"
+    diagnostics = read_json(path) if path.exists() else None
+    summary = None
+    if study:
+        summary = study_summary(folder, manifest)
+    elif find:
+        summary = read_json(folder / "summary.json")
+        if summary.get("find_id") != run_id or manifest.get("find_id") != run_id:
+            raise ValueError("setup find summary or manifest identity mismatch")
+    return StoredRun(run_id, folder, manifest, diagnostics, summary, file_check)
+
+
+def _folder(home: Path, run_id: str) -> Path:
+    if valid_run_id(run_id):
+        for directory in _FOLDERS:
+            folder = home / directory / run_id
+            if (folder / "manifest.json").is_file():
+                return folder
+    raise SpineError(
+        "UNKNOWN_RUN",
+        f"Unknown completed run {run_id!r}.",
+        "Run alpha results --json to list recorded runs.",
+    )
+
+
+class StoredRuns:
+    """The stored runs one command opens; each is checked once. Never keep it across commands."""
+
+    def __init__(self, home: Path) -> None:
+        self._home = home
+        self._opened: dict[str, StoredRun | SpineError] = {}
+
+    def open(self, run_id: str) -> StoredRun:
+        """The run with exactly this id; every failure is a ``SpineError``."""
+        found = self._opened.get(run_id)
+        if found is None:
+            try:
+                found = _read(run_id, _folder(self._home, run_id))
+            except SpineError as exc:
+                found = exc
+            except (ValueError, OSError, DataError, KeyError, TypeError) as exc:
+                found = _unreadable(str(exc))
+            self._opened[run_id] = found
+        if isinstance(found, SpineError):
+            raise found
+        return found
 
 
 def run_reading(home: Path, run_id: Any) -> dict[str, Any] | None:

@@ -18,13 +18,11 @@ from alpha_data.sessions import (
     CalendarRangeError,
     bar_known_at,
     daily_session_closes,
-    is_session,
     outside_supported_range,
     range_label,
     session_after,
     session_bounds,
     session_close,
-    session_on_or_before,
     sessions_between,
     supported_range,
 )
@@ -55,7 +53,6 @@ def test_a_1995_daily_bar_is_known_at_its_real_close() -> None:
 def test_a_known_half_day_closes_early_and_a_holiday_has_no_session() -> None:
     assert _known(date(1995, 7, 3)) == datetime(1995, 7, 3, 17, tzinfo=UTC)  # 13:00 EDT
     assert session_close("XNYS", date(1995, 7, 3)) == datetime(1995, 7, 3, 17, tzinfo=UTC)
-    assert not is_session("XNYS", date(1995, 12, 25))
     # a vendor row on a holiday is known at the end of its UTC day, never earlier
     assert _known(date(1995, 12, 25)) == datetime(1995, 12, 26, tzinfo=UTC)
     with pytest.raises(DataError, match="not a session"):
@@ -89,7 +86,6 @@ def test_one_day_before_the_window_uses_the_labelled_fallback() -> None:
     assert range_label("XNYS", day) == OUTSIDE_RANGE_LABEL == "calendar-outside-supported-range"
     local = datetime.combine(day, time(16), tzinfo=ZoneInfo("America/New_York"))
     assert _known(day) == local.astimezone(UTC)
-    assert is_session("XNYS", day)
     assert session_close("XNYS", day) == _known(day)
 
 
@@ -111,7 +107,8 @@ def test_the_fallback_follows_daylight_saving_and_skips_weekends() -> None:
     saturday = date(1940, 6, 1)
     assert saturday.weekday() == 5
     assert _known(saturday) == datetime(1940, 6, 2, tzinfo=UTC)
-    assert not is_session("XNYS", saturday)
+    with pytest.raises(DataError, match="not a session"):
+        session_close("XNYS", saturday)
 
 
 def test_a_1940_daily_bar_does_not_crash_and_is_labelled() -> None:
@@ -148,13 +145,9 @@ def test_after_the_window_end_everything_refuses_in_plain_words() -> None:
     with pytest.raises(CalendarRangeError, match="future session"):
         _known(later)
     with pytest.raises(CalendarRangeError):
-        is_session("XNYS", later)
-    with pytest.raises(CalendarRangeError):
         sessions_between("XNYS", last, later)
     with pytest.raises(CalendarRangeError):
         session_after("XNYS", last)
-    with pytest.raises(CalendarRangeError):
-        session_on_or_before("XNYS", later)
     with pytest.raises(CalendarRangeError):
         session_bounds("XNYS", later)
     assert issubclass(CalendarRangeError, DataError)
@@ -194,13 +187,12 @@ def test_in_window_answers_equal_the_library_default_window(name: str) -> None:
     index = {d: i for i, d in enumerate(expected)}
     for offset in range(0, (last - first).days, 11):
         probe = first + timedelta(days=offset)
-        before = default.date_to_session(probe, direction="previous").date()
-        assert session_on_or_before(name, probe) == before
         if probe in index and index[probe] + 1 < len(expected):
             assert session_after(name, probe) == expected[index[probe] + 1]
         if probe not in index:
             assert _known(probe, name) == _stamp(probe) + DAILY.duration
-            assert not is_session(name, probe)
+            with pytest.raises(DataError, match="not a session"):
+                session_close(name, probe)
 
 
 def test_a_weekend_bar_before_the_window_is_not_a_session() -> None:

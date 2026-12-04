@@ -65,30 +65,34 @@ def test_midnight_poison_and_variable_intervals(tmp_path: Path) -> None:
 
 
 def test_every_daily_prefix_is_invariant(tmp_path: Path) -> None:
-    from alpha_data.context.daily_funding import daily_funding
+    from alpha_data.context.daily_funding import daily_funding_with_sources
 
     rows = [(f"2023-01-{day:02d}T00:00:00.008", float(day), None) for day in range(1, 5)]
     write_funding(tmp_path / "full", "BTCUSDT", rows)
-    full = daily_funding(tmp_path / "full", ["BTCUSDT"], date(2023, 1, 1), date(2023, 1, 4))
+    full, _ = daily_funding_with_sources(
+        tmp_path / "full", ["BTCUSDT"], date(2023, 1, 1), date(2023, 1, 4)
+    )
     for cut in range(1, 5):
         root = tmp_path / str(cut)
         write_funding(root, "BTCUSDT", rows[:cut])
-        truncated = daily_funding(root, ["BTCUSDT"], date(2023, 1, 1), date(2023, 1, cut))
+        truncated, _ = daily_funding_with_sources(
+            root, ["BTCUSDT"], date(2023, 1, 1), date(2023, 1, cut)
+        )
         assert truncated.equals(full.filter(pl.col("date") <= date(2023, 1, cut)))
 
 
 def test_reserved_rows_refused_even_outside_requested_range(tmp_path: Path) -> None:
-    from alpha_data.context.daily_funding import daily_funding
+    from alpha_data.context.daily_funding import daily_funding_with_sources
 
     write_funding(tmp_path, "BTCUSDT", [("2024-01-01T00:00:00.008", 9.0, None)])
     with pytest.raises(DataError, match="reserved"):
-        daily_funding(tmp_path, ["BTCUSDT"], date(2023, 1, 1), date(2023, 12, 31))
+        daily_funding_with_sources(tmp_path, ["BTCUSDT"], date(2023, 1, 1), date(2023, 12, 31))
 
 
 def test_source_hash_mismatch_fails(tmp_path: Path) -> None:
-    from alpha_data.context.daily_funding import daily_funding
+    from alpha_data.context.daily_funding import daily_funding_with_sources
 
     path = write_funding(tmp_path, "BTCUSDT", [("2023-01-01T00:00:00.008", 0.01, None)])
     path.write_bytes(path.read_bytes() + b"tampered")
     with pytest.raises(DataError, match="sha256"):
-        daily_funding(tmp_path, ["BTCUSDT"], date(2023, 1, 1), date(2023, 1, 2))
+        daily_funding_with_sources(tmp_path, ["BTCUSDT"], date(2023, 1, 1), date(2023, 1, 2))

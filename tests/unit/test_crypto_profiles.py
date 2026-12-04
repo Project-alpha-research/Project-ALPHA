@@ -178,7 +178,7 @@ def test_default_coverage_tasks_are_pit_bounded_and_provider_native() -> None:
     assert {
         task.base_asset: task.metrics for task in tasks if task.family == "onchain_metrics"
     } == {"BTC": ("AdrActCnt", "TxCnt"), "ETH": ("FeeTotNtv",)}
-    assert all(task.execution_authority is False for task in tasks)
+    assert all(task.to_dict()["execution_authority"] is False for task in tasks)
     assert {
         (task.instrument, task.category, task.frequency)
         for task in tasks

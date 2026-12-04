@@ -53,7 +53,7 @@ def costs_line(manifest: Mapping[str, Any]) -> str | None:
     return line if isinstance(line, str) else "Costs: not recorded for this older run."
 
 
-def reading_line(manifest: Mapping[str, Any]) -> str | None:
+def reading_line(manifest: Mapping[str, Any], diagnostics: Mapping[str, Any]) -> str | None:
     """``reading: <word> (old grade: X)`` for a run that stored a gauntlet grade; else None."""
     verdict = manifest.get("verdict")
     if not isinstance(verdict, Mapping):
@@ -61,8 +61,6 @@ def reading_line(manifest: Mapping[str, Any]) -> str | None:
     letter = verdict.get("overall")
     old = f" (old grade: {letter})" if letter else ""
     if isinstance(manifest.get("oos_metrics"), Mapping):
-        folder = manifest.get("__dir")
-        diagnostics = read_json(Path(str(folder)) / "diagnostics.json") if folder else {}
         word = reading_word(stored_reading(manifest, diagnostics))
     else:
         word = "not recorded"
@@ -72,8 +70,7 @@ def reading_line(manifest: Mapping[str, Any]) -> str | None:
 def run_reading_text(run_dir: Path) -> str:
     """``<word> (old grade: X)`` for a stored run: the reading a command prints after writing it."""
     manifest = read_manifest(run_dir)
-    manifest["__dir"] = str(run_dir)
-    line = reading_line(manifest)
+    line = reading_line(manifest, read_json(run_dir / "diagnostics.json"))
     return line.removeprefix("reading: ") if line else "not recorded"
 
 

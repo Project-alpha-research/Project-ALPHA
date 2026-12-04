@@ -190,14 +190,16 @@ def _missing(
         ("trial_ledger's folder", config.trial_ledger.parent, True),
         ("gateway_data_dir's parent folder", config.gateway_data_dir.parent, True),
     ]
-    # ALPHA makes the gateway and ledger folders inside the data home when a run starts.
+    # ALPHA makes these when a run starts: the gateway and ledger folders inside the data home,
+    # and the default ledger's folder, which sits beside it.
     made = (config.trial_ledger.parent, config.gateway_data_dir.parent)
+    beside = rdagent_defaults.default_trial_ledger(config.data_dir, environ).parent
     problems = [
         _problem(name, path)
         for name, path, folder in checks
         if path is not None
         and not (path.is_dir() if folder else path.exists())
-        and not (path in made and _inside(path, config.data_dir))
+        and not (path in made and (_inside(path, config.data_dir) or path == beside))
     ]
     # The factor runtime is needed to start a loop, not to show what would start.
     runtime_list = problems if runtime is None else runtime

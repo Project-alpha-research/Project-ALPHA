@@ -23,6 +23,8 @@ This page owns the root `alpha rdagent`.
   by element, and parses the list with the launcher's own parser.
 - Every path key has a default (`rdagent_defaults.py`); `alpha rdagent init` writes them to `<data folder>/rdagent.toml` and a run
   reads that file when it exists, else uses the defaults. A missing path gives one sentence naming the setting and the fix.
+  The `trial_ledger` default is the RD-Agent file `alpha ledger` reads without `<home>/ledger/sources.toml`
+  ([sources](cli-trial-ledger.md#sources-and-snapshots)).
 - The dry run prints a limit only when the config passes it on; otherwise it says the launcher or gateway sets it.
 - The config holds only the key file's path. The path goes to the child in an environment variable, never in the command
   text; the command never reads, prints or stores the file. `alpha rdagent status` only reads the run folder.

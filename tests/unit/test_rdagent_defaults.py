@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import pytest
 from typer.testing import CliRunner
 
 from alpha_cli import rdagent_defaults
+from alpha_cli.ledger_cmds import ledger_app
 from alpha_cli.rdagent_cmds import rdagent_app
 from alpha_cli.rdagent_run_config import RdagentConfigError, load_config
 
@@ -40,6 +42,7 @@ def machine(root: Path, monkeypatch: pytest.MonkeyPatch, *, installed: bool = Tr
     monkeypatch.setenv("ALPHA_DATA_DIR", str(made.home))
     monkeypatch.delenv("ALPHA_RDAGENT_SOURCE", raising=False)
     monkeypatch.delenv("ALPHA_FACTOR_PYTHON", raising=False)
+    monkeypatch.delenv("ALPHA_RDAGENT_RUNS_DIR", raising=False)
     monkeypatch.setattr(rdagent_defaults, "find_checkout", lambda: made.checkout)
     return made
 
@@ -52,9 +55,35 @@ def test_every_path_has_a_default_from_the_home_and_the_checkout(
     assert config.working_directory == m.checkout
     assert config.data_dir == m.home
     assert config.gateway_data_dir.parent.parent == m.home
-    assert config.trial_ledger.parent.parent.parent == m.home
+    assert config.trial_ledger == (
+        m.home.parent / "runs/rdagent-trial-ledger/rdagent-factor-trials.jsonl"
+    )
     assert config.rdagent_source == m.source
     assert config.factor_python == m.python
+
+
+def test_the_default_trial_ledger_is_in_the_runs_folder_beside_the_data_home(
+    tmp_path: Path,
+) -> None:
+    home = tmp_path / "data"
+    found = rdagent_defaults.default_paths(home, {}, None)["trial_ledger"]
+    assert found == home.resolve().parent / "runs/rdagent-trial-ledger/rdagent-factor-trials.jsonl"
+
+
+def test_the_runs_folder_variable_moves_the_default_trial_ledger(tmp_path: Path) -> None:
+    environ = {"ALPHA_RDAGENT_RUNS_DIR": "/x/runs"}
+    found = rdagent_defaults.default_paths(tmp_path, environ, None)["trial_ledger"]
+    assert found == Path("/x/runs/rdagent-trial-ledger/rdagent-factor-trials.jsonl")
+
+
+def test_a_run_with_the_defaults_writes_where_alpha_ledger_reads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    machine(tmp_path, monkeypatch)
+    written = load_config(None, {}).trial_ledger
+    output = RUNNER.invoke(ledger_app, ["summary", "--json"]).output
+    read = {source["source"]: source["file"] for source in json.loads(output)["sources"]}
+    assert read["rdagent"] == str(written)
 
 
 def test_the_environment_beats_the_default_for_the_two_worker_paths(
@@ -139,6 +168,16 @@ def test_a_wrong_path_in_the_file_names_the_setting_and_the_fix(
     with pytest.raises(RdagentConfigError) as caught:
         load_config(path, {})
     assert "data_dir" in str(caught.value) and "Fix:" in str(caught.value)
+
+
+def test_a_configured_ledger_folder_that_is_missing_beside_the_home_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    machine(tmp_path, monkeypatch)
+    path = tmp_path / "rdagent.toml"
+    path.write_text(f'trial_ledger = "{tmp_path / "nope" / "trials.jsonl"}"\n')
+    with pytest.raises(RdagentConfigError, match="trial_ledger's folder does not exist"):
+        load_config(path, {})
 
 
 def test_an_explicit_config_that_is_missing_is_refused(

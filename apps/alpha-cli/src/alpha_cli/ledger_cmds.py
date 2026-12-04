@@ -15,6 +15,7 @@ from typing import Annotated, Any
 import typer
 
 from alpha_cli._cli_json import emit
+from alpha_cli.rdagent_defaults import default_trial_ledger
 from alpha_cli.rdagent_discussion import NOTE_HELP
 from alpha_cli.spine.errors import SpineError, fail
 from alpha_cli.spine.stores import typed_symbol
@@ -43,23 +44,6 @@ OUTCOME = Annotated[
 # The group callback keeps a flag given before the subcommand; the command runs in one process.
 _BEFORE_SUBCOMMAND: dict[str, Path | None] = {}
 NOTICE = "Read-only view; the ledgers themselves are unchanged."
-# Where the RD-Agent factor loop's shared ledger lives beside the data directory (the
-# `--trial-ledger` path every real run has used): read when `ledger/sources.toml` is absent.
-DEFAULT_RDAGENT_LEDGER = Path("runs/rdagent-trial-ledger/rdagent-factor-trials.jsonl")
-
-
-def _default_rdagent_ledger(home: Path) -> Path:
-    """The Workstation's rule: `ALPHA_RDAGENT_RUNS_DIR`, else `runs/` beside the data home."""
-    runs = os.environ.get("ALPHA_RDAGENT_RUNS_DIR")  # noqa: TID251
-    if runs:
-        return Path(runs) / DEFAULT_RDAGENT_LEDGER.relative_to("runs")
-    return home.resolve().parent / DEFAULT_RDAGENT_LEDGER
-
-
-def _rdagent_ledger(home: Path, rdagent: Path | None) -> Path | None:
-    if rdagent is None and not (home / "ledger/sources.toml").exists():
-        return _default_rdagent_ledger(home)
-    return rdagent
 
 
 def figures(row: dict[str, Any]) -> str:
@@ -189,13 +173,10 @@ def _run(
     rdagent = rdagent or _BEFORE_SUBCOMMAND.get("rdagent_ledger")
     try:
         home = AlphaSettings().data_dir
-        snapshot = read_ledgers(
-            ledger_sources(
-                home,
-                _rdagent_ledger(home, rdagent),
-                rdagent_optional=rdagent is None and not (home / "ledger/sources.toml").exists(),
-            )
-        )
+        fallback = rdagent is None and not (home / "ledger/sources.toml").exists()
+        if fallback:
+            rdagent = default_trial_ledger(home, os.environ)  # noqa: TID251
+        snapshot = read_ledgers(ledger_sources(home, rdagent, rdagent_optional=fallback))
         output = action(snapshot, home)
         output["sources"] = [asdict(s) for s in snapshot.sources]
         output["unknown"] = [asdict(row) for row in snapshot.unknown]

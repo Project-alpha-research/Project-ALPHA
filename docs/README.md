@@ -63,7 +63,8 @@ To find a document, run `uv run python scripts/fs.py orient` or `fs.py search "<
 | Package layers and data folders | [docs/ARCHITECTURE.md](ARCHITECTURE.md) |
 | Current status; history | `uv run python scripts/status.py` (made on demand); git log and pull requests |
 | How an idea is researched | [research/PLAYBOOK.md](../research/PLAYBOOK.md); the removed staged lane: [research method](reference/research-method.md) |
-| Codes and terms | [docs/reference/glossary.md](reference/glossary.md) |
+| Codes | [docs/reference/glossary.md](reference/glossary.md) |
+| Domain words | [docs/GLOSSARY.md](GLOSSARY.md) |
 | How ALPHA is built: the build team | [delivery-and-agent-tooling](reference/project/components/delivery-and-agent-tooling.md) |
 
 When a fact changes, update its one home and link to it from elsewhere; never copy it.

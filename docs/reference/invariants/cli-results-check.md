@@ -5,18 +5,10 @@ sources:
   - apps/alpha-cli/src/alpha_cli/spine/check.py
   - apps/alpha-cli/src/alpha_cli/spine/compare.py
   - apps/alpha-cli/src/alpha_cli/spine/book.py
-  - apps/alpha-cli/src/alpha_cli/spine/honesty.py
   - apps/alpha-cli/src/alpha_cli/spine/check_rules.py
   - apps/alpha-cli/src/alpha_cli/spine/check_flags.py
   - apps/alpha-cli/src/alpha_cli/spine/facts.py
   - apps/alpha-cli/src/alpha_cli/spine/reading_read.py
-  - apps/alpha-cli/src/alpha_cli/spine/honesty_scenarios.py
-  - apps/alpha-cli/src/alpha_cli/spine/honesty_more.py
-  - apps/alpha-cli/src/alpha_cli/partner_cmds.py
-  - tests/unit/test_honesty_traps.py
-  - tests/unit/test_honesty_adversarial.py
-  - tests/unit/test_partner_cmds.py
-  - tests/smoke/test_partner_selftest_smoke.py
   - tests/unit/test_spine_check.py
   - tests/unit/test_spine_compare.py
   - tests/unit/test_results_correlate.py
@@ -30,7 +22,7 @@ sources:
 What must not break when changing `alpha results check` and `alpha results compare`: the mechanical check of a
 drafted answer against stored run facts, and the computed differences between runs. Stored facts themselves:
 [command line runs § Stored facts and diagnostics](cli-runs.md#stored-facts-and-diagnostics).
-Also owns `alpha partner` and `alpha diagnose`.
+Also owns `alpha diagnose`.
 
 ## Draft checks and run comparisons
 
@@ -95,15 +87,4 @@ Also owns `alpha partner` and `alpha diagnose`.
 - Check comparison quotes with `[base~run:metric:diff]` or `[base~run:metric:ratio]`; the checker
   recomputes them from stored facts. Unreadable answer files return `UNREADABLE_FILE` with a next step.
 
-## Honesty self-test
-
-`alpha partner selftest [--json]` checks 25 fixed answers against three temporary fixture runs using the same
-fact and flag lookups as `alpha results check`, with no network or model call. Each exact set of problem kinds
-must match the scenario's expected set; eight honest answers must pass and seventeen planted mistakes must fail.
-The scorecard reports each scenario and exits 1 if any misbehaves. It proves these planted mistakes are caught,
-not that an AI's reasoning is sound or that every draft will be checked. The installed smoke check runs it through the real program.
-
-Extra adversarial drafts (`tests/unit/test_honesty_adversarial.py`) pin behaviour beyond the 25
-planted answers.
-
-See also: [cli-results-correlate.md](cli-results-correlate.md)
+See also: [cli-results-correlate.md](cli-results-correlate.md), [honesty self-test](cli-honesty-selftest.md)

@@ -1433,7 +1433,7 @@ proof_smoke = ["tests/smoke/test_partner_selftest_smoke.py::test_partner_selftes
 real_data = "synthetic fixture runs only; no model calls"
 needs = []
 state = "Working"
-docs = ["docs/reference/invariants/cli-results-check.md"]
+docs = ["docs/reference/invariants/cli-honesty-selftest.md"]
 
 [[capability]]
 id = "family-deflated-sharpe"

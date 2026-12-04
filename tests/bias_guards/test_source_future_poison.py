@@ -1,4 +1,4 @@
-"""The typed DataSource path must exclude future bars and be immune to post-cutoff data."""
+"""The PointInTimeSource read path must exclude future bars and be immune to post-cutoff data."""
 
 from __future__ import annotations
 

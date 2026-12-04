@@ -150,15 +150,3 @@ def import_osap(raw: bytes, *, release: str, dest: Path) -> Report:
         removed=len(stale),
         folder=folder,
     )
-
-
-def load_imported(path: Path) -> library.Record:
-    """Read one imported record; it must carry the imported tier."""
-    record = library.load_record(path)
-    if record.tier != "imported":
-        raise SpineError(
-            "LIBRARY_RECORD_INVALID",
-            f"The library record {path.name} has tier {record.tier!r}, not 'imported'.",
-            "Imported records live in research/library/imported/.",
-        )
-    return record

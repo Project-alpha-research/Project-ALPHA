@@ -43,10 +43,6 @@ def held_back_count(resolved: ResolvedAsset) -> int:
     return int(stamps.filter(pl.col("ts") >= RESERVED_INSTANT).select(pl.len()).collect().item())
 
 
-def held_back_count_for(home: Path, asset: str) -> int:
-    return held_back_count(resolve_asset(asset, data_dir=home))
-
-
 @dataclass(frozen=True)
 class Hold:
     """What the reserve does to one command's read: the cut-off to pass and what to record."""

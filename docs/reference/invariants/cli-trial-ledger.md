@@ -31,8 +31,7 @@ their existing records. See the [discussion protocol](../../../workers/rdagent/p
   With neither, the `alpha ledger` commands read the RD-Agent ledger at its default location beside
   the data directory, `<home>/../runs/rdagent-trial-ledger/rdagent-factor-trials.jsonl` (the
   factor loop's `--trial-ledger`); `ALPHA_RDAGENT_RUNS_DIR`, when set, replaces
-  `<home>/../runs`. `alpha rdagent init` and `alpha rdagent run` use the same default
-  (`rdagent_defaults.py`). Absent optional sources stay quiet in human output. Invalid TOML or configuration produces
+  `<home>/../runs`. Absent optional sources stay quiet in human output. Invalid TOML or configuration produces
   `LEDGER_SOURCE_INVALID`; configured files that do not exist are reported as missing.
 - Read each file's bytes once. Acquire a shared `flock` only when its `.lock` exists, opened
   `rb`; never create directories, files or lock files. No writer or historical row is changed.

@@ -16,6 +16,7 @@ from alpha_cli.spine.errors import SpineError
 from alpha_cli.spine.ledger import read_trials
 from alpha_cli.spine.run import run_idea
 from alpha_cli.spine.spec import load_spec
+from alpha_cli.spine.stores import resolve_asset
 from alpha_cli.toolbox import inputs
 from alpha_core import Bar
 from alpha_core.corporate import ActionType, CorporateAction
@@ -239,12 +240,12 @@ def test_find_with_no_held_back_bars_is_byte_identical(
     assert "reserve" not in stored["spine"]
     assert HELD_BACK_LABEL not in stored["spine"]["labels"]
     assert "reserve" not in read_trials(tmp_path)[-1]
-    assert reserve.held_back_count_for(tmp_path, "SPY") == 0
+    assert reserve.held_back_count(resolve_asset("SPY", data_dir=tmp_path)) == 0
 
 
 def test_held_back_count_reads_timestamps_only(tmp_path: Path) -> None:
     _store(tmp_path, "SPY", LONG, poison=False)
-    assert reserve.held_back_count_for(tmp_path, "SPY") == EXPECTED_HELD_BACK
+    assert reserve.held_back_count(resolve_asset("SPY", data_dir=tmp_path)) == EXPECTED_HELD_BACK
     assert reserve.record(5) == {"reserved_start": "2024-01-01", "held_back_bars": 5}
 
 

@@ -49,10 +49,6 @@ def setup_market(resolved_asset: ResolvedAsset) -> str | None:
     return None
 
 
-def setup_costs(resolved_asset: ResolvedAsset) -> Costs:
-    return _market_costs(setup_market(resolved_asset))
-
-
 def _market_costs(market: str | None) -> Costs:
     return (
         Costs()

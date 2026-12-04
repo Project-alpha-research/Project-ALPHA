@@ -69,15 +69,13 @@ def test_backdated_job_event_is_refused(tmp_path: Path) -> None:
     assert [row["event_type"] for row in events] == ["created", "status"]
 
 
-def test_finished_job_refuses_a_status_change_or_an_added_result(tmp_path: Path) -> None:
+def test_finished_job_refuses_a_status_change(tmp_path: Path) -> None:
     store = JobStore(tmp_path)
     store.create_job(kind="validation_suite", request={}, job_id=JOB_ID, at=START)
     store.set_job_status(JOB_ID, "running", at=START + timedelta(seconds=1))
     store.set_job_status(JOB_ID, "succeeded", at=START + timedelta(seconds=2))
     with pytest.raises(DataError, match="cannot transition terminal job"):
         store.set_job_status(JOB_ID, "running", at=START + timedelta(seconds=3))
-    with pytest.raises(DataError, match="cannot append to terminal job"):
-        store.append_job_result(JOB_ID, {"ok": True}, at=START + timedelta(seconds=3))
     job = store.get_job(JOB_ID)
     assert job["status"] == "succeeded"
     assert job["last_sequence"] == 3

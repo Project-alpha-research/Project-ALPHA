@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
+import polars as pl
 import pytest
 
 from alpha_cli import _optim
@@ -168,8 +170,8 @@ def test_trial_ledger_is_deterministic_and_round_trips(
     _optim.write_trial_ledger(rdir, result.outcomes)
 
     assert (rdir / "trial_ledger.parquet").read_bytes() == first
-    restored = _optim.read_trial_ledger(rdir)
-    assert [row.status for row in restored] == ["passed", "passed", "failed"]
-    assert restored[0].config == (("lookback", 3.0),)
-    assert restored[0].oos_returns == result.outcomes[0].oos_returns
-    assert restored[2].error == "DataError: deliberate configuration failure"
+    restored = pl.read_parquet(rdir / "trial_ledger.parquet")
+    assert restored["status"].to_list() == ["passed", "passed", "failed"]
+    assert json.loads(restored["config_json"][0]) == [["lookback", 3.0]]
+    assert tuple(restored["oos_returns"][0]) == result.outcomes[0].oos_returns
+    assert restored["error"][2] == "DataError: deliberate configuration failure"

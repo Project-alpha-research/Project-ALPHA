@@ -9,7 +9,7 @@ import pytest
 from typer.testing import CliRunner
 
 from alpha_cli.main import app
-from alpha_cli.spine import library, library_import
+from alpha_cli.spine import library
 from alpha_cli.spine.errors import SpineError
 
 RUNNER = CliRunner()
@@ -134,7 +134,7 @@ def test_an_unknown_key_in_an_imported_record_fails(tmp_path: Path) -> None:
     path = tmp_path / "library" / "imported" / "osap" / "osap-synthmom.toml"
     path.write_text(path.read_text(encoding="utf-8") + 'description = "copied"\n', encoding="utf-8")
     with pytest.raises(SpineError):
-        library_import.load_imported(path)
+        library.load_record(path)
 
 
 def test_the_committed_imported_records_are_facts_only() -> None:
@@ -142,7 +142,7 @@ def test_the_committed_imported_records_are_facts_only() -> None:
     assert len(files) >= 200
     banned = re.compile(r"guarantee|will make money|risk-free|profitable strategy", re.I)
     for path in files:
-        record = library_import.load_imported(path)
+        record = library.load_record(path)
         assert record.id == path.stem and record.tier == "imported"
         facts = record.imported
         assert facts is not None and facts.release and facts.source_id

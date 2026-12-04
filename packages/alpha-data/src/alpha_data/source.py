@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import Unpack
 
 from pydantic import AwareDatetime, ValidationError
 
 from alpha_core import Bar, CorporateAction, DataError
-from alpha_data.pit import PointInTimeReader
+from alpha_data.pit import PointInTimeReader, ReaderClock
 from alpha_data.store import ParquetStore
-from alpha_data.timeframe import DAILY, BarTimeframe
 
 
 class PointInTimeSource:
@@ -27,12 +27,10 @@ class PointInTimeSource:
         self,
         store: ParquetStore,
         actions: Mapping[str, Sequence[CorporateAction]],
-        *,
-        timeframe: BarTimeframe = DAILY,
-        calendar: str | None = None,
+        **clock: Unpack[ReaderClock],
     ) -> None:
         self._store = store
-        self._reader = PointInTimeReader(store, actions, timeframe=timeframe, calendar=calendar)
+        self._reader = PointInTimeReader(store, actions, **clock)
 
     def available_symbols(self) -> list[str]:
         return self._store.list_symbols()

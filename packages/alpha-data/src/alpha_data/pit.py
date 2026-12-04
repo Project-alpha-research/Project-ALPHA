@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import UTC
+from typing import TypedDict
 
 import polars as pl
 from pydantic import AwareDatetime
@@ -15,6 +16,13 @@ from alpha_data.store import ParquetStore
 from alpha_data.timeframe import DAILY, BarTimeframe
 
 _PRICE_COLS = ("open", "high", "low", "close")
+
+
+class ReaderClock(TypedDict, total=False):
+    """The optional clock settings of ``PointInTimeReader``, which holds their defaults."""
+
+    timeframe: BarTimeframe
+    calendar: str | None
 
 
 class PointInTimeReader:

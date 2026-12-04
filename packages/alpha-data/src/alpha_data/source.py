@@ -1,4 +1,4 @@
-"""Typed point-in-time ``DataSource`` — the seam the Phase-2 backtest engine consumes."""
+"""Typed point-in-time source — the seam the Phase-2 backtest engine consumes."""
 
 from __future__ import annotations
 
@@ -13,14 +13,14 @@ from alpha_data.timeframe import DAILY, BarTimeframe
 
 
 class PointInTimeSource:
-    """A point-in-time ``DataSource`` over a ``ParquetStore``.
+    """A point-in-time source over a ``ParquetStore``.
 
-    Structurally satisfies ``alpha_core.protocols.DataSource``: ``as_of`` returns validated,
-    chronologically-ordered typed ``Bar`` objects — never a raw DataFrame — so the engine and
-    strategies read only point-in-time-filtered data. It *composes* ``PointInTimeReader`` (no
-    duplicated logic), so the same look-ahead firewall, split back-adjustment, and knowledge
-    gate apply. Dividends ride the reader's separate decoupled cash channel (spec §6.1.4),
-    surfaced here via ``dividends_as_of`` so the engine has a single seam for both.
+    ``as_of`` returns validated, chronologically-ordered typed ``Bar`` objects — never a raw
+    DataFrame — so the engine and strategies read only point-in-time-filtered data. It
+    *composes* ``PointInTimeReader`` (no duplicated logic), so the same look-ahead firewall,
+    split back-adjustment, and knowledge gate apply. Dividends ride the reader's separate
+    decoupled cash channel (spec §6.1.4), surfaced here via ``dividends_as_of`` so the engine
+    has a single seam for both.
     """
 
     def __init__(

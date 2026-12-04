@@ -20,10 +20,8 @@ _PRICE_COLS = ("open", "high", "low", "close")
 class PointInTimeReader:
     """Returns split-adjusted bars visible at ``when`` — future bars are physically excluded.
 
-    This is the **frame-returning** point-in-time firewall and is intentionally distinct from
-    the abstract ``DataSource`` protocol (which returns typed ``Bar`` objects and is reserved
-    for a later phase).  A ``PointInTimeReader`` does not need to structurally satisfy
-    ``DataSource``.
+    This is the **frame-returning** point-in-time firewall; ``PointInTimeSource`` composes it
+    and returns typed ``Bar`` objects.
     """
 
     def __init__(

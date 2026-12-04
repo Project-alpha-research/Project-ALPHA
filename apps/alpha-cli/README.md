@@ -17,14 +17,14 @@ It must never grant authority the owner did not give, and never route live capit
 
 Code: `apps/alpha-cli/src/alpha_cli/` (`_<name>.py` = private helper; `*_cmds.py` = command group, wired in `main.py`).
 The module list is made from the code, never written here: `uv run python scripts/fs.py map apps/alpha-cli [--find WORDS]`
-prints each module's path, line count and docstring line. Tests share the module's name prefix in `tests/unit/`.
+prints each module's path, line count and docstring line. Many tests in `tests/unit/` start with the module's name. Spine tests may start `test_spine_`, and some modules have only a topic test. Find a module's tests: `git grep -l <module> -- tests/`.
 Folder notes: [spine/CONTEXT.md](src/alpha_cli/spine/CONTEXT.md), [toolbox/CONTEXT.md](src/alpha_cli/toolbox/CONTEXT.md),
 [figures/CONTEXT.md](src/alpha_cli/figures/CONTEXT.md).
 
 - Forward follow (`follow_*`) writes only `<home>/forward/`; no research module may import it. Nightly steps run real commands in child processes.
 - Idea cards live under `<home>/ideas/`; the spec link is in no identity. Published: `research/library/published/`; private notes: `<home>/library/private/`.
-- The `research_*` modules (research cases) are being removed (owner decision 2026-11-23); `ml_progress` keeps its own time file.
-- Rule-test reading text lives in `test_cmds`, `results_cmds`, `next_cmds` and `nightly_run`; the maths is pure, in `spine/reading` and `spine/book`.
+- The research-case removal is done (owner decision 2026-11-23; [ADR-0058](../../docs/adr/0058-alpha-cli-folders.md)). Four `research_*` modules stay in use: `research_analysis_plan` and `research_protocols` at the top level, and `research_crypto_data` and `research_crypto_strategy` for `crypto/`. `ml_progress` keeps its own time file.
+- Rule-test reading text is built in `spine/reading`, `spine/report_plain`, `spine/report_readings`, `spine/tries` and `spine/owner_reading`. The commands `test_cmds`, `results_cmds` (with `results_summary`), `report_cmds`, `validate_cmds`, `ledger_cmds`, `next_cmds` and `nightly_run` print it. `spine/reading` and `spine/book` are pure: they open no file and run no engine.
 
 Many integration tests in `tests/integration/` use the same prefixes. Shared helpers live once: `_cli_json` (JSON emit and
 option parsing) and `alpha_core.atomic` (atomic file writes);

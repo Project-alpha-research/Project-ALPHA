@@ -6,7 +6,10 @@ sources:
 
 # alpha-cli spine folder
 ## Purpose
-The spine holds the pure maths and text behind a rule-test reading: the reading, the book, the honesty checks, the trial ledger and idea cards.
+The spine holds the rule test from start to end. It runs the test, writes its run folder and ledger row, and builds the
+reading. It also holds the honesty checks, the trial ledger, idea cards, Setup Lab (`setup_*`), the reserved-period
+confirmation (`confirm`, `confirm_run`, `reserve`) and the library (`library*`, `papers`). About half of its modules
+read or write files or run the engine. `reading`, `book` and the `check*` modules are pure.
 
 ## Read first
 | Read | Section | When |
@@ -21,4 +24,5 @@ The spine holds the pure maths and text behind a rule-test reading: the reading,
 - Check: `uv run python scripts/gate.py check`.
 
 ## Outputs
-- Tests in `tests/unit/` that share the module's name prefix.
+- Tests in `tests/unit/`. Many start `test_<module>_`, some start `test_spine_<module>`, and some modules have only a
+  topic test. Find a module's tests: `git grep -l <module> -- tests/`.

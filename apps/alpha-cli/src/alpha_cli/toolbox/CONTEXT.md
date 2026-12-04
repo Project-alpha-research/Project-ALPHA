@@ -21,4 +21,4 @@ The toolbox runs `alpha tool`: the registry of checks, their inputs, gates and s
 - Check: `uv run python scripts/gate.py check`.
 
 ## Outputs
-- Tests in `tests/unit/` that share the module's name prefix; the row in `registry.py`.
+- Tests in `tests/unit/`, many named by topic (`test_toolbox_*`); the row in `registry.py`. Find a module's tests: `git grep -l <module> -- tests/`.

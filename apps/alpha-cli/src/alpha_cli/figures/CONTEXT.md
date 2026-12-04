@@ -20,4 +20,4 @@ The figures folder reads immutable run artifacts and builds the figure specs and
 - Check: `uv run python scripts/gate.py check`.
 
 ## Outputs
-- Tests in `tests/unit/` that share the module's name prefix.
+- Tests in `tests/unit/`, many named by topic (`test_figure_*`). Find a module's tests: `git grep -l <module> -- tests/`.

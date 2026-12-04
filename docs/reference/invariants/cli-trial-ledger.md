@@ -15,8 +15,9 @@ sources:
 # One trial ledger invariants
 
 `alpha ledger` reads the spine ledger and the external RD-Agent factor/rule ledger as one
-model. [ADR-0053](../../adr/0053-one-trial-ledger-read-model.md) owns the outcome mappings and
-counting decision. Options are in the `uv run python scripts/commands_reference.py`.
+model. [ADR-0053](../../adr/0053-one-trial-ledger-read-model.md) records the first outcome mappings
+and the counting decision. This page holds the mappings added since (`DEFLATION_FAIL`,
+`SPREAD_FAIL`, `UNSTABLE`). Options are in the `uv run python scripts/commands_reference.py`.
 
 The run-folder commands `proposal` and `reply` exchange build choices with a waiting worker.
 Between proposals, the command reads the worker's phase and its latest decision.

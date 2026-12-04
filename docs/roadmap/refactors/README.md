@@ -9,7 +9,7 @@ AI agents build all of ALPHA. They fail in known ways on big, flat code:
 | What the code has | How a builder fails |
 |---|---|
 | Files over 800 lines | It cannot read the file whole. Orders conflict there. |
-| 246 flat modules in `alpha_cli` | It finds a domain only by grep. It misses a registration a test enforces. |
+| 235 flat modules in `alpha_cli` | It finds a domain only by grep. It misses a registration a test enforces. |
 | One helper copied in many files (`_canonical`, `_sha`) | It fixes one copy; the others keep the fault. |
 | Tests that patch `module.name` | It moves a function; the patch stops working, the test may still pass. |
 | Plans that store numbers | It follows a stale plan that names deleted files. |
@@ -41,13 +41,13 @@ Owner direction, 2026-11-26: refactor the whole product through the team, so AI 
 | 0 Rails | size baseline, command registry test, layer fences, folder notes | done |
 | 1 Removal | control_store.py is gone; the rest of the research-case machinery deleted | done |
 | 2 Dead code, copies | unused code deleted; one home per helper | in progress |
-| 3 Splits | every file under 800 lines, then long functions | in progress |
+| 3 Splits | every file under 800 lines, then long functions | files done: only `figures/render.py` is over 800 lines, and the owner keeps it whole; long functions in progress |
 | 4 Folders and layers | `alpha_cli` by domain ([ADR-0058](../../adr/0058-alpha-cli-folders.md), Proposed); a layers contract inside it | not started |
 | 5 Frontend | dead exports gone; `index.css` split | in progress |
 | 6 Map | task routes, code maps and plans true | in progress |
 
 1. Phase 1 first ([owner decisions, 2026-11-23](../../reference/project/owner-decisions-6.md#2026-11-23-remove-the-old-research-case-machinery-export-first)).
-   It deletes 11 of the 26 files over 800 lines; a split of them is wasted work.
+   It deleted 11 of the 26 files then over 800 lines; a split of them is wasted work.
 2. Phase 1 ends the flat-name bindings (native-binding-gone, done; research-commands-gone, done); Phase 4 waits for both.
 3. A Phase 3 split runs beside Phase 1 only if removed code neither binds nor imports its file:
    `_runner.py` waited for control-store-gone (done).
@@ -57,15 +57,15 @@ Phase 1 is done ([owner decisions, 2026-11-23](../../reference/project/owner-dec
 
 ## Current state
 
-Measured at commit `43c8148c`, 2026-11-30: in a checkout of it each command prints the value.
+Measured at commit `b1b7de67d`, 2026-12-04: in a checkout of it each command prints the value.
 The commands win over the numbers.
 
 | Reading | Value | Command |
 |---|---|---|
-| Python lines outside tests | 220,348 | 1 |
-| Source files over 800 lines (Python, TypeScript, CSS) | 26 | 2 |
-| Python functions over 80 lines | 326 | 3 |
-| Top-level modules in `alpha_cli` | 246 | 4 |
+| Python lines outside tests | 186,923 | 1 |
+| Source files over 800 lines (Python, TypeScript, CSS) | 1 | 2 |
+| Python functions over 80 lines | 189 | 3 |
+| Top-level modules in `alpha_cli` | 235 | 4 |
 
 ```sh
 git grep -c '' HEAD -- '*.py' | grep -v -e tests/ -e e2e/ | awk -F: '{s += $3} END {print s}'  # 1
@@ -75,10 +75,7 @@ uv run python -c "from tests.unit.test_code_size import measure_tree; print(sum(
 ls apps/alpha-cli/src/alpha_cli/*.py | wc -l  # 4
 ```
 
-Of the 26: Phase 1 deletes 11; open split orders cover 12, but leave `model_gateway.py` and
-`index.css` over 800. New orders take those two and `crypto_crowding.py` under 800.
-`figures/render.py` gets no split order: it stays at about 900 lines by the owner's choice of 2026-11-30.
-`gate.py` has no pure move yet: a test runs it with `python -I`, which finds no sibling module.
+Of the 26 files at `43c8148c`, one is still over 800 lines: `figures/render.py`. It gets no split order: it stays whole by the owner's choice of 2026-11-30.
 
 ## Rules for every refactor change
 

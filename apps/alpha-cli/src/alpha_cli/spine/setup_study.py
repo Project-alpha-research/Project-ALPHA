@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from alpha_cli.run_store import read_manifest_with_sha256
 from alpha_cli.spine import reserve, setup_context
 from alpha_cli.spine.data_health import health_labels
 from alpha_cli.spine.errors import SpineError, study_error
@@ -360,6 +361,8 @@ def _run(
             kind="setup_study",
             run_id=study_id,
             data_health=record,
+            # Only the call that wrote the run records its manifest; a repeat wrote nothing.
+            **({"manifest_sha256": read_manifest_with_sha256(destination)[1]} if executed else {}),
             **{k: summary[k] for k in _LEDGER_KEYS},
             occurrences=primary["occurrences"],
             mean_net_return=primary["mean"],

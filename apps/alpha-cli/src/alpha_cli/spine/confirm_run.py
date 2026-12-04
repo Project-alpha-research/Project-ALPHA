@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from alpha_cli import _artifacts, reserved_slots
+from alpha_cli.run_store import read_manifest_with_sha256
 from alpha_cli.spine import reserve
 from alpha_cli.spine.confirm import KIND, Frozen, frozen_test, refuse_spent
 from alpha_cli.spine.data_health import health_labels, run_health_record, verify_inputs
@@ -154,6 +155,7 @@ def _ledger(home: Path, frozen: Frozen, receipt: dict[str, Any], manifest: dict[
     if any(row.get("receipt_id") == receipt["receipt_id"] for row in read_trials(home)):
         return
     spine = manifest["spine"]
+    rdir = _artifacts.run_dir(home, manifest["run_id"])
     append_trial(
         home,
         {
@@ -168,6 +170,7 @@ def _ledger(home: Path, frozen: Frozen, receipt: dict[str, Any], manifest: dict[
             "symbol": frozen.symbol,
             "store": frozen.store,
             "run_id": manifest["run_id"],
+            "manifest_sha256": read_manifest_with_sha256(rdir)[1],
             "confirmed_run_id": frozen.run_id,
             "receipt_id": receipt["receipt_id"],
             "slot": receipt["slot"],

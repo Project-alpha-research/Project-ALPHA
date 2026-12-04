@@ -68,17 +68,6 @@ This page owns the roots `alpha test`, `alpha backtest`, `alpha optim`, `alpha r
 
 ## Opening a stored run
 
-- `StoredRuns(home).open(run_id)` (`alpha diagnose`, `alpha results show`): exact id; first manifest in `RUN_DIRS`,
-  `setup-studies`, `setup-trades`, `setups`.
-- `fact` and `flags` (`alpha results cite`, `check`, `compare`) and `correlate` use `open(ref, prefix=True)`: one
-  unique hex prefix over the same folders without `setups`. `cite` itself takes an exact id.
-- Fingerprints: schema 3 by artifact contract; study/trade by `files`; find or schema none/1/2 unchecked; others
-  unreadable. The manifest has none.
-- Check before parse, once per run per command, never across commands (cost accepted 2026-12-04).
-- `checked`, `older run: no file fingerprints`, `setup find: no file fingerprints`; changed is `STORED_FILES_CHANGED`
-  (no reading), under a test id `stored files changed`.
-- `alpha results` and `alpha next` use `listed(run_id)`, which never raises: a failed run's row says `stored files
-  changed` or `stored run unreadable`, with null JSON `reading` (`alpha results` adds `reasons.reading`).
-- Reads of a run the command just wrote bypass it.
+The rules are in [stored runs](cli-stored-runs.md#opening-a-stored-run).
 
 See also: [cli-rule-report.md](cli-rule-report.md), [ledger words](cli-ledger-words.md), [idea file](cli-idea-file.md)

@@ -60,6 +60,8 @@ LEDGER_KEYS = [
     "kind",
     "labels",
     "last_ts",
+    # Pin change: the manifest's SHA-256, recorded by the row that wrote the run.
+    "manifest_sha256",
     "n_bars",
     "name",
     "oos_sharpe",
@@ -83,7 +85,11 @@ LEDGER_KEYS = [
     "verdict",
 ]
 
-ERROR_KEYS = [key for key in LEDGER_KEYS if key not in {"deflation", "resized_entries", "sentence"}]
+ERROR_KEYS = [
+    key
+    for key in LEDGER_KEYS
+    if key not in {"deflation", "manifest_sha256", "resized_entries", "sentence"}
+]
 
 
 def _idea(kind: str) -> IdeaSpec:

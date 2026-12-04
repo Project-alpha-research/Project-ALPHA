@@ -42,8 +42,8 @@ sources:
 | [cli-control-store.md](cli-control-store.md) | the data home's SQLite file, jobs, leases, reserved-period slots | `home_db.py`, jobs, leases, confirmations |
 | [cli-trial-ledger.md](cli-trial-ledger.md), [cli-trial-count.md](cli-trial-count.md) | one trial ledger; counting tries | `alpha ledger` |
 | [cli-toolbox.md](cli-toolbox.md), [cli-checks.md](cli-checks.md) | adding a check, honesty; registered checks | `alpha tool` |
-| [cli-investigation-tools.md](cli-investigation-tools.md) | follow-up questions on one rule test | investigating a recorded rule test |
-| [cli-rule-readings.md](cli-rule-readings.md), [cli-rule-report.md](cli-rule-report.md) | readings; owner rules, recheck, report | `alpha test` text |
+| [cli-investigation-tools.md](cli-investigation-tools.md), [cli-rule-report.md](cli-rule-report.md) | follow-ups; owner rules, recheck, report | a rule test |
+| [cli-rule-readings.md](cli-rule-readings.md), [cli-stored-runs.md](cli-stored-runs.md) | readings; opening a stored run | `alpha test` text, a stored run |
 | [cli-results-check.md](cli-results-check.md), [cli-results-correlate.md](cli-results-correlate.md) | checks; correlations | `alpha results` |
 | [cli-cost-classes.md](cli-cost-classes.md), [cli-rule-context-gate.md](cli-rule-context-gate.md) | costs by class; context gate | costs line, `--plan` |
 | [cli-crypto-data.md](cli-crypto-data.md) | `alpha data`, crypto data house | `alpha data`, `alpha crypto-data` |

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -425,9 +426,8 @@ def tool_fact(home: Path, run_id: str, metric: str, output_id: str | None) -> di
     raise ValueError(f"Stored output {selected['file']} lacks {metric}")
 
 
-def read_study(folder: Path) -> dict[str, Any]:
-    """Verify completed sidecars before citing or repeating stored results."""
-    manifest = json.loads((folder / "manifest.json").read_text())
+def changed_study_file(folder: Path, manifest: Mapping[str, Any]) -> str | None:
+    """The first recorded file of a setup study or trade whose size or hash changed."""
     for name in (
         ("trades.parquet", "summary.json", "trades.png")
         if manifest["schema"] == "AlphaSetupTradeV1"
@@ -435,12 +435,26 @@ def read_study(folder: Path) -> dict[str, Any]:
     ):
         data, expected = (folder / name).read_bytes(), manifest["files"][name]
         if hashlib.sha256(data).hexdigest() != expected["sha256"] or len(data) != expected["size"]:
-            raise ValueError(f"study artifact changed: {name}")
+            return name
+    return None
+
+
+def study_summary(folder: Path, manifest: Mapping[str, Any]) -> dict[str, Any]:
+    """The stored summary of a setup study or trade, with the label of an older cost rule."""
     result: dict[str, Any] = json.loads((folder / "summary.json").read_text())
     if manifest.get("study_rule_version") == "setup-study-1":
         result["labels"] = [*result["labels"], "older-cost-rule"]
         result["facts"] = [{**f, "labels": result["labels"]} for f in result["facts"]]
     return result
+
+
+def read_study(folder: Path) -> dict[str, Any]:
+    """Verify completed sidecars before citing or repeating stored results."""
+    manifest = json.loads((folder / "manifest.json").read_text())
+    name = changed_study_file(folder, manifest)
+    if name is not None:
+        raise ValueError(f"study artifact changed: {name}")
+    return study_summary(folder, manifest)
 
 
 def add_study_trial_fact(home: Path, summary: dict[str, Any]) -> None:

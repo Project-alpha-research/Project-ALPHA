@@ -319,6 +319,7 @@ def test_rule_run_publishes_diagnostics_and_reads_them_back(
     assert read.exit_code == 0, read.output
     read_back = json.loads(read.stdout)
     assert read_back.pop("reading")["schema"] == "AlphaReadingV1"
+    assert read_back.pop("file_check") == "checked"
     assert read_back == stored
     shown = CliRunner().invoke(app(), ["results", "show", run_id, "--json"])
     assert shown.exit_code == 0, shown.output

@@ -90,6 +90,16 @@ This page owns the roots `alpha test`, `alpha backtest`, `alpha optim`, `alpha r
   (a test pins it). That is a separate change.
 - `--outcome` takes an evidence word or an old word; both match, and the help text says so.
 
+## Opening a stored run
+
+- `StoredRuns(home).open(run_id)`, first used by `alpha diagnose`: exact id; the first manifest in `RUN_DIRS`, `setup-studies`,
+  `setup-trades`, `setups`.
+- Fingerprints: schema 3 by artifact contract; setup study/trade by `files`; setup find or schema none/1/2 unchecked; other
+  schemas unreadable. The manifest itself has none.
+- Check before parse, once per run per command, never kept across commands (cost accepted 2026-12-04).
+- `checked`, `older run: no file fingerprints`, `setup find: no file fingerprints`; a changed run is `STORED_FILES_CHANGED` (no reading).
+- A command's reads of a run it just wrote stay outside the reader.
+
 ## Idea file
 
 Moved: [command line idea file](cli-idea-file.md).

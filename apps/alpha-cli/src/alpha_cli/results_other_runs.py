@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from alpha_cli.run_store import RUN_DIRS, read_manifest
+from alpha_cli.spine.reading_read import StoredRuns
 from alpha_core import DataError
 
 FOLDER_KINDS = ("forecast_run", "forecast_eval", "monte_carlo_classical", "monte_carlo_kronos")
@@ -51,12 +52,15 @@ def short_reading(rdir: Path, manifest: dict[str, Any]) -> str:
     return _forecast_sentence(manifest)
 
 
-def folder_rows(home: Path) -> list[dict[str, Any]]:
+def folder_rows(home: Path, runs: StoredRuns) -> list[dict[str, Any]]:
     """One list row per stored forecast, forecast-eval or Monte Carlo run."""
     rows: list[dict[str, Any]] = []
     for subdir in RUN_DIRS:
         for path in sorted((home / subdir).glob("*/manifest.json")):
-            manifest = read_manifest(path.parent)
+            try:
+                manifest = read_manifest(path.parent)
+            except (ValueError, DataError):
+                continue  # its kind is unknown; a ledger row for it says it is unreadable
             kind = manifest.get("command")
             if kind not in FOLDER_KINDS:
                 continue
@@ -72,7 +76,8 @@ def folder_rows(home: Path) -> list[dict[str, Any]]:
                     "verdict": None,
                     "labels": [],
                     "idea_id": None,
-                    "evidence": short_reading(path.parent, manifest),
+                    "evidence": runs.listed(path.parent.name).problem
+                    or short_reading(path.parent, manifest),
                     "oos_sharpe": None,
                     "benchmark_sharpe": None,
                     "flags": None,
@@ -82,17 +87,16 @@ def folder_rows(home: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def ml_fields(home: Path, row: dict[str, Any]) -> dict[str, Any]:
+def ml_fields(home: Path, runs: StoredRuns, row: dict[str, Any]) -> dict[str, Any]:
     """The reading word and Sharpe numbers `alpha report` shows for the ML run of a ledger row."""
     from alpha_cli.ml_reading import is_ml_manifest, ml_reading
-    from alpha_cli.run_store import find_run_dir
 
-    rdir = find_run_dir(home, str(row.get("run_id") or ""))
+    listed = runs.listed(row.get("run_id"))
+    run = listed.run
+    if run is None or listed.problem or not is_ml_manifest(run.manifest):
+        return {}
     try:
-        manifest = read_manifest(rdir) if rdir is not None else None
-        if rdir is None or manifest is None or not is_ml_manifest(manifest):
-            return {}
-        reading = ml_reading(home, rdir, manifest)
+        reading = ml_reading(home, run.folder, run.manifest)
     except (ValueError, OSError, DataError):
         return {}
     return {

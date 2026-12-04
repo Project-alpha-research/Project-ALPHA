@@ -82,7 +82,7 @@
     "apps/alpha-cli/src/alpha_cli/rdagent_factor_eval.py::_evaluate_locked": 147,
     "apps/alpha-cli/src/alpha_cli/rdagent_factor_eval.py::_inputs": 88,
     "apps/alpha-cli/src/alpha_cli/rdagent_factor_eval.py::_report": 104,
-    "apps/alpha-cli/src/alpha_cli/results_cmds.py::list_results": 129,
+    "apps/alpha-cli/src/alpha_cli/results_cmds.py::list_results": 117,
     "apps/alpha-cli/src/alpha_cli/risk_cmds.py::scenario": 119,
     "apps/alpha-cli/src/alpha_cli/run_projection.py::chart_bundle": 128,
     "apps/alpha-cli/src/alpha_cli/setup_cmds.py::run_find": 150,

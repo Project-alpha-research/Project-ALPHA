@@ -15,7 +15,7 @@ from alpha_cli.follow_counts import followed_counts, followed_line
 from alpha_cli.nightly_status import last_night_line
 from alpha_cli.rdagent_defaults import default_trial_ledger
 from alpha_cli.spine import idea_card
-from alpha_cli.spine.reading_read import owner_word, run_reading
+from alpha_cli.spine.reading_read import StoredRuns
 from alpha_cli.spine.stores import _stores
 from alpha_core.config import AlphaSettings
 from alpha_data.store import ParquetStore
@@ -99,14 +99,17 @@ def _stores_facts(home: Path) -> tuple[list[dict[str, Any]], str | None]:
     return facts, smallest[1] if smallest else None
 
 
-def _outcome_words(home: Path, record: Any) -> str:
-    """Rows read as evidence words; a row with only a letter says which rules graded it.
+def _trial_fields(runs: StoredRuns, record: Any) -> dict[str, Any]:
+    """The outcome word of one recent trial; a rule test also gives its stored run's reading.
 
     A rule-test row written before the ledger kept the evidence word is read from its run folder.
     """
-    if record.kind == "rule_test" and record.evidence is None and record.outcome != "error":
-        return owner_word(home, record.run_id, record.raw_status)
-    return str(OUTCOME_WORDS.get(record.outcome, record.outcome))
+    word = str(OUTCOME_WORDS.get(record.outcome, record.outcome))
+    if record.kind != "rule_test":
+        return {"outcome": word}
+    listed = runs.listed(record.run_id)
+    own = None if record.evidence is None and record.outcome != "error" else word
+    return {"outcome": listed.word(own, record.raw_status), "reading": listed.reading}
 
 
 def _trial_facts(home: Path) -> list[dict[str, Any]]:
@@ -123,13 +126,13 @@ def _trial_facts(home: Path) -> list[dict[str, Any]]:
         key=lambda r: (r.created_at is not None, r.created_at or "", r.source, r.source_line),
         reverse=True,
     )
+    runs = StoredRuns(home)
     return [
         {
             "date": (r.created_at or "not recorded")[:10],
             "kind": KIND_WORDS.get(r.kind, r.kind),
             "name": r.name or r.subkind or r.family_id,
-            "outcome": _outcome_words(home, r),
-            **({"reading": run_reading(home, r.run_id)} if r.kind == "rule_test" else {}),
+            **_trial_fields(runs, r),
         }
         for r in records[:RECENT]
     ]

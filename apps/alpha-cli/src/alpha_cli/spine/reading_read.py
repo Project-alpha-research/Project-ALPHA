@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from alpha_cli.artifact_contract import verify_manifest_artifacts
-from alpha_cli.run_store import RUN_DIRS, find_run_dir, read_manifest, valid_run_id
+from alpha_cli.run_store import RUN_DIRS, read_manifest, valid_run_id
 from alpha_cli.spine import reserve
 from alpha_cli.spine.errors import SpineError
 from alpha_cli.spine.facts import changed_study_file, facts_from, read_json, study_summary
@@ -25,6 +25,8 @@ from alpha_core import DataError
 CHECKED = "checked"
 OLDER_RUN = "older run: no file fingerprints"
 FIND_UNCHECKED = "setup find: no file fingerprints"
+FILES_CHANGED = "stored files changed"
+UNREADABLE = "stored run unreadable"
 
 _FOLDERS = (*RUN_DIRS, "setup-studies", "setup-trades", "setups")
 _STUDY_SCHEMAS = {"setup-studies": "AlphaSetupStudyV1", "setup-trades": "AlphaSetupTradeV1"}
@@ -97,6 +99,25 @@ class StoredRun:
     @cached_property
     def audit(self) -> list[dict[str, Any]]:
         return list((self.diagnostics or {}).get("audit", []))
+
+
+@dataclass(frozen=True)
+class ListedRun:
+    """One list row's stored run: the run, or the word for why it cannot be shown."""
+
+    run: StoredRun | None = None
+    problem: str | None = None
+    reading: dict[str, Any] | None = None
+
+    def word(self, evidence: str | None, letter: object) -> str:
+        """The row's word: the problem, the ledger's own word, the run's, or the old grade."""
+        if self.problem:
+            return self.problem
+        if evidence:
+            return evidence
+        if self.reading:
+            return reading_word(self.reading)
+        return old_grade_text(str(letter) if letter else None)
 
 
 def _changed(run_id: str, detail: str) -> SpineError:
@@ -200,20 +221,20 @@ class StoredRuns:
             raise found
         return found
 
-
-def run_reading(home: Path, run_id: Any) -> dict[str, Any] | None:
-    """The reading of one stored run, or None when the run folder is missing or unreadable."""
-    rdir = find_run_dir(home, str(run_id)) if run_id else None
-    if rdir is None:
-        return None
-    try:
-        manifest = read_manifest(rdir)
-        return stored_reading(manifest, read_json(rdir / "diagnostics.json"))
-    except (ValueError, OSError, DataError):
-        return None
-
-
-def owner_word(home: Path, run_id: Any, letter: Any) -> str:
-    """Evidence word for a run; "graded X under the old rules" when only a letter is known."""
-    found = run_reading(home, run_id)
-    return reading_word(found) if found else old_grade_text(str(letter) if letter else None)
+    def listed(self, run_id: object) -> ListedRun:
+        """The run of one list row; one run's fault becomes its problem word, never an error."""
+        if not run_id:
+            return ListedRun()
+        run = None
+        try:
+            run = self.open(str(run_id))
+            return ListedRun(run, None, run.reading)
+        except SpineError as exc:
+            code = exc.payload["code"]
+            if code == "UNKNOWN_RUN":
+                return ListedRun()
+            return ListedRun(
+                problem=FILES_CHANGED if code == "STORED_FILES_CHANGED" else UNREADABLE
+            )
+        except (ValueError, OSError, DataError, KeyError, TypeError):
+            return ListedRun(run, UNREADABLE)  # opened, but its numbers give no reading

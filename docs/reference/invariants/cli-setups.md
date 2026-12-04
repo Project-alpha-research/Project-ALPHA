@@ -32,7 +32,7 @@ Rules for `alpha setup find`, `alpha setup study`, `alpha setup trade` and `alph
 - Reload successful assets through the same point-in-time loader; changed fingerprints or providers require another find.
   Find and reload cut at 2023-12-31. A find with held-back bars records `reserve` and its label, and study and trade carry them.
   A find without `reserve` whose last bar is on or after 2024-01-01 is refused (`RESERVED_PERIOD_SEEN`) before any bar loads.
-- Recorded next-open entry to close h−1 positions later, less per-asset round-trip `setup_costs` (stocks/ETFs: 1+2 bp per side; crypto: 10+5 bp); no exits,
+- Recorded next-open entry to close h−1 positions later, less per-asset round-trip `asset_costs` (stocks/ETFs: 1+2 bp per side; crypto: 10+5 bp); no exits,
   dividends or sizing.
 - Incomplete outcomes are excluded per horizon. Drift uses every post-warm-up eligible date; random controls use 2,000 spaced uniform subsets.
 - SHA-256 seeds exclude health metadata. Draw dates uniformly over 10 bars apart. Tail (b+1)/(2,000+1). Pool by complete occurrence counts.

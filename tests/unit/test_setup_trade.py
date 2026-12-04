@@ -14,7 +14,8 @@ from alpha_cli import results_cmds, setup_cmds
 from alpha_cli.spine import setup_trade
 from alpha_cli.spine.errors import SpineError
 from alpha_cli.spine.facts import METRIC_UNITS
-from alpha_cli.spine.setup_costs import setup_costs
+from alpha_cli.spine.setup_costs import _market_costs, setup_market
+from alpha_cli.spine.spec import Costs
 from alpha_cli.spine.stores import ResolvedAsset
 from alpha_cli.spine.trial_reader import spine_snapshot
 from tests.unit.test_setup_study import make_find, snapshot
@@ -78,11 +79,14 @@ def test_publication_costs_facts_repeat_and_exit_identity(tmp_path: Path) -> Non
 
 
 def test_market_costs(tmp_path: Path) -> None:
-    stock = setup_costs(ResolvedAsset("SPY", "home", tmp_path, "alpaca", False))
-    crypto = setup_costs(ResolvedAsset("BTC/USDT", "home", tmp_path, "binance", False))
+    def costs(symbol: str, source: str) -> Costs:
+        return _market_costs(setup_market(ResolvedAsset(symbol, "home", tmp_path, source, False)))
+
+    stock = costs("SPY", "alpaca")
+    crypto = costs("BTC/USDT", "binance")
     assert (stock.fee_bps, stock.slippage_bps) == pytest.approx((1, 2))
     assert (crypto.fee_bps, crypto.slippage_bps) == pytest.approx((10, 5))
-    unknown = setup_costs(ResolvedAsset("X", "home", tmp_path, "unknown", False))
+    unknown = costs("X", "unknown")
     assert unknown == crypto
 
 
@@ -357,12 +361,10 @@ def test_actual_market_net_returns(tmp_path: Path, source: str, expected: float)
     )
     used, labels = asset_costs(tmp_path, ["X"])
     assert labels == (["costs-assumed-high"] if source == "unknown" else [])
-    costs = setup_costs(ResolvedAsset("X", "home", tmp_path, source, False))
-    assert used["X"] == costs.model_dump()
+    fee, slippage = (1, 2) if source in {"alpaca", "yfinance"} else (10, 5)
+    assert used["X"] == {"fee_bps": fee, "slippage_bps": slippage}
     prepared = prepare_exits(spec(target="10 %"), bars([(100, 101, 99, 100), (100, 111, 99, 105)]))
-    assert simulate(prepared, 1, round_trip(costs.model_dump()))["net_return"] == pytest.approx(
-        expected
-    )
+    assert simulate(prepared, 1, round_trip(used["X"]))["net_return"] == pytest.approx(expected)
 
 
 def test_legacy_long_figures_byte_for_byte(tmp_path: Path) -> None:

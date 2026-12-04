@@ -118,16 +118,13 @@ class JobStore:
     def _append(
         self, job_id: str, event_type: str, payload: Mapping[str, object], at: datetime | None
     ) -> dict[str, object]:
-        """Append one event (or the result) to a live job and advance its durable cursor."""
-        is_result = event_type == "result"
-        label = "job result" if is_result else "job event payload"
+        """Append one event to a live job and advance its durable cursor."""
+        label = "job event payload"
         clean_payload = home_db.json_object(payload, label)
         timestamp = stamp(at)
         with self._transaction(write=True) as connection:
             job = live_job(connection, job_id, "append to")
-            require_monotonic(
-                job["updated_at"], timestamp, "result timestamp" if is_result else "event timestamp"
-            )
+            require_monotonic(job["updated_at"], timestamp, "event timestamp")
             sequence = int(job["last_sequence"]) + 1
             connection.execute(
                 "INSERT INTO job_events VALUES (?, ?, ?, ?, ?)",
@@ -143,7 +140,7 @@ class JobStore:
                 "SELECT * FROM job_events WHERE job_id = ? AND sequence = ?", (job_id, sequence)
             ).fetchone()
         if row is None:  # pragma: no cover
-            raise DataError(f"control store failed to persist {label.removesuffix(' payload')}")
+            raise DataError("control store failed to persist job event")
         return job_event_view(row)
 
     def append_job_event(
@@ -159,12 +156,6 @@ class JobStore:
         if clean_type not in JOB_EVENT_TYPES - {"created", "status", "result", "cancel_requested"}:
             raise DataError(f"unsupported append-only job event type {event_type!r}")
         return self._append(job_id, clean_type, payload, at)
-
-    def append_job_result(
-        self, job_id: str, payload: Mapping[str, object], *, at: datetime | None = None
-    ) -> dict[str, object]:
-        """Append the typed result payload before a job enters its terminal state."""
-        return self._append(job_id, "result", payload, at)
 
     def set_job_status(
         self,

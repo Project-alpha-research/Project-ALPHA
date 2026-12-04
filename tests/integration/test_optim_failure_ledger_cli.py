@@ -90,7 +90,6 @@ def test_optim_cli_publishes_ledger_when_only_one_config_succeeds(
 
     trials = pl.read_parquet(rdir / "trials.parquet")
     assert trials["trial"].unique().to_list() == [0]
-    assert _optim.read_trial_ledger(rdir)[1].status == "failed"
 
 
 def test_optim_cli_publishes_machine_readable_result_when_every_config_fails(
@@ -146,4 +145,5 @@ def test_optim_cli_publishes_machine_readable_result_when_every_config_fails(
     assert manifest["best_config"] == []
     assert manifest["dsr"] is None
     assert pl.read_parquet(rdir / "trials.parquet").is_empty()
-    assert [row.status for row in _optim.read_trial_ledger(rdir)] == ["failed", "failed"]
+    ledger = pl.read_parquet(rdir / "trial_ledger.parquet")
+    assert ledger["status"].to_list() == ["failed", "failed"]

@@ -305,6 +305,16 @@ FAST_TIER_MARKERS = "not platform and not network and not slow_oracle"
 CONTEXT_COUPLING_COMMAND = ("uv", "run", "python", "scripts/check_context_coupling.py")
 
 
+def _pytest_workers() -> str:
+    """``ALPHA_GATE_WORKERS`` when set, else half the CPUs, at least one and at most three."""
+    value = os.environ.get("ALPHA_GATE_WORKERS")
+    if value is None:
+        return str(max(1, min(3, (os.cpu_count() or 2) // 2)))
+    if not (value.isascii() and value.isdigit() and int(value) >= 1):
+        raise ValueError(f"ALPHA_GATE_WORKERS must be a whole number of 1 or more, not {value!r}")
+    return value
+
+
 def check_steps(
     root: Path,
     test_paths: list[str] | None,
@@ -320,8 +330,7 @@ def check_steps(
     ``junit_report`` is where the pytest step writes its JUnit XML report, if anywhere.
     """
     harness_files = [rel for rel in HARNESS_SCRIPTS if (root / rel).is_file()]
-    workers = str(max(1, min(3, (os.cpu_count() or 2) // 2)))
-    pytest = ["uv", "run", "pytest", "-q", "-n", workers]
+    pytest = ["uv", "run", "pytest", "-q", "-n", _pytest_workers()]
     if junit_report is not None:
         pytest.append(f"--junitxml={junit_report}")
     if test_paths is None:

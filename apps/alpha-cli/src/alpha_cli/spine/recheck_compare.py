@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from alpha_cli.spine.reserve import HELD_BACK
+from alpha_cli.spine.reserve import CONFIRMED, HELD_BACK
 
 REL_TOL = 1e-9
 ABS_TOL = 1e-12
@@ -120,13 +120,17 @@ def _read(path: Path) -> dict[str, Any] | None:
 
 
 def without_health(labels: object) -> object:
-    """Labels without the health-report and held-back labels (they describe data, not results)."""
+    """Labels without those that are not results of the run.
+
+    The health-report and held-back labels describe data. The confirmed-in-family label says
+    whether a confirmation existed when the run was made, and the recheck never adds it.
+    """
     if not isinstance(labels, list):
         return labels
     return [
         x
         for x in labels
-        if not (isinstance(x, str) and (x.startswith(HEALTH_LABEL) or x == HELD_BACK))
+        if not (isinstance(x, str) and (x.startswith(HEALTH_LABEL) or x in (HELD_BACK, CONFIRMED)))
     ]
 
 

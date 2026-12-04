@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 
 from alpha_cli import _runner
 from alpha_cli.main import app
+from alpha_cli.spine import reserve
 from alpha_cli.spine.ledger import read_trials
 from alpha_cli.spine.recheck import MISMATCH_EXIT, recheck_idea
 from alpha_cli.spine.recheck_compare import diff_trees
@@ -158,6 +159,53 @@ def test_code_change_after_a_run_is_repeat_but_executed(
     monkeypatch.setattr(_runner, "execution_fingerprint", lambda: "e" * 64)
     result = run_idea(_idea(), home=home, quick=True)["results"][0]
     assert "repeat" in result["labels"] and result["executed"] is True
+
+
+def _confirm_family(monkeypatch: pytest.MonkeyPatch) -> None:
+    """From here on a reserved-period receipt exists for the rule family and asset."""
+    receipt = {
+        "family_asset": "x",
+        "slot": 1,
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "frozen": {"rule": "ma_cross", "symbol": "SPY"},
+    }
+    monkeypatch.setattr(reserve, "confirmed_in_family", lambda *_: receipt)
+
+
+@pytest.fixture
+def confirmed_home(home: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A home whose one stored run was made after its family was confirmed."""
+    shutil.rmtree(home / "runs")
+    (home / "ledger" / "trials.jsonl").unlink()
+    _confirm_family(monkeypatch)
+    assert run_idea(_idea(), home=home, quick=True)["results"][0]["error"] is None
+    manifest = json.loads((next((home / "runs").iterdir()) / "manifest.json").read_text())
+    assert reserve.CONFIRMED in manifest["spine"]["labels"]
+    return home
+
+
+def test_recheck_of_a_confirmed_family_run_matches(confirmed_home: Path) -> None:
+    found = _recheck(confirmed_home)
+    assert found["match"] is True and found["differences"] == []
+
+
+def test_recheck_matches_when_the_confirmation_came_after_the_run(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _confirm_family(monkeypatch)
+    found = _recheck(home)
+    assert found["match"] is True and found["differences"] == []
+
+
+def test_recheck_command_of_a_confirmed_family_run_exits_zero(
+    confirmed_home: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    spec = tmp_path / "idea.toml"
+    spec.write_text(SPEC_TEXT)
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(confirmed_home))
+    done = CliRunner().invoke(app, ["test", str(spec), "--quick", "--recheck", "--json"])
+    assert done.exit_code == 0
+    assert json.loads(done.stdout)["results"][0]["recheck"]["match"] is True
 
 
 def test_numbers_within_tolerance_match_but_are_not_bit_identical() -> None:

@@ -37,7 +37,8 @@ sources:
   it (a health report is a file). Held-back period, point-in-time reads and data health are as in a normal run.
 - Compared: every field of the manifest, the diagnostics and `spec.json`, and every value of every parquet table (trades, folds,
   fills, equity). Left out: the code fingerprints (reported as `code_changed`), the health record and `data-health-*` labels, the held-back
-  count, cut-off and label, `spine.test_id`, file bytes (`sha256`, `size_bytes`), the HTML report, and the "no macro data" folder name.
+  count, cut-off and label, the `reserved-period-confirmed-in-family` label (it says whether a confirmation existed when the run was made),
+  `spine.test_id`, file bytes (`sha256`, `size_bytes`), the HTML report, and the "no macro data" folder name.
   A run stored before 2026-11-22 fingerprinted the whole bar file; `recheck.identity_note` says so, and its numbers are compared, not its identity.
   A field or file on one side only is a difference. Integers, words and labels are equal. Floats are equal within `rel=1e-9, abs=1e-12`
   (another summation order); `bit_identical` says if every float was equal. Two NaN are equal.

@@ -26,6 +26,7 @@ Documents describe the code; they never grant authority. Every fact has one home
 | [outside projects register](reference/project/outside-projects.md) | — | adding, upgrading or judging a library or outside project |
 | [what this part is for](reference/project/components/delivery-and-agent-tooling.md) | — | why it exists; before you keep, shelve or remove it |
 | [ideas and things considered](reference/project/ideas-and-considered.md) | — | before proposing an idea; one line each, with its status |
+| [domain words](GLOSSARY.md) | — | a domain word: what it means, which words to avoid |
 
 ## How to change it
 

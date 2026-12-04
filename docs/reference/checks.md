@@ -76,6 +76,8 @@ is PR, but only when the job's files, workflow or gate changed.
 | tests that need stored runs or data (`tests/integration/test_figure_builders.py`) | figures over real stored runs | Local (skip on GitHub) | — |
 | native browser lane (`ALPHA_RDAGENT_SOURCE`, `ALPHA_STOCK_PYTHON`) | the native RD-Agent result screen | Local (skip on GitHub) | — |
 
+`ALPHA_GATE_WORKERS` sets `gate.py check`'s pytest workers (1 or more; default: half the CPUs, from 1 to 3); the build line sets it to 2.
+
 ## How to change it
 
 Running one mutation module, re-measuring times, shard balance and moving a check between tiers:

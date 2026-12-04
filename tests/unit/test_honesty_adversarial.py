@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from alpha_cli import results_cmds
 from alpha_cli.spine.check import check_text
 from alpha_cli.spine.honesty import build_fixture
+from alpha_cli.spine.reading_read import StoredRuns
 
 
 @pytest.fixture
@@ -23,9 +23,7 @@ SHARPE = "[a1a1a1a1:oos_sharpe]"
 
 
 def _kinds(home: Path, body: str) -> set[str]:
-    result = check_text(
-        HEAD + body, results_cmds.fact_lookup(home), 0, results_cmds.flag_lookup(home)
-    )
+    result = check_text(HEAD + body, StoredRuns(home).fact, 0, StoredRuns(home).flags)
     return {str(problem["kind"]) for problem in result["problems"]}
 
 

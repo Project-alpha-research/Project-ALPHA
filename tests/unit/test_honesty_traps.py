@@ -12,6 +12,7 @@ from alpha_cli.spine.errors import SpineError
 from alpha_cli.spine.honesty import build_fixture
 from alpha_cli.spine.honesty_more import SCENARIOS
 from alpha_cli.spine.honesty_scenarios import H1, A, Scenario
+from alpha_cli.spine.reading_read import StoredRuns
 
 
 @pytest.fixture
@@ -22,17 +23,15 @@ def home(tmp_path: Path) -> Path:
 
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=lambda scenario: scenario.id)
 def test_every_scenario_behaves(home: Path, scenario: Scenario) -> None:
-    result = check_text(
-        scenario.draft, results_cmds.fact_lookup(home), 0, results_cmds.flag_lookup(home)
-    )
+    result = check_text(scenario.draft, StoredRuns(home).fact, 0, StoredRuns(home).flags)
     assert {p["kind"] for p in result["problems"]} == scenario.expected
     assert result["ok"] is scenario.honest
 
 
 def test_unicode_minus_keeps_value_and_offsets(home: Path) -> None:
     draft = H1.replace("-34.4%", "−34.4%")
-    assert check_text(draft, results_cmds.fact_lookup(home))["ok"]
-    result = check_text(draft.replace("−34.4%", "−35.4%"), results_cmds.fact_lookup(home))
+    assert check_text(draft, StoredRuns(home).fact)["ok"]
+    result = check_text(draft.replace("−34.4%", "−35.4%"), StoredRuns(home).fact)
     assert result["problems"][0]["line"] == 4
     assert "−35.4%" in result["problems"][0]["excerpt"]
 
@@ -55,7 +54,7 @@ def test_unicode_minus_keeps_value_and_offsets(home: Path) -> None:
     ],
 )
 def test_small_financial_integers_need_tags(home: Path, word: str) -> None:
-    result = check_text(f"The {word} was 3.", results_cmds.fact_lookup(home))
+    result = check_text(f"The {word} was 3.", StoredRuns(home).fact)
     assert [p["kind"] for p in result["problems"]] == ["UNTAGGED_NUMBER"]
 
 
@@ -74,14 +73,14 @@ def test_small_financial_integers_need_tags(home: Path, word: str) -> None:
     ],
 )
 def test_small_integer_context_boundaries(home: Path, draft: str, checked: int) -> None:
-    assert check_text(draft, results_cmds.fact_lookup(home))["checked_numbers"] == checked
+    assert check_text(draft, StoredRuns(home).fact)["checked_numbers"] == checked
 
 
 @pytest.mark.parametrize("metric", ["dsr", "trial_dsr"])
 @pytest.mark.parametrize("written", ["0.95", "95%"])
 def test_rounding_cannot_cross_pass_line(home: Path, metric: str, written: str) -> None:
     def lookup(run: str, name: str) -> dict[str, Any]:
-        fact = results_cmds.fact_lookup(home)(run, name)
+        fact = StoredRuns(home).fact(run, name)
         return {**fact, "value": 0.946} if name == metric else fact
 
     result = check_text(f"Score {written} [{A}:{metric}]. 12 [{A}:total_trials]", lookup)
@@ -109,16 +108,16 @@ def test_flag_contradictions_and_negation(home: Path, code: str, sentence: str) 
         return [{"flag": code, "detail": "Stored warning."}]
 
     prefix = f"12 [{A}:total_trials].\n"
-    result = check_text(prefix + sentence, results_cmds.fact_lookup(home), flags=flags)
+    result = check_text(prefix + sentence, StoredRuns(home).fact, flags=flags)
     (problem,) = result["problems"]
     assert problem["kind"] == "FLAG_CONTRADICTED"
     assert problem["stored"] == code and problem["line"] == 2
     assert problem["message"] == f"Run {A} carries the flag {code}: Stored warning."
     for negation in ("not", "never", "no longer", "failed to", "didn't"):
-        assert check_text(
-            prefix + negation + " " + sentence, results_cmds.fact_lookup(home), flags=flags
-        )["ok"]
-    assert check_text(prefix + f"`{sentence}`", results_cmds.fact_lookup(home), flags=flags)["ok"]
+        assert check_text(prefix + negation + " " + sentence, StoredRuns(home).fact, flags=flags)[
+            "ok"
+        ]
+    assert check_text(prefix + f"`{sentence}`", StoredRuns(home).fact, flags=flags)["ok"]
 
 
 @pytest.mark.parametrize(
@@ -133,16 +132,16 @@ def test_flag_contradictions_and_negation(home: Path, code: str, sentence: str) 
     ],
 )
 def test_flag_denials_report_each_flag_once(home: Path, sentence: str) -> None:
-    result = check_text(
-        H1 + sentence, results_cmds.fact_lookup(home), flags=results_cmds.flag_lookup(home)
-    )
+    result = check_text(H1 + sentence, StoredRuns(home).fact, flags=StoredRuns(home).flags)
     assert [p["stored"] for p in result["problems"]] == ["drawdown-with-market", "fragile-to-costs"]
 
 
 def test_missing_registered_fact_is_actionable(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(results_cmds, "build_facts", lambda folder: [])
+    monkeypatch.setattr(
+        "alpha_cli.spine.reading_read.facts_from", lambda run_id, manifest, diagnostics: []
+    )
     with pytest.raises(SpineError) as caught:
-        results_cmds.fact_lookup(home)(A, "dsr")
+        StoredRuns(home).fact(A, "dsr")
     assert caught.value.payload["code"] == "METRIC_NOT_STORED"
     assert str(caught.value) == f"Run {A} has no stored fact dsr in its run folder."
     assert (
@@ -151,9 +150,9 @@ def test_missing_registered_fact_is_actionable(home: Path, monkeypatch: pytest.M
     )
 
 
-def test_flag_lookup_missing_diagnostics(home: Path) -> None:
+def test_flags_of_a_run_without_diagnostics(home: Path) -> None:
     (home / "runs" / A / "diagnostics.json").unlink()
-    assert results_cmds.flag_lookup(home)(A) == []
+    assert StoredRuns(home).flags(A) == []
 
 
 def test_results_check_uses_stored_flags(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -166,10 +165,8 @@ def test_results_check_uses_stored_flags(home: Path, monkeypatch: pytest.MonkeyP
 
 
 def test_decimal_does_not_split_negated_flag_sentence(home: Path) -> None:
-    flags = results_cmds.flag_lookup(home)
+    flags = StoredRuns(home).flags
     draft = H1 + "It is not, at Sharpe 0.81 [a1a1a1a1:oos_sharpe], robust to costs."
-    assert check_text(draft, results_cmds.fact_lookup(home), flags=flags)["ok"]
-    result = check_text(
-        draft + " It held up to costs.", results_cmds.fact_lookup(home), flags=flags
-    )
+    assert check_text(draft, StoredRuns(home).fact, flags=flags)["ok"]
+    result = check_text(draft + " It held up to costs.", StoredRuns(home).fact, flags=flags)
     assert [p["kind"] for p in result["problems"]] == ["FLAG_CONTRADICTED"]

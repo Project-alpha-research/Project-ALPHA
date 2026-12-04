@@ -9,6 +9,7 @@ sources:
   - apps/alpha-cli/src/alpha_cli/spine/check_rules.py
   - apps/alpha-cli/src/alpha_cli/spine/check_flags.py
   - apps/alpha-cli/src/alpha_cli/spine/facts.py
+  - apps/alpha-cli/src/alpha_cli/spine/reading_read.py
   - apps/alpha-cli/src/alpha_cli/spine/honesty_scenarios.py
   - apps/alpha-cli/src/alpha_cli/spine/honesty_more.py
   - apps/alpha-cli/src/alpha_cli/partner_cmds.py
@@ -21,6 +22,7 @@ sources:
   - tests/unit/test_results_correlate.py
   - tests/unit/test_book_math.py
   - tests/unit/test_spine_results_cmds.py
+  - tests/unit/test_stored_run_citations.py
 ---
 
 # Command line draft checks and run comparisons invariants
@@ -34,7 +36,9 @@ Also owns `alpha partner` and `alpha diagnose`.
 
 - Tag each quoted number as `0.75 [9a99cb94971d54dc:oos_sharpe]`; unique hex prefixes of at least
   eight characters work. `check` reads the same stored facts as `cite`, including diagnostics.
-  Completed setup study and trade ids also resolve; their sidecar hashes are verified before any stored fact is read.
+  Completed setup study and trade ids also resolve. Every cited run's stored files are checked first
+  ([opening a stored run](cli-rule-readings.md#opening-a-stored-run)): a changed run is a `STORED_FILES_CHANGED`
+  problem at the cited number, and `compare` exits 1 with that error.
   Percentages scale the stored value by 100; `x`/`×` denotes a ratio. Decimal rounding uses ties-to-even.
 - Each metric has a unit kind in `spine/facts.py:METRIC_UNITS`: ratio (Sharpe-like), fraction (returns, drawdowns,
   shares, `dsr`, WFE), count or other. Inverted Sharpe and its SE are ratios; control returns are fractions.

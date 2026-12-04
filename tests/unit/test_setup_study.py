@@ -14,6 +14,7 @@ from alpha_cli.spine import setup_study
 from alpha_cli.spine.errors import SpineError
 from alpha_cli.spine.facts import METRIC_UNITS
 from alpha_cli.spine.ledger import read_trials
+from alpha_cli.spine.reading_read import StoredRuns
 from alpha_cli.spine.trial_reader import family_counts, spine_snapshot
 from tests.unit.test_setup_find import seed, spec_file
 
@@ -146,8 +147,8 @@ def test_command_cite_check_and_ledger(tmp_path: Path, monkeypatch: pytest.Monke
     assert cite.exit_code == 0, cite.output
     fact = json.loads(cite.stdout)
     assert fact == next(f for f in out["facts"] if f["metric"] == "setup_mean_net_return")
-    assert results_cmds.fact_lookup(tmp_path)(study_id, "setup_mean_net_return") == fact
-    count = results_cmds.fact_lookup(tmp_path)(study_id, "total_trials")
+    assert StoredRuns(tmp_path).fact(study_id, "setup_mean_net_return") == fact
+    count = StoredRuns(tmp_path).fact(study_id, "total_trials")
     draft = tmp_path / "draft.md"
     draft.write_text(
         f"Exploratory, short history, data health unchecked. Return {fact['value']:.2%} "
@@ -197,8 +198,9 @@ def test_no_occurrences_and_manifest_publication_order(
     # Citation and repeats must reject a changed sidecar rather than trusting its number.
     summary = Path(out["folder"]) / "summary.json"
     summary.write_text(summary.read_text() + " ")
-    with pytest.raises(ValueError, match="artifact changed"):
-        results_cmds.fact_lookup(tmp_path)(out["study_id"], "setup_mean_net_return")
+    with pytest.raises(SpineError, match="Stored files changed") as caught:
+        StoredRuns(tmp_path).fact(out["study_id"], "setup_mean_net_return")
+    assert caught.value.payload["code"] == "STORED_FILES_CHANGED"
     with pytest.raises(SpineError, match="artifact changed"):
         setup_study.run_study(found["find_id"], home=tmp_path)
 

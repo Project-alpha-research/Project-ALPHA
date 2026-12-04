@@ -235,7 +235,7 @@ def test_rule_override_is_stored(tmp_path: Path) -> None:
 
 
 def test_tool_citation_carries_run_health(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from alpha_cli import results_cmds
+    from alpha_cli.spine.reading_read import StoredRuns
     from alpha_cli.toolbox.registry import METRIC_OUTPUTS
 
     run_id = "d" * 16
@@ -248,9 +248,9 @@ def test_tool_citation_carries_run_health(tmp_path: Path, monkeypatch: pytest.Mo
     def tool_fact(home: Path, run_id: str, metric: str, output_id: str | None) -> dict[str, Any]:
         return dict(run_id=run_id, metric=metric, value=12, labels=["non-default-params"])
 
-    monkeypatch.setattr(results_cmds, "tool_fact", tool_fact)
+    monkeypatch.setattr("alpha_cli.spine.reading_read.tool_fact", tool_fact)
     metric = next(iter(METRIC_OUTPUTS))
-    fact = results_cmds.fact_lookup(tmp_path)(run_id, metric)
+    fact = StoredRuns(tmp_path).fact(run_id, metric)
     assert fact["labels"] == ["non-default-params", "data-health-unchecked"]
 
 

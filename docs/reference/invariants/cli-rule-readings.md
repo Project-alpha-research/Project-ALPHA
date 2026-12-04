@@ -93,6 +93,8 @@ This page owns the roots `alpha test`, `alpha backtest`, `alpha optim`, `alpha r
 
 - `StoredRuns(home).open(run_id)` (`alpha diagnose`, `alpha results show`): exact id; first manifest in `RUN_DIRS`,
   `setup-studies`, `setup-trades`, `setups`.
+- `fact` and `flags` (`alpha results cite`, `check`, `compare`) and `correlate` use `open(ref, prefix=True)`: one
+  unique hex prefix over the same folders without `setups`. `cite` itself takes an exact id.
 - Fingerprints: schema 3 by artifact contract; study/trade by `files`; find or schema none/1/2 unchecked; others
   unreadable. The manifest has none.
 - Check before parse, once per run per command, never across commands (cost accepted 2026-12-04).

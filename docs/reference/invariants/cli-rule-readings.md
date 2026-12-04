@@ -17,10 +17,6 @@ sources:
   - tests/unit/test_report_readings.py
   - apps/alpha-cli/src/alpha_cli/next_cmds.py
   - tests/unit/test_reading_rule.py
-  - apps/alpha-cli/src/alpha_cli/spine/trial_record.py
-  - apps/alpha-cli/src/alpha_cli/spine/setup_reading.py
-  - apps/alpha-cli/src/alpha_cli/ledger_cmds.py
-  - tests/unit/test_reading_ledger_setup.py
   - apps/alpha-cli/src/alpha_cli/backtest_cmds.py
   - apps/alpha-cli/src/alpha_cli/backtest_cross_sectional_cmds.py
   - apps/alpha-cli/src/alpha_cli/optim_cmds.py
@@ -70,29 +66,12 @@ This page owns the roots `alpha test`, `alpha backtest`, `alpha optim`, `alpha r
 - A run id hashes every `alpha_cli` source byte, so any edit moves it, and the rows before the held-back boundary. It never hashes a later row,
   their count, a data-health verdict or a whole-file fingerprint. `tests/unit/test_reading_rule.py` holds that input fixed: the reading moves no id.
 
-## Ledger words
-
-- A new rule-test row adds `evidence` (the reading's word, or `fault`) and `aim_relation` (or null) to every field it had.
-  An error row carries both as null. The letter stays in `verdict`; machines still read it. No stored row is rewritten.
-- On read, `TrialRecord.outcome` is the owner word: the row's `evidence`; for an old row with only a letter,
-  "graded <letter> under the old rules". `machine_outcome` keeps the old four-way word and `raw_status` the letter, in `--json` only.
-  `alpha ledger` text never prints the letter. `--outcome` still accepts the old machine words.
-- Counting reads none of this. `counts_for_deflation`, the labels `repeat` and `error`, `make_test_key`, `row_test_key`, the
-  same-asset count and `n_trials_used` never read an outcome word. `tests/unit/test_reading_ledger_setup.py` pins equal
-  results with and without the new fields.
-- A setup row reads the same way: its `evidence` word, or its old word mapped to the evidence word it came from, with the note
-  "recorded under the old wording". The reader accepts all three old and three new words.
-  `alpha setup show <id> [<id> ...] [--json]` is the one read of it, any number of ids in one call (the ledger is read once): `readings`,
-  one per id with evidence word, `old_wording`, and the family (place, count, adjusted figure). The web relays one call per find
-  and keeps no copy. An unknown or badly shaped id fails the call with `UNKNOWN_SETUP_OUTCOME`. With no ledger file the family
-  count and place are null (not recorded); an empty ledger counts 0.
-- RD-Agent rows keep their old words for now, and the proposer's ledger text is byte-identical (a test pins it).
-- `--outcome` matches an evidence word or an old word, as its help says.
-
 ## Opening a stored run
 
 - `StoredRuns(home).open(run_id)` (`alpha diagnose`, `alpha results show`): exact id; first manifest in `RUN_DIRS`,
   `setup-studies`, `setup-trades`, `setups`.
+- `fact` and `flags` (`alpha results cite`, `check`, `compare`) and `correlate` use `open(ref, prefix=True)`: one
+  unique hex prefix over the same folders without `setups`. `cite` itself takes an exact id.
 - Fingerprints: schema 3 by artifact contract; study/trade by `files`; find or schema none/1/2 unchecked; others
   unreadable. The manifest has none.
 - Check before parse, once per run per command, never across commands (cost accepted 2026-12-04).
@@ -102,4 +81,4 @@ This page owns the roots `alpha test`, `alpha backtest`, `alpha optim`, `alpha r
   changed` or `stored run unreadable`, with null JSON `reading` (`alpha results` adds `reasons.reading`).
 - Reads of a run the command just wrote bypass it.
 
-See also: [cli-rule-report.md](cli-rule-report.md), [idea file](cli-idea-file.md)
+See also: [cli-rule-report.md](cli-rule-report.md), [ledger words](cli-ledger-words.md), [idea file](cli-idea-file.md)

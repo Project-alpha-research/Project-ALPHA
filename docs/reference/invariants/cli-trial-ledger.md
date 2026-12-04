@@ -53,7 +53,7 @@ their existing records. See the [discussion protocol](../../../workers/rdagent/p
   `not clear of chance`) and the reader prints that word; an old row reads through its old word. Studies use
   `setup-studies/<study_id>/manifest.json`; trades use `setup-trades/<trade_id>/manifest.json`. Trade readings count
   completed trades and apply the same conditions; unavailable controls never give `some evidence`. No count reads
-  any of these words ([readings](cli-rule-readings.md#ledger-words)).
+  any of these words ([readings](cli-ledger-words.md#ledger-words)).
 - `alpha ledger` alone lists like `list`. Without `--kind`, `list` gives every kind of try an equal share of the rows shown, so none is hidden.
 - Families remain separate: spine rule, tool, setup and other families, `rdagent-factors`,
   and `rule:<family_id>`. Keep recorded family size separate from the reader count.

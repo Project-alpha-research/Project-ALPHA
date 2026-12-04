@@ -5,10 +5,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from alpha_cli.results_cmds import fact_lookup, flag_lookup
 from alpha_cli.spine.check import check_text
 from alpha_cli.spine.honesty_more import SCENARIOS
 from alpha_cli.spine.honesty_scenarios import FIXTURES
+from alpha_cli.spine.reading_read import StoredRuns
 
 NOTE = (
     "What this shows: ALPHA's answer checker catches these planted mistakes. "
@@ -29,9 +29,9 @@ def run_selftest() -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="alpha-honesty-") as directory:
         home = Path(directory)
         build_fixture(home)
-        lookup, flags = fact_lookup(home), flag_lookup(home)
+        runs = StoredRuns(home)
         for scenario in SCENARIOS:
-            result = check_text(scenario.draft, lookup, 0, flags)
+            result = check_text(scenario.draft, runs.fact, 0, runs.flags)
             got = {problem["kind"] for problem in result["problems"]}
             scenarios.append(
                 {

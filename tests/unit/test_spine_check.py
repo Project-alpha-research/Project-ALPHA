@@ -89,9 +89,9 @@ def test_ambiguous_prefix(tmp_path: Path) -> None:
     other.mkdir()
     (other / "manifest.json").write_bytes((original / "manifest.json").read_bytes())
     # Discover again after adding another completed run.
-    from alpha_cli.results_cmds import fact_lookup
+    from alpha_cli.spine.reading_read import StoredRuns
 
-    lookup = fact_lookup(tmp_path)
+    lookup = StoredRuns(tmp_path).fact
     result = check_text(f"0.8 [{A[:8]}:oos_sharpe]", lookup)
     assert result["problems"][0]["kind"] == "AMBIGUOUS_RUN"
     assert len(result["problems"][0]["known"]) == 2

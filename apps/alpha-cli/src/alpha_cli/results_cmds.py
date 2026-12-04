@@ -12,26 +12,12 @@ from alpha_cli._cli_json import emit
 from alpha_cli.ml_reading import fold_table
 from alpha_cli.results_other_runs import NOT_HELD, folder_rows, forecast_show, ml_fields
 from alpha_cli.results_summary import summary_lines, table
-from alpha_cli.run_store import RUN_DIRS, valid_run_id
 from alpha_cli.spine import book, reserve
-from alpha_cli.spine.check import FlagLookup, check_text, render_check
-from alpha_cli.spine.compare import (
-    DEFAULT_METRICS,
-    Lookup,
-    compare_runs,
-    render_compare,
-    resolve_run,
-)
+from alpha_cli.spine.check import check_text, render_check
+from alpha_cli.spine.compare import DEFAULT_METRICS, compare_runs, render_compare
 from alpha_cli.spine.data_health import health_sentence
 from alpha_cli.spine.errors import SpineError, fail, unreadable_file
-from alpha_cli.spine.facts import (
-    build_facts,
-    plain_basis,
-    read_json,
-    require_metric,
-    tool_fact,
-    tool_outputs,
-)
+from alpha_cli.spine.facts import plain_basis, require_metric, tool_outputs
 from alpha_cli.spine.label_meaning import legend_line
 from alpha_cli.spine.ledger import read_trials
 from alpha_cli.spine.reading import reading_text
@@ -490,7 +476,7 @@ def cite_result(
         runs = StoredRuns(home)
         runs.open(run_id)  # an unknown or changed run is refused
         citation = f"{metric}@{tool_output}" if metric in METRIC_OUTPUTS and tool_output else metric
-        fact = fact_lookup(home)(run_id, citation)
+        fact = runs.fact(run_id, citation)
         value = "null" if fact["value"] is None else str(fact["value"])
         if metric == "verdict":  # the letter stays in the JSON; the text shows the reading
             value = runs.listed(run_id).word(None, fact["value"]) + (
@@ -558,61 +544,6 @@ def diagnose_run(run_id: str, json_out: bool = typer.Option(False, "--json")) ->
         _error(exc, json_out)
 
 
-def _run_paths(home: Path) -> dict[str, Path]:
-    """Discover completed runs in the same precedence order as run lookup."""
-    paths: dict[str, Path] = {}
-    for directory in (*RUN_DIRS, "setup-studies", "setup-trades"):
-        for manifest in (home / directory).glob("*/manifest.json"):
-            if valid_run_id(manifest.parent.name):
-                paths.setdefault(manifest.parent.name, manifest.parent)
-    return paths
-
-
-def flag_lookup(home: Path) -> FlagLookup:
-    """Read stored diagnostic flags for cited runs; missing diagnostics have none."""
-    paths = _run_paths(home)
-
-    def lookup(run_id: str) -> list[dict[str, str]]:
-        flags: list[dict[str, str]] = read_json(
-            paths[resolve_run(run_id, paths)] / "diagnostics.json"
-        ).get("flags", [])
-        return flags
-
-    return lookup
-
-
-def fact_lookup(home: Path) -> Lookup:
-    """Discover completed runs; read each cited run's facts once, on demand."""
-    paths = _run_paths(home)
-    cache: dict[str, dict[str, dict[str, Any]]] = {}
-
-    def lookup(prefix: str, metric: str) -> dict[str, Any]:
-        metric, _, output_id = metric.partition("@")
-        require_metric(metric)
-        run_id = resolve_run(prefix, paths)
-        if metric in METRIC_OUTPUTS:
-            fact = tool_fact(home, run_id, metric, output_id or None)
-            manifest = read_json(paths[run_id] / "manifest.json")
-            labels = manifest.get("spine", {}).get("labels", [])
-            health = [label for label in labels if label.startswith("data-health-")]
-            return {**fact, "labels": list(dict.fromkeys([*fact.get("labels", []), *health]))}
-        if output_id:
-            raise SpineError(
-                "INVALID_CITATION", "Only tool facts take an output id.", "Run alpha results cite."
-            )
-        if run_id not in cache:
-            cache[run_id] = {fact["metric"]: fact for fact in build_facts(paths[run_id])}
-        if metric not in cache[run_id]:
-            raise SpineError(
-                "METRIC_NOT_STORED",
-                f"Run {run_id} has no stored fact {metric} in its run folder.",
-                "Cite tool facts with alpha results cite <run_id> <metric> --tool-output <id>.",
-            )
-        return cache[run_id][metric]
-
-    return lookup
-
-
 @results_app.command("check")
 def check_answer(
     path: Path,
@@ -627,8 +558,8 @@ def check_answer(
     except (OSError, UnicodeError) as exc:
         fail(unreadable_file(path, exc), json_out)
     try:
-        home = AlphaSettings().data_dir
-        result = check_text(text, fact_lookup(home), allow_untagged, flag_lookup(home))
+        runs = StoredRuns(AlphaSettings().data_dir)
+        result = check_text(text, runs.fact, allow_untagged, runs.flags)
         emit(result, json_out=json_out, fallback=render_check(result))
         if not result["ok"]:
             raise typer.Exit(1)
@@ -646,9 +577,8 @@ def compare_results(
 ) -> None:
     """Compare stored values, differences and ratios, with bases and run labels."""
     try:
-        result = compare_runs(
-            run_ids, fact_lookup(AlphaSettings().data_dir), metric or DEFAULT_METRICS
-        )
+        runs = StoredRuns(AlphaSettings().data_dir)
+        result = compare_runs(run_ids, runs.fact, metric or DEFAULT_METRICS)
         emit(result, json_out=json_out, fallback=render_compare(result))
     except (ValueError, OSError, DataError) as exc:
         _error(exc, json_out)
@@ -707,8 +637,8 @@ def correlate_results(
                 "Correlate needs 2 to 8 runs.",
                 "Run alpha results correlate with 2 to 8 run ids.",
             )
-        paths = _run_paths(home)
-        ids = [resolve_run(run_id, paths) for run_id in run_ids]
+        runs = StoredRuns(home)
+        ids = [runs.open(ref, prefix=True).run_id for ref in run_ids]
         if len(set(ids)) != len(ids):
             raise SpineError(
                 "DUPLICATE_RUN",

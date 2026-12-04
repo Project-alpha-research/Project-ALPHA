@@ -8,9 +8,10 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from alpha_cli.results_cmds import fact_lookup, results_app
+from alpha_cli.results_cmds import results_app
 from alpha_cli.spine.compare import DEFAULT_METRICS, compare_runs
 from alpha_cli.spine.errors import SpineError
+from alpha_cli.spine.reading_read import StoredRuns
 
 A = "9a99cb94971d54dc"
 B = "abcd1234971d54dc"
@@ -37,7 +38,7 @@ def make_lookup(home: Path) -> Callable[[str, str], dict[str, Any]]:
                 }
             )
         )
-    return fact_lookup(home)
+    return StoredRuns(home).fact
 
 
 def test_comparison_arithmetic_and_provenance(tmp_path: Path) -> None:

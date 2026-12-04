@@ -352,6 +352,11 @@ def require_metric(metric: str) -> None:
         )
 
 
+def is_tool_metric(metric: str) -> bool:
+    """Whether an investigation tool, not the run folder, holds this metric."""
+    return metric in METRIC_OUTPUTS
+
+
 def tool_outputs(home: Path, run_id: str) -> list[dict[str, Any]]:
     """Stored investigation-tool outputs for a run, oldest first; they live outside the run."""
     from alpha_cli.spine.ledger import read_trials_readonly

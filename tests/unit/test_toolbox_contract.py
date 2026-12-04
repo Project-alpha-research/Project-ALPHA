@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from alpha_cli.results_cmds import fact_lookup
 from alpha_cli.spine.check import check_text
+from alpha_cli.spine.reading_read import StoredRuns
 from alpha_cli.toolbox import inputs
 from alpha_cli.toolbox.contract import Result, ToolSpec
 from alpha_cli.toolbox.gates import GATES
@@ -76,7 +76,7 @@ def _check_reading(spec: ToolSpec, doc: dict[str, Any], home: Path) -> None:
     diagnostics = home / "runs" / RUN / "diagnostics.json"
     diagnostics.write_text(json.dumps({"trials": {"total_trials": 1}}))
     draft = f"Quick look. Reserved period seen. {''.join(parts)}\n1 [{RUN}:total_trials]"
-    checked = check_text(draft, fact_lookup(home))
+    checked = check_text(draft, StoredRuns(home).fact)
     assert checked["ok"], checked
 
 

@@ -418,7 +418,6 @@ ignore_imports = [
     "alpha_cli.spine.diagnose -> alpha_cli.validate_cmds",
     "alpha_cli.spine.run -> alpha_cli.validate_cmds",
     "alpha_cli.spine.run -> alpha_cli.figures_cmds",
-    "alpha_cli.spine.honesty -> alpha_cli.results_cmds",
 ]
 
 [[tool.importlinter.contracts]]
@@ -539,7 +538,6 @@ ignore_imports = [
     "alpha_cli.spine.diagnose -> alpha_cli.validate_cmds",
     "alpha_cli.spine.facts -> alpha_cli.toolbox.registry",
     "alpha_cli.spine.facts -> alpha_cli.toolbox.store",
-    "alpha_cli.spine.honesty -> alpha_cli.results_cmds",
     "alpha_cli.spine.idea_file -> alpha_cli.follow_counts",
     "alpha_cli.spine.idea_file -> alpha_cli.toolbox.declarations",
     "alpha_cli.spine.run -> alpha_cli.figures_cmds",
@@ -688,7 +686,6 @@ ignore_imports = [
     "alpha_cli.follow_store -> alpha_cli.spine.errors",
     "alpha_cli.follow_store -> alpha_cli.spine.idea_card",
     "alpha_cli.spine.diagnose -> alpha_cli.validate_cmds",
-    "alpha_cli.spine.honesty -> alpha_cli.results_cmds",
     "alpha_cli.spine.run -> alpha_cli.figures_cmds",
     "alpha_cli.spine.run -> alpha_cli.validate_cmds",
     "alpha_cli.toolbox.declarations -> alpha_cli.spine.errors",

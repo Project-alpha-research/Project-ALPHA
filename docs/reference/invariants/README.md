@@ -22,9 +22,8 @@ sources:
 | [strategies.md](strategies.md), [strategies-rules-replay.md](strategies-rules-replay.md) | signals, sizing; rule specs, replay | editing alpha-strategies |
 | [backtest.md](backtest.md), [backtest-replay.md](backtest-replay.md) | alpha_backtest: harness, fees, results; weight replay | editing alpha-backtest |
 | [validation.md](validation.md), [validation-factor-statistics.md](validation-factor-statistics.md) | alpha_validation rules | editing alpha-validation |
-| [research.md](research.md) | alpha_research: phase primitives | editing alpha-research |
 | [forecast.md](forecast.md) | alpha_forecast: Kronos facade, quantile signal | editing alpha-forecast |
-| [study.md](study.md) | alpha_study: study contracts, authority projections | editing alpha-study |
+| [research.md](research.md), [study.md](study.md) | alpha_research: phase primitives; alpha_study: contracts, authority | editing either |
 | [mcp.md](mcp.md) | alpha-mcp tools and their limits | editing the MCP server |
 | [web-api.md](web-api.md) | Workstation backend: CLI relay, JSON, SSE | editing alpha_web routes |
 | [web-api-reads.md](web-api-reads.md) | what the backend reads, writes and relays | changing what a route reads or writes |
@@ -51,4 +50,5 @@ sources:
 | [cli-ml.md](cli-ml.md) | Qlib exchange, Kronos composition | `alpha ml`, `alpha forecast` |
 | [cli-native.md](cli-native.md) | starting the RD-Agent loop, model replay bench | `alpha rdagent run`, `alpha rdagent bench` |
 | [cli-follow.md](cli-follow.md), [cli-follow-writes.md](cli-follow-writes.md), [cli-follow-checks.md](cli-follow-checks.md) | follow journal | `alpha follow` |
+| [cli-ledger-words.md](cli-ledger-words.md), [cli-honesty-selftest.md](cli-honesty-selftest.md) | ledger words; honesty | ledger words, `alpha partner` |
 | [cli-assistant.md](cli-assistant.md) | advisory assistant, Codex investigations | `alpha assistant`, investigations |

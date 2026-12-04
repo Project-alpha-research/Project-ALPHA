@@ -14,8 +14,17 @@ from typing import Any
 from alpha_cli.artifact_contract import verify_manifest_artifacts
 from alpha_cli.run_store import RUN_DIRS, read_manifest, valid_run_id
 from alpha_cli.spine import reserve
+from alpha_cli.spine.compare import resolve_run
 from alpha_cli.spine.errors import SpineError
-from alpha_cli.spine.facts import changed_study_file, facts_from, read_json, study_summary
+from alpha_cli.spine.facts import (
+    changed_study_file,
+    facts_from,
+    is_tool_metric,
+    read_json,
+    require_metric,
+    study_summary,
+    tool_fact,
+)
 from alpha_cli.spine.ledger import read_trials_readonly
 from alpha_cli.spine.reading import old_grade_text, reading_word, stored_reading
 from alpha_cli.spine.report_plain import run_symbol
@@ -28,7 +37,8 @@ FIND_UNCHECKED = "setup find: no file fingerprints"
 FILES_CHANGED = "stored files changed"
 UNREADABLE = "stored run unreadable"
 
-_FOLDERS = (*RUN_DIRS, "setup-studies", "setup-trades", "setups")
+_CITABLE = (*RUN_DIRS, "setup-studies", "setup-trades")
+_FOLDERS = (*_CITABLE, "setups")
 _STUDY_SCHEMAS = {"setup-studies": "AlphaSetupStudyV1", "setup-trades": "AlphaSetupTradeV1"}
 
 
@@ -206,8 +216,22 @@ class StoredRuns:
         # Read on first use of a run's labels, then kept for this command.
         self._ledger_rows = cache(lambda: read_trials_readonly(home))
 
-    def open(self, run_id: str) -> StoredRun:
-        """The run with exactly this id; every failure is a ``SpineError``."""
+    @cached_property
+    def _citable(self) -> set[str]:
+        """The ids a citation may name; a setup find is not one."""
+        return {
+            manifest.parent.name
+            for directory in _CITABLE
+            for manifest in (self._home / directory).glob("*/manifest.json")
+            if valid_run_id(manifest.parent.name)
+        }
+
+    def open(self, run_id: str, *, prefix: bool = False) -> StoredRun:
+        """The run with this id, or with ``prefix`` the one citable run it starts.
+
+        Every failure is a ``SpineError``."""
+        if prefix:
+            run_id = resolve_run(run_id, self._citable)
         found = self._opened.get(run_id)
         if found is None:
             try:
@@ -220,6 +244,33 @@ class StoredRuns:
         if isinstance(found, SpineError):
             raise found
         return found
+
+    def fact(self, ref: str, citation: str) -> dict[str, Any]:
+        """One stored fact of a cited run; ``citation`` is ``metric`` or ``metric@output_id``."""
+        metric, _, output_id = citation.partition("@")
+        require_metric(metric)
+        run = self.open(ref, prefix=True)
+        if is_tool_metric(metric):
+            fact = tool_fact(self._home, run.run_id, metric, output_id or None)
+            labels = run.manifest.get("spine", {}).get("labels", [])
+            health = [label for label in labels if label.startswith("data-health-")]
+            return {**fact, "labels": list(dict.fromkeys([*fact.get("labels", []), *health]))}
+        if output_id:
+            raise SpineError(
+                "INVALID_CITATION", "Only tool facts take an output id.", "Run alpha results cite."
+            )
+        stored = {fact["metric"]: fact for fact in run.facts}
+        if metric not in stored:
+            raise SpineError(
+                "METRIC_NOT_STORED",
+                f"Run {run.run_id} has no stored fact {metric} in its run folder.",
+                "Cite tool facts with alpha results cite <run_id> <metric> --tool-output <id>.",
+            )
+        return stored[metric]
+
+    def flags(self, ref: str) -> list[dict[str, str]]:
+        """The stored diagnostic flags of a cited run; none without diagnostics."""
+        return self.open(ref, prefix=True).flags
 
     def listed(self, run_id: object) -> ListedRun:
         """The run of one list row; one run's fault becomes its problem word, never an error."""

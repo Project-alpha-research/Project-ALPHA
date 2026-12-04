@@ -14,6 +14,7 @@ from alpha_cli import results_cmds, setup_cmds
 from alpha_cli.spine import setup_trade
 from alpha_cli.spine.errors import SpineError
 from alpha_cli.spine.facts import METRIC_UNITS
+from alpha_cli.spine.reading_read import StoredRuns
 from alpha_cli.spine.setup_costs import _market_costs, setup_market
 from alpha_cli.spine.spec import Costs
 from alpha_cli.spine.stores import ResolvedAsset
@@ -65,9 +66,7 @@ def test_publication_costs_facts_repeat_and_exit_identity(tmp_path: Path) -> Non
         ("setup_trade_mean_r", "ratio"),
     ):
         assert METRIC_UNITS[metric] == unit
-        assert (
-            results_cmds.fact_lookup(tmp_path)(out["trade_id"], metric)["run_id"] == out["trade_id"]
-        )
+        assert StoredRuns(tmp_path).fact(out["trade_id"], metric)["run_id"] == out["trade_id"]
     path = tmp_path / "spec.toml"
     path.write_text(path.read_text().replace("time_bars=2", "time_bars=3"))
     changed = setup_cmds.run_find(path, home=tmp_path)

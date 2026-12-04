@@ -194,9 +194,9 @@ def test_checker_requires_current_settings_count(
 ) -> None:
     import json
 
-    from alpha_cli.results_cmds import fact_lookup
     from alpha_cli.spine.check import check_text
     from alpha_cli.spine.facts import tool_fact
+    from alpha_cli.spine.reading_read import StoredRuns
 
     series = _series(tmp_path)
     series = replace(series, positions=(True,) * len(series.dates))
@@ -212,7 +212,7 @@ def test_checker_requires_current_settings_count(
     assert fact["settings_count"] == 2
     quote = f"Quick look. {fact['value']} [{RUN}:{metric}@{output_id}]"
     trials = f"\n8 [{RUN}:total_trials]"
-    lookup = fact_lookup(tmp_path)
+    lookup = StoredRuns(tmp_path).fact
     for note in ("", " (1 of 1 settings tried)"):
         assert "SETTINGS_OMITTED" in [
             p["kind"] for p in check_text(quote + note + trials, lookup)["problems"]

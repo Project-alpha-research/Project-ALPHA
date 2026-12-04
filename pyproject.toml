@@ -527,7 +527,6 @@ ignore_imports = [
     "alpha_cli.nightly_refresh -> alpha_cli.spine.stores",
     "alpha_cli.rdagent_exposure -> alpha_cli.rdagent_factor_eval",
     "alpha_cli.rdagent_factor_eval -> alpha_cli.toolbox.reserve",
-    "alpha_cli.rdagent_journey -> alpha_cli.ledger_cmds",
     "alpha_cli.rdagent_journey -> alpha_cli.toolbox.reserve",
     "alpha_cli.rdagent_journey_words -> alpha_cli.rdagent_discussion",
     "alpha_cli.rdagent_journey_words -> alpha_cli.spine.trial_record",

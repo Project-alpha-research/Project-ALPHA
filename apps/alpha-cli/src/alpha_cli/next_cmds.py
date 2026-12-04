@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -12,6 +13,7 @@ from alpha_cli import reserved_slots
 from alpha_cli._cli_json import emit
 from alpha_cli.follow_counts import followed_counts, followed_line
 from alpha_cli.nightly_status import last_night_line
+from alpha_cli.rdagent_defaults import default_trial_ledger
 from alpha_cli.spine import idea_card
 from alpha_cli.spine.reading_read import owner_word, run_reading
 from alpha_cli.spine.stores import _stores
@@ -108,13 +110,13 @@ def _outcome_words(home: Path, record: Any) -> str:
 
 
 def _trial_facts(home: Path) -> list[dict[str, Any]]:
-    from alpha_cli.ledger_cmds import _rdagent_ledger
     from alpha_cli.spine.trial_reader import ledger_sources, read_ledgers
 
+    fallback = not (home / "ledger/sources.toml").exists()
     sources = ledger_sources(
         home,
-        _rdagent_ledger(home, None),
-        rdagent_optional=not (home / "ledger/sources.toml").exists(),
+        default_trial_ledger(home, os.environ) if fallback else None,  # noqa: TID251
+        rdagent_optional=fallback,
     )
     records = sorted(
         read_ledgers(sources).records,

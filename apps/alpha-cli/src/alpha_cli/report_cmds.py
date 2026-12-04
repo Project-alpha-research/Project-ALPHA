@@ -1,9 +1,9 @@
 """``alpha report <run_id>``: re-display any stored run from its manifest (no engine re-run).
 
 Opens every run folder (``run_store.RUN_DIRS``) and the setup folders through ``StoredRuns``, which
-checks the stored files first, and prints a summary appropriate to what is stored. A setup run prints
-the text of ``alpha results show``. The stored files are self-sufficient, so this never loads market
-data or touches the backtest engine.
+checks the stored files first, and prints a summary appropriate to what is stored. A setup run
+prints the text of ``alpha results show``. The stored files are self-sufficient, so this never loads
+market data or touches the backtest engine.
 
 ``--json`` prints the checked manifest verbatim.
 """

@@ -15,11 +15,11 @@ sources:
 ## Owner-rule labels
 
 - An owner rule (`rule.kind = "owner"`, [language](../owner-rule-language.md)) is read like the old kinds: same reading, same words. Its
-  ledger `rule` field and family are `owner:<shape12>`. The label `null-closes-for-high-low` says the first random-price null used closes
-  for high and low (the rule reads `atr`, `hawkes`, `cmma` or a high or low source). It is a caveat on one null, not a result.
-- Every new owner-rule reading adds `count_sentence`: "This rule shape: K tests on this data. All rules on <asset>: M tests. The
-  deflated Sharpe uses N = max(K, M)." K and M are `trials.owner_counts` in the diagnostics (the family `n_trials` and the
-  same-asset `available_sharpes`); N is `n_trials_used`. Nothing about how N is computed changed. Other rule kinds add nothing.
+  ledger `rule` field and family are `owner:<shape12>`. The label `null-closes-for-high-low`
+  ([meaning](../owner-rule-language.md#labels)) is a caveat on one null, not a result.
+- Every new owner-rule reading adds `count_sentence` ([words](../owner-rule-language.md#family)). Its K and M are
+  `trials.owner_counts` in the diagnostics (the family `n_trials` and the same-asset `available_sharpes`); N is `n_trials_used`.
+  Nothing about how N is computed changed. Other rule kinds add nothing.
 - `alpha test` also runs parameter variants of an owner rule (`spine/owner_variants.py`): each window and each non-zero constant
   at 0.8 and 1.2 times, windows rounded to whole bars (at least 2, a lag at least 1), equal variants left out, at most 8. Each is a
   full-sample re-run and counts as a try. The reading adds `variant_table` (name, kind, Sharpe, total return, maximum drawdown,

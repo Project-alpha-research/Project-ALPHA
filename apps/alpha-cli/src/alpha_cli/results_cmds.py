@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Annotated, Any, cast
 
@@ -33,8 +34,14 @@ from alpha_cli.spine.facts import (
 )
 from alpha_cli.spine.label_meaning import legend_line
 from alpha_cli.spine.ledger import read_trials
-from alpha_cli.spine.reading import reading_text, stored_reading
-from alpha_cli.spine.reading_read import CHECKED, StoredRuns, owner_word, run_reading
+from alpha_cli.spine.reading import reading_text
+from alpha_cli.spine.reading_read import (
+    CHECKED,
+    StoredRun,
+    StoredRuns,
+    owner_word,
+    run_reading,
+)
 from alpha_cli.spine.stores import typed_symbol
 from alpha_cli.spine.trial_reader import family_counts, spine_snapshot
 from alpha_cli.toolbox.registry import METRIC_OUTPUTS
@@ -44,22 +51,6 @@ from alpha_core.config import AlphaSettings
 results_app = typer.Typer(
     help="List rule tests and quote their stored results.", invoke_without_command=True
 )
-
-
-def _run(home: Path, run_id: str) -> tuple[Path, dict[str, Any]]:
-    rdir = find_run_dir(home, run_id)
-    if rdir is None and valid_run_id(run_id):
-        for directory in ("setup-studies", "setup-trades"):
-            study = home / directory / run_id
-            if (study / "manifest.json").is_file():
-                return study, read_json(study / "manifest.json")
-    if rdir is None:
-        raise SpineError(
-            "UNKNOWN_RUN",
-            f"Unknown completed run {run_id!r}.",
-            "Run alpha results --json to list recorded runs.",
-        )
-    return rdir, read_manifest(rdir)
 
 
 def _error(exc: ValueError | OSError | DataError, json_out: bool) -> None:
@@ -226,84 +217,15 @@ def list_results(
         _error(exc, json_out)
 
 
-def _show(home: Path, run_id: str) -> dict[str, Any]:
+def _tool_fields(home: Path, rdir: Path, manifest: dict[str, Any], run_id: str) -> dict[str, Any]:
+    """The investigation tools run on a stored run and the charts it can draw."""
     from alpha_cli.figures import available_figures
-
-    try:
-        rdir, manifest = _run(home, run_id)
-    except SpineError as exc:
-        # Finds have a summary to show, but no citable outcome metrics.
-        folder = home / "setups" / run_id
-        if (
-            exc.payload["code"] != "UNKNOWN_RUN"
-            or not valid_run_id(run_id)
-            or not (folder / "manifest.json").is_file()
-        ):
-            raise
-        manifest = read_json(folder / "manifest.json")
-        if manifest.get("schema") != "AlphaSetupFindV1":
-            raise ValueError("invalid setup find manifest") from exc
-        summary = read_json(folder / "summary.json")
-        if summary.get("find_id") != run_id or manifest.get("find_id") != run_id:
-            raise ValueError("setup find summary or manifest identity mismatch") from exc
-        return dict(run_id=run_id, **summary)
-    if manifest.get("schema") in {"AlphaSetupStudyV1", "AlphaSetupTradeV1"}:
-        from alpha_cli.spine.facts import read_study
-
-        return dict(run_id=run_id, **read_study(rdir))
-    from alpha_cli.ml_reading import is_ml_manifest
-
-    if is_ml_manifest(manifest):
-        return _show_ml(home, rdir, manifest, run_id)
-    if manifest.get("command") in ("monte_carlo_classical", "monte_carlo_kronos"):
-        return _show_monte_carlo(home, rdir, manifest, run_id)
-    if manifest.get("command") in ("forecast_run", "forecast_eval"):
-        return forecast_show(rdir, manifest, run_id)
     from alpha_cli.toolbox import declarations
     from alpha_cli.toolbox.store import history
 
-    diagnostics = read_json(rdir / "diagnostics.json")
-    spine = manifest.get("spine", {})
-    rule = spine.get("family") or spine.get("rule", {}).get("kind")
-    family_id = f"spine:{rule}" if rule else None
-    counts = family_counts(spine_snapshot(home))
-    current = next(
-        (row for row in counts if row["family_id"] == family_id),
-        {"reader_trials": 0, "rows": 0, "outcomes": {}},
-    )
-    at_run = diagnostics.get("trials", {}).get("family", {}).get("n_trials_used")
-    labels = reserve.read_labels(manifest)
-    # A run is a repeat when its first ledger row says so (the same test after a code change has
-    # a new run folder); the label lives in the ledger row only, never in the stored manifest.
-    first = next(
-        (
-            row
-            for row in read_trials(home)
-            if row.get("run_id") == run_id and row.get("kind", "rule_test") == "rule_test"
-        ),
-        None,
-    )
-    if first is not None and "repeat" in (first.get("labels") or ()) and "repeat" not in labels:
-        labels.append("repeat")
+    # Investigation-tool outputs live outside the immutable run directory.
     stored_tools = tool_outputs(home, run_id)
     return {
-        **({"reserve_sentence": reserve.SEEN_SENTENCE} if reserve.SEEN in labels else {}),
-        "family": {
-            "family_id": family_id,
-            "trials_at_run": at_run,
-            "now": {key: current[key] for key in ("reader_trials", "rows", "outcomes")},
-            "reason": None if at_run is not None else "recorded before family counts were used",
-        },
-        "run_id": run_id,
-        "reading": stored_reading(manifest, diagnostics),
-        "idea_id": manifest.get("idea_id"),
-        "data_health": manifest.get("data_health"),
-        "facts": build_facts(rdir),
-        "labels": labels,
-        "flags": diagnostics.get("flags", []),
-        "audit": diagnostics.get("audit", []),
-        "diagnostics_reason": None if diagnostics else _no_diagnostics_reason(manifest),
-        # Investigation-tool outputs live outside the immutable run directory.
         "tool_history": history(home, run_id),
         "tools": [
             {
@@ -324,32 +246,60 @@ def _show(home: Path, run_id: str) -> dict[str, Any]:
     }
 
 
-def _count_text(home: Path, row: dict[str, Any]) -> str:
-    """The one count paragraph under a rule test's reading; nothing for a run without counts."""
-    from alpha_cli.spine.report_plain import run_symbol
-    from alpha_cli.spine.tries import reading_count_sentence
+def _show(home: Path, run: StoredRun) -> dict[str, Any]:
+    if run.summary is not None:  # a setup study, trade or find shows its stored summary
+        return {"run_id": run.run_id, **run.summary}
+    run_id, rdir, manifest = run.run_id, run.folder, dict(run.manifest)
+    from alpha_cli.ml_reading import is_ml_manifest
 
-    folder = find_run_dir(home, str(row.get("run_id") or ""))
-    if folder is None or not isinstance(row.get("reading"), dict):
-        return ""
-    symbol = run_symbol(read_manifest(folder))
-    family = (read_json(folder / "diagnostics.json").get("trials") or {}).get("family")
-    if symbol is None or not isinstance(family, dict):
-        return ""
-    said = reading_count_sentence(family, symbol)
-    return f"\n{said}" if said else ""
+    if is_ml_manifest(manifest):
+        return _show_ml(home, rdir, manifest, run_id)
+    if manifest.get("command") in ("monte_carlo_classical", "monte_carlo_kronos"):
+        return _show_monte_carlo(home, rdir, manifest, run_id)
+    if manifest.get("command") in ("forecast_run", "forecast_eval"):
+        return forecast_show(rdir, manifest, run_id)
+    spine = manifest.get("spine", {})
+    rule = spine.get("family") or spine.get("rule", {}).get("kind")
+    family_id = f"spine:{rule}" if rule else None
+    counts = family_counts(spine_snapshot(home))
+    current = next(
+        (row for row in counts if row["family_id"] == family_id),
+        {"reader_trials": 0, "rows": 0, "outcomes": {}},
+    )
+    at_run = (run.try_count or {}).get("n_trials_used")
+    labels = run.labels
+    return {
+        **({"reserve_sentence": reserve.SEEN_SENTENCE} if reserve.SEEN in labels else {}),
+        "family": {
+            "family_id": family_id,
+            "trials_at_run": at_run,
+            "now": {key: current[key] for key in ("reader_trials", "rows", "outcomes")},
+            "reason": None if at_run is not None else "recorded before family counts were used",
+        },
+        "run_id": run_id,
+        "reading": run.reading,
+        "idea_id": manifest.get("idea_id"),
+        "data_health": manifest.get("data_health"),
+        "facts": run.facts,
+        "labels": labels,
+        "flags": run.flags,
+        "audit": run.audit,
+        "diagnostics_reason": None if run.diagnostics else _no_diagnostics_reason(manifest),
+        **_tool_fields(home, rdir, manifest, run_id),
+    }
+
+
+def _count_text(run: StoredRun) -> str:
+    """The one count paragraph under a rule test's reading; nothing for a run without counts."""
+    return f"\n{run.count_sentence}" if run.count_sentence else ""
 
 
 def _show_ml(home: Path, rdir: Path, manifest: dict[str, Any], run_id: str) -> dict[str, Any]:
     """A stored model run: its reading in plain words, its numbers and the tools run on it."""
-    from alpha_cli.figures import available_figures
     from alpha_cli.ml_reading import ml_facts, ml_reading
-    from alpha_cli.toolbox import declarations
-    from alpha_cli.toolbox.store import history
 
     reading = ml_reading(home, rdir, manifest)
     trails = str(reading["versus_basket"]).endswith("less than holding the basket.")
-    stored_tools = tool_outputs(home, run_id)
     return {
         **(
             {"reserve_sentence": reserve.SEEN_SENTENCE}
@@ -364,23 +314,7 @@ def _show_ml(home: Path, rdir: Path, manifest: dict[str, Any], run_id: str) -> d
         "flags": [reading["versus_basket"]] if trails else [],
         "audit": [],
         "diagnostics_reason": _no_diagnostics_reason(manifest),
-        "tool_history": history(home, run_id),
-        "tools": [
-            {
-                **{
-                    key: item[key]
-                    for key in ("tool", "id", "params", "recorded_at", "file", "labels", "reading")
-                },
-                "status": declarations.word_of(item["labels"] or []),
-            }
-            for item in stored_tools
-        ],
-        "tool_counts": declarations.counts(item["labels"] or [] for item in stored_tools),
-        "charts": [
-            entry.definition.figure_id
-            for entry in available_figures(rdir, manifest)
-            if entry.available
-        ],
+        **_tool_fields(home, rdir, manifest, run_id),
     }
 
 
@@ -424,88 +358,110 @@ def _show_text_fields(row: dict[str, Any]) -> dict[str, Any]:
     return _plain_audit(shown)
 
 
+def _not_completed(row: Mapping[str, Any], reason: str) -> dict[str, Any]:
+    return {
+        "symbol": row.get("symbol"),
+        "run_id": row.get("run_id"),
+        "trial_index": row.get("trial_index"),
+        "reason": reason,
+    }
+
+
+def show_output(
+    home: Path,
+    opened: Sequence[StoredRun],
+    failed: Sequence[dict[str, Any]],
+    assets: Mapping[str, Mapping[str, Any]] | None = None,
+) -> tuple[dict[str, Any], str]:
+    """The JSON output and the plain text of `alpha results show` for opened runs.
+
+    ``assets`` holds the ledger row of each run of a test id: a run whose record cannot be built
+    is then listed as not completed and the rest are shown. Without it the error is raised."""
+    shown: list[tuple[dict[str, Any], StoredRun]] = []
+    failed = list(failed)
+    for run in opened:
+        try:
+            shown.append(({**_show(home, run), "file_check": run.file_check}, run))
+        except (ValueError, OSError, DataError) as exc:
+            if assets is None:
+                raise
+            # One unreadable asset must not hide the others; report it by name.
+            reason = f"stored run could not be read: {exc}"
+            failed.append(_not_completed(assets[run.run_id], reason))
+    runs = [record for record, _ in shown]
+    for record in runs:
+        record["data_health_sentence"] = health_sentence(record.get("data_health"))
+    lines = [
+        (f"{row['run_id']} — " if len(runs) > 1 else "")
+        + ("" if run.file_check == CHECKED else f"{run.file_check}\n")
+        + row["data_health_sentence"]
+        + (f"\n{reading_text(row['reading'])}" if isinstance(row.get("reading"), dict) else "")
+        + _count_text(run)
+        + (
+            "\n" + "\n".join(fold_table(row["reading"]["folds"]))
+            if isinstance(row.get("reading"), dict) and row["reading"].get("kind") == "ml_run"
+            else ""
+        )
+        for row, run in shown
+    ]
+    for row in runs:
+        lines.append("\n".join(summary_lines(_show_text_fields(row))))
+    lines += [f"Not completed: {item['symbol']}: {item['reason']}" for item in failed]
+    return {"runs": runs, "failed": failed}, "\n".join(lines)
+
+
+def _open_test(
+    home: Path, runs: StoredRuns, test_id: str
+) -> tuple[list[StoredRun], list[dict[str, Any]], dict[str, Mapping[str, Any]]]:
+    """Open every asset of a test id that completed and report each one that did not."""
+    # Rows written before investigation tools existed carry no kind: they are rule tests.
+    rows = [
+        row
+        for row in spine_snapshot(home).raw_rows.values()
+        if row.get("test_id") == test_id and row.get("kind", "rule_test") == "rule_test"
+    ]
+    assets: dict[str, Mapping[str, Any]] = {}
+    for row in rows:
+        if row.get("run_id") and find_run_dir(home, row["run_id"]) is not None:
+            assets.setdefault(row["run_id"], row)
+    failed = [
+        _not_completed(row, "this asset's trial did not complete; no run is stored for it")
+        for row in rows
+        if not row.get("run_id") or row["run_id"] not in assets
+    ]
+    if not assets and not failed:
+        raise SpineError(
+            "UNKNOWN_RUN",
+            f"Unknown run or test {test_id!r}.",
+            "Run alpha results --json to list recorded runs.",
+        )
+    opened: list[StoredRun] = []
+    for run_id, asset in assets.items():
+        try:
+            opened.append(runs.open(run_id))
+        except SpineError as exc:
+            changed = exc.payload["code"] == "STORED_FILES_CHANGED"
+            reason = "stored files changed" if changed else f"stored run could not be read: {exc}"
+            failed.append(_not_completed(asset, reason))
+    return opened, failed, assets
+
+
 @results_app.command("show")
 def show_results(run_id: str, json_out: bool = typer.Option(False, "--json")) -> None:
     """Show sourced facts, observations, audit checks, tool outputs and chart names."""
     try:
         home = AlphaSettings().data_dir
+        runs = StoredRuns(home)
         failed: list[dict[str, Any]] = []
-        if find_run_dir(home, run_id) is not None or (
-            valid_run_id(run_id)
-            and any(
-                (home / directory / run_id / "manifest.json").is_file()
-                for directory in ("setup-studies", "setup-trades", "setups")
-            )
-        ):
-            ids = [run_id]
-        else:
-            # A test id: show every asset that completed and report each one that did not.
-            # Rows written before investigation tools existed carry no kind: they are rule tests.
-            rows = [
-                row
-                for row in spine_snapshot(home).raw_rows.values()
-                if row.get("test_id") == run_id and row.get("kind", "rule_test") == "rule_test"
-            ]
-            ids = list(
-                dict.fromkeys(
-                    row["run_id"]
-                    for row in rows
-                    if row.get("run_id") and find_run_dir(home, row["run_id"]) is not None
-                )
-            )
-            failed = [
-                {
-                    "symbol": row.get("symbol"),
-                    "run_id": row.get("run_id"),
-                    "trial_index": row.get("trial_index"),
-                    "reason": "this asset's trial did not complete; no run is stored for it",
-                }
-                for row in rows
-                if not row.get("run_id") or row["run_id"] not in ids
-            ]
-        if not ids and not failed:
-            raise SpineError(
-                "UNKNOWN_RUN",
-                f"Unknown run or test {run_id!r}.",
-                "Run alpha results --json to list recorded runs.",
-            )
-        if ids == [run_id]:
-            runs = [_show(home, run_id)]  # one named run: an unreadable artifact fails loud
-        else:
-            runs = []
-            for value in ids:
-                try:
-                    runs.append(_show(home, value))
-                except (ValueError, OSError, DataError) as exc:
-                    # One unreadable asset must not hide the others; report it by name.
-                    row = next(item for item in rows if item.get("run_id") == value)
-                    failed.append(
-                        {
-                            "symbol": row.get("symbol"),
-                            "run_id": value,
-                            "trial_index": row.get("trial_index"),
-                            "reason": f"stored run could not be read: {exc}",
-                        }
-                    )
-        for run in runs:
-            run["data_health_sentence"] = health_sentence(run.get("data_health"))
-        output = {"runs": runs, "failed": failed}
-        lines = [
-            (f"{row['run_id']} — " if len(runs) > 1 else "")
-            + row["data_health_sentence"]
-            + (f"\n{reading_text(row['reading'])}" if isinstance(row.get("reading"), dict) else "")
-            + _count_text(home, row)
-            + (
-                "\n" + "\n".join(fold_table(row["reading"]["folds"]))
-                if isinstance(row.get("reading"), dict) and row["reading"].get("kind") == "ml_run"
-                else ""
-            )
-            for row in runs
-        ]
-        for row in runs:
-            lines.append("\n".join(summary_lines(_show_text_fields(row))))
-        lines += [f"Not completed: {item['symbol']}: {item['reason']}" for item in failed]
-        emit(output, json_out=json_out, fallback="\n".join(lines))
+        assets: dict[str, Mapping[str, Any]] | None = None
+        try:
+            opened = [runs.open(run_id)]  # one named run: an unreadable artifact fails loud
+        except SpineError as exc:
+            if exc.payload["code"] != "UNKNOWN_RUN":
+                raise
+            opened, failed, assets = _open_test(home, runs, run_id)
+        output, text = show_output(home, opened, failed, assets)
+        emit(output, json_out=json_out, fallback=text)
     except (ValueError, OSError, DataError) as exc:
         _error(exc, json_out)
 
@@ -523,7 +479,7 @@ def cite_result(
     try:
         require_metric(metric)
         home = AlphaSettings().data_dir
-        rdir, _ = _run(home, run_id)
+        StoredRuns(home).open(run_id)  # an unknown or changed run is refused
         citation = f"{metric}@{tool_output}" if metric in METRIC_OUTPUTS and tool_output else metric
         fact = fact_lookup(home)(run_id, citation)
         value = "null" if fact["value"] is None else str(fact["value"])

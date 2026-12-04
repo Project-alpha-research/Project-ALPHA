@@ -5,18 +5,21 @@ The rules: docs/reference/invariants/cli-rule-readings.md, "Opening a stored run
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cache, cached_property
 from pathlib import Path
 from typing import Any
 
 from alpha_cli.artifact_contract import verify_manifest_artifacts
 from alpha_cli.run_store import RUN_DIRS, find_run_dir, read_manifest, valid_run_id
+from alpha_cli.spine import reserve
 from alpha_cli.spine.errors import SpineError
-from alpha_cli.spine.facts import changed_study_file, read_json, study_summary
+from alpha_cli.spine.facts import changed_study_file, facts_from, read_json, study_summary
+from alpha_cli.spine.ledger import read_trials_readonly
 from alpha_cli.spine.reading import old_grade_text, reading_word, stored_reading
 from alpha_cli.spine.report_plain import run_symbol
+from alpha_cli.spine.tries import reading_count_sentence
 from alpha_core import DataError
 
 CHECKED = "checked"
@@ -37,6 +40,7 @@ class StoredRun:
     diagnostics: Mapping[str, Any] | None
     summary: Mapping[str, Any] | None
     file_check: str
+    ledger_rows: Callable[[], list[dict[str, Any]]]
 
     @cached_property
     def reading(self) -> dict[str, Any] | None:
@@ -47,6 +51,44 @@ class StoredRun:
     @cached_property
     def symbol(self) -> str | None:
         return run_symbol(self.manifest)
+
+    @cached_property
+    def try_count(self) -> Mapping[str, Any] | None:
+        """The try-count record stored with the run."""
+        trials = (self.diagnostics or {}).get("trials")
+        family = trials.get("family") if isinstance(trials, Mapping) else None
+        return family if isinstance(family, Mapping) else None
+
+    @cached_property
+    def count_sentence(self) -> str | None:
+        """The paragraph about the stored counts; None without a reading, counts and symbol."""
+        if self.try_count is None or self.symbol is None or self.reading is None:
+            return None
+        return reading_count_sentence(dict(self.try_count), self.symbol)
+
+    @cached_property
+    def labels(self) -> list[str]:
+        """The stored labels, as read now, plus "repeat" from the ledger."""
+        labels = reserve.read_labels(self.manifest)
+        # A run is a repeat when its first ledger row says so (the same test after a code change
+        # has a new run folder); the label lives in the ledger row only, never in the manifest.
+        first = next(
+            (
+                row
+                for row in self.ledger_rows()
+                if row.get("run_id") == self.run_id and row.get("kind", "rule_test") == "rule_test"
+            ),
+            None,
+        )
+        if first is not None and "repeat" in (first.get("labels") or ()) and "repeat" not in labels:
+            labels.append("repeat")
+        return labels
+
+    @cached_property
+    def facts(self) -> list[dict[str, Any]]:
+        if self.summary is not None:
+            return list(self.summary.get("facts", []))
+        return facts_from(self.run_id, self.manifest, self.diagnostics or {})
 
     @cached_property
     def flags(self) -> list[dict[str, Any]]:
@@ -82,7 +124,7 @@ def _check_study(run_id: str, folder: Path, manifest: Mapping[str, Any]) -> None
         raise _changed(run_id, f"artifact {name} hash or size mismatch")
 
 
-def _read(run_id: str, folder: Path) -> StoredRun:
+def _read(run_id: str, folder: Path, ledger_rows: Callable[[], list[dict[str, Any]]]) -> StoredRun:
     """Check the fingerprints first, then read and parse the run's documents."""
     manifest = read_manifest(folder)
     kind = folder.parent.name
@@ -118,7 +160,7 @@ def _read(run_id: str, folder: Path) -> StoredRun:
         summary = read_json(folder / "summary.json")
         if summary.get("find_id") != run_id or manifest.get("find_id") != run_id:
             raise ValueError("setup find summary or manifest identity mismatch")
-    return StoredRun(run_id, folder, manifest, diagnostics, summary, file_check)
+    return StoredRun(run_id, folder, manifest, diagnostics, summary, file_check, ledger_rows)
 
 
 def _folder(home: Path, run_id: str) -> Path:
@@ -140,13 +182,15 @@ class StoredRuns:
     def __init__(self, home: Path) -> None:
         self._home = home
         self._opened: dict[str, StoredRun | SpineError] = {}
+        # Read on first use of a run's labels, then kept for this command.
+        self._ledger_rows = cache(lambda: read_trials_readonly(home))
 
     def open(self, run_id: str) -> StoredRun:
         """The run with exactly this id; every failure is a ``SpineError``."""
         found = self._opened.get(run_id)
         if found is None:
             try:
-                found = _read(run_id, _folder(self._home, run_id))
+                found = _read(run_id, _folder(self._home, run_id), self._ledger_rows)
             except SpineError as exc:
                 found = exc
             except (ValueError, OSError, DataError, KeyError, TypeError) as exc:

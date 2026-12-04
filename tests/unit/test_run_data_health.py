@@ -173,7 +173,10 @@ def test_old_run_sentence(tmp_path: Path) -> None:
         app, ["results", "show", run_id]
     )
     assert response.exit_code == 0, response.output
-    assert response.output.splitlines()[0] == "Data health: not recorded."
+    assert response.output.splitlines()[:2] == [
+        "older run: no file fingerprints",
+        "Data health: not recorded.",
+    ]
 
 
 def test_setup_override_is_per_invocation(tmp_path: Path) -> None:

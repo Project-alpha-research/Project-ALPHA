@@ -258,15 +258,20 @@ def read_json(path: Path) -> dict[str, Any]:
 
 
 def build_facts(rdir: Path) -> list[dict[str, Any]]:
-    if read_json(rdir / "manifest.json").get("schema") in {
-        "AlphaSetupStudyV1",
-        "AlphaSetupTradeV1",
-    }:
+    manifest = read_json(rdir / "manifest.json")
+    if manifest.get("schema") in {"AlphaSetupStudyV1", "AlphaSetupTradeV1"}:
         facts: list[dict[str, Any]] = read_study(rdir)["facts"]
         return facts
-    documents = {name: read_json(rdir / name) for name in ("manifest.json", "diagnostics.json")}
-    spine = documents["manifest.json"].get("spine", {})
-    labels = reserve.read_labels(documents["manifest.json"])
+    return facts_from(rdir.name, manifest, read_json(rdir / "diagnostics.json"))
+
+
+def facts_from(
+    run_id: str, manifest: Mapping[str, Any], diagnostics: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """The facts of a run that is not a setup study or trade, from its documents already read."""
+    documents = {"manifest.json": manifest, "diagnostics.json": diagnostics}
+    spine = manifest.get("spine", {})
+    labels = reserve.read_labels(manifest)
     periods = spine.get("periods", {})
     fields = _FIELDS.copy()
     if periods.get("full_history"):
@@ -283,7 +288,7 @@ def build_facts(rdir: Path) -> list[dict[str, Any]]:
         dict(
             metric=metric,
             value=None,
-            run_id=rdir.name,
+            run_id=run_id,
             basis="setup study primary horizon or completed setup trades",
             source="summary.json:facts",
             labels=labels,
@@ -313,7 +318,7 @@ def build_facts(rdir: Path) -> list[dict[str, Any]]:
             {
                 "metric": metric,
                 "value": value,
-                "run_id": rdir.name,
+                "run_id": run_id,
                 "basis": basis,
                 "source": f"{filename}:{field}",
                 **(
@@ -329,9 +334,8 @@ def build_facts(rdir: Path) -> list[dict[str, Any]]:
                 "reason": reason if value is None else None,
             }
         )
-    manifest = documents["manifest.json"]
     if isinstance(manifest.get("reading") or manifest.get("oos_metrics"), dict):
-        word = reading_word(stored_reading(manifest, documents["diagnostics.json"]))
+        word = reading_word(stored_reading(manifest, diagnostics))
         for fact in facts:
             if fact["metric"] == "evidence":
                 fact.update(value=word, reason=None)

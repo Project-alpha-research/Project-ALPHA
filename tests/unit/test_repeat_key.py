@@ -183,12 +183,12 @@ def test_same_spec_run_after_a_code_change_is_a_repeat_and_adds_no_count(
     assert rows[1]["repeat_of"] == first["run_id"]
     # The label lives in the ledger row only: the stored manifest is not edited, and
     # `alpha results show` still names the second run a repeat and the first not.
-    from alpha_cli.results_cmds import _show
+    from alpha_cli.spine.reading_read import StoredRuns
 
     second_manifest = read_manifest(run_dir(tmp_path, second["run_id"]))
     assert "repeat" not in second_manifest["spine"]["labels"]
-    assert "repeat" in _show(tmp_path, second["run_id"])["labels"]
-    assert "repeat" not in _show(tmp_path, first["run_id"])["labels"]
+    assert "repeat" in StoredRuns(tmp_path).open(second["run_id"]).labels
+    assert "repeat" not in StoredRuns(tmp_path).open(first["run_id"]).labels
 
 
 def test_other_store_or_revised_data_is_a_new_test(tmp_path: Path) -> None:

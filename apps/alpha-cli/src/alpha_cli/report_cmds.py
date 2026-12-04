@@ -1,11 +1,11 @@
 """``alpha report <run_id>``: re-display any stored run from its manifest (no engine re-run).
 
-Searches every run-type directory (``runs/`` gauntlet + backtest runs, ``portfolio/``,
-``cross_sectional/``, ``optim/``) for ``<run_id>/manifest.json`` and prints a summary appropriate to
-whatever the manifest contains. The manifest is self-sufficient, so this never loads data or touches
-the backtest engine.
+Opens every run folder (``run_store.RUN_DIRS``) and the setup folders through ``StoredRuns``, which
+checks the stored files first, and prints a summary appropriate to what is stored. A setup run
+prints the text of ``alpha results show``. The stored files are self-sufficient, so this never loads
+market data or touches the backtest engine.
 
-``--json`` prints the same run as JSON: the stored manifest, artifact-verified and verbatim.
+``--json`` prints the checked manifest verbatim.
 """
 
 from __future__ import annotations
@@ -16,17 +16,16 @@ from typing import Annotated, Any
 
 import typer
 
-from alpha_cli.artifact_contract import verify_manifest_artifacts
-from alpha_cli.run_store import RUN_DIRS, find_run_dir, read_manifest
-from alpha_cli.spine.facts import read_json
-from alpha_cli.spine.reading import stored_reading
+from alpha_cli._cli_json import emit
+from alpha_cli.results_cmds import show_output
+from alpha_cli.spine.errors import SpineError, fail
+from alpha_cli.spine.reading_read import CHECKED, StoredRun, StoredRuns
 from alpha_cli.spine.report_plain import plain_report_lines
 from alpha_cli.spine.report_readings import (
     costs_line,
     gate_lines,
     monte_carlo_lines,
     null_line,
-    reading_line,
 )
 from alpha_cli.spine.reserve import describe
 from alpha_core.config import AlphaSettings
@@ -43,15 +42,6 @@ def _fmt(x: Any) -> str:
     return f"{x:.4f}" if isinstance(x, int | float) and not isinstance(x, bool) else "n/a"
 
 
-def _find_manifest(data_dir: Path, run_id: str) -> dict[str, Any] | None:
-    rdir = find_run_dir(data_dir, run_id)
-    if rdir is None:
-        return None
-    result = read_manifest(rdir)
-    result["__dir"] = str(rdir)
-    return result
-
-
 def _echo_json(value: Any) -> None:
     typer.echo(json.dumps(value, sort_keys=True, allow_nan=False))
 
@@ -66,32 +56,32 @@ def _forecast_use(manifest: dict[str, Any]) -> str:
     return "use: not recorded"
 
 
-def _echo_reading(manifest: dict[str, Any], plain: bool) -> None:
+def _echo_reading(run: StoredRun, manifest: dict[str, Any], plain: bool) -> None:
     """A rule test or gauntlet run gets the plain summary (--json has every field)."""
     if not plain:
-        for shown in (reading_line(manifest), costs_line(manifest)):
-            if shown:
-                typer.echo(shown)
+        if shown := costs_line(manifest):
+            typer.echo(shown)
         return
     found, diagnostics = None, None
     if isinstance(manifest.get("oos_metrics"), dict):
-        diagnostics = read_json(Path(manifest["__dir"]) / "diagnostics.json")
-        found = stored_reading(manifest, diagnostics)
+        found, diagnostics = run.reading, run.diagnostics or {}
     for text in plain_report_lines(manifest, found, diagnostics):
         typer.echo(text)
 
 
-def _echo_header(run_id: str, manifest: dict[str, Any]) -> None:
-    """The run line, then the research-gate watermark when the run carries one."""
+def _echo_header(run: StoredRun, manifest: dict[str, Any]) -> None:
+    """The run line, the file check when not checked, then the research-gate watermark if any."""
     metadata = manifest.get("metadata", {})
     symbol = metadata.get("symbol") or manifest.get("symbol")
     symbols = manifest.get("symbols") or manifest.get("universe")
     label = symbol or (", ".join(symbols) if symbols else "?")
     version = manifest.get("schema_version")
     typer.echo(
-        f"run {run_id}  {manifest.get('command', 'gauntlet')}  [{label}]"
+        f"run {run.run_id}  {manifest.get('command', 'gauntlet')}  [{label}]"
         + ("" if isinstance(manifest.get("verdict"), dict) else f"  schema_version={version}")
     )
+    if run.file_check != CHECKED:
+        typer.echo(run.file_check)
 
     research_gate = manifest.get("research_gate")
     if isinstance(research_gate, dict) and research_gate.get("watermark"):
@@ -162,23 +152,21 @@ def _echo_propfirm(manifest: dict[str, Any]) -> None:
     )
 
 
-def _echo_monte_carlo(manifest: dict[str, Any]) -> None:
+def _echo_monte_carlo(folder: Path, manifest: dict[str, Any]) -> None:
     """The stored Monte Carlo reading, when its files are there, then its lines."""
     from alpha_cli import _mc_reading
 
-    folder = Path(manifest["__dir"])
     if all((folder / name).is_file() for name in _mc_reading.READS):
         _mc_reading.echo_stored(folder, manifest)
     for text in monte_carlo_lines(manifest):
         typer.echo(text)
 
 
-def _echo_ml_replay(data_dir: Path, manifest: dict[str, Any]) -> None:
+def _echo_ml_replay(data_dir: Path, rdir: Path, manifest: dict[str, Any]) -> None:
     """A stored model run: the reading in plain words."""
     from alpha_cli.ml_glosses import number_lines
     from alpha_cli.ml_reading import fold_table, ml_reading, read_folds
 
-    rdir = Path(manifest["__dir"])
     typer.echo(ml_reading(data_dir, rdir, manifest)["sentence"])
     typer.echo("\n".join(fold_table(read_folds(rdir))))
     typer.echo("Numbers:\n" + "\n".join(f"  {line}" for line in number_lines(manifest)))
@@ -252,18 +240,20 @@ def report(
 ) -> None:
     """Print a plain summary of the stored result for RUN_ID (any run type)."""
     settings = AlphaSettings()
-    manifest = _find_manifest(settings.data_dir, run_id)
-    if manifest is None:
-        raise typer.BadParameter(
-            f"no run {run_id!r} under {settings.data_dir} ({'/'.join(RUN_DIRS)})"
-        )
+    try:
+        run = StoredRuns(settings.data_dir).open(run_id)
+    except SpineError as exc:
+        fail(exc, json_out)
+    manifest = dict(run.manifest)
     if json_out:
-        rdir = Path(manifest.pop("__dir"))
-        verify_manifest_artifacts(rdir, manifest)
         _echo_json(manifest)
         return
+    if run.summary is not None:  # a setup study, trade or find
+        output, text = show_output(settings.data_dir, [run], [])
+        emit(output, json_out=False, fallback=text)
+        return
 
-    _echo_header(run_id, manifest)
+    _echo_header(run, manifest)
     if manifest.get("command") in ("forecast_run", "forecast_eval"):  # Kronos forecasting
         _echo_forecast_run(manifest)
     forecast_block = manifest.get("forecast")
@@ -272,14 +262,14 @@ def report(
     if manifest.get("command") == "propfirm":  # prop-firm Monte Carlo run
         _echo_propfirm(manifest)
     if manifest.get("command") in {"monte_carlo_classical", "monte_carlo_kronos"}:
-        _echo_monte_carlo(manifest)
+        _echo_monte_carlo(run.folder, manifest)
     if manifest.get("command") == "ml_replay":
-        _echo_ml_replay(settings.data_dir, manifest)
+        _echo_ml_replay(settings.data_dir, run.folder, manifest)
         return
     plain = isinstance(manifest.get("verdict"), dict)
-    _echo_reading(manifest, plain)
+    _echo_reading(run, manifest, plain)
     _echo_statistics(manifest, plain)
     _echo_details(manifest, plain)
-    tearsheet = Path(manifest["__dir"]) / "tearsheet.html"
+    tearsheet = run.folder / "tearsheet.html"
     if tearsheet.exists():
         typer.echo(f"tear sheet: {tearsheet}")

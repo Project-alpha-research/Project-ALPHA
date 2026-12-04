@@ -1,8 +1,9 @@
 """Filesystem reads over the run store — the read-only tools that need no subprocess.
 
 ``alpha`` already writes a byte-stable ``manifest.json`` per run under one of a few run-type
-directories; ``get_run`` / ``list_runs`` just read them back. This mirrors how ``alpha report``
-locates a run, so the MCP read tools and the CLI agree on what exists.
+directories; ``get_run`` / ``list_runs`` just read them back. ``alpha report`` looks in the same
+run-type directories first, so the MCP read tools and the CLI agree on those runs; it also opens
+the setup folders, which these tools do not read.
 """
 
 from __future__ import annotations

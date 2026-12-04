@@ -80,5 +80,5 @@ def test_report_json_unknown_run_fails_loud(
 ) -> None:
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
     result = runner.invoke(app, ["report", "nonexistent", "--json"])
-    assert result.exit_code == 2
-    assert "no run 'nonexistent'" in result.output
+    assert result.exit_code == 1
+    assert json.loads(result.stdout)["error"]["code"] == "UNKNOWN_RUN"

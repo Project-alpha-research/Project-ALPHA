@@ -14,7 +14,7 @@ import dataclasses
 import io
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -24,8 +24,8 @@ from alpha_cli import _artifacts, _gauntlet
 from alpha_cli.spine import idea_card
 from alpha_cli.spine.deflation import spine_test_key
 from alpha_cli.spine.errors import SpineError
-from alpha_cli.spine.facts import read_json
 from alpha_cli.spine.ledger import read_trials_readonly
+from alpha_cli.spine.reading_read import StoredRuns
 from alpha_cli.spine.recheck_compare import MISMATCH_EXIT, compare_runs
 from alpha_cli.spine.run import gauntlet_knobs, new_result, prepare_asset, write_run
 from alpha_cli.spine.spec import Costs, IdeaSpec
@@ -56,6 +56,8 @@ SHOWN = 10
 ENGINE_LABELS = ("quick", "no-diagnostics")
 # Not settings of the result: the worker count; `tier2_mode` is not recorded in the manifest.
 NOT_SETTINGS = ("max_workers", "tier2_mode")
+# The reader's codes for one stored run's fault: that asset's error, not the command's.
+RUN_FAULTS = ("STORED_FILES_CHANGED", "INVALID_ARTIFACT")
 
 
 def _settings(knobs: _gauntlet.GauntletParams, labels: list[str]) -> dict[str, Any]:
@@ -67,7 +69,7 @@ def _settings(knobs: _gauntlet.GauntletParams, labels: list[str]) -> dict[str, A
     return found
 
 
-def _stored_settings(manifest: dict[str, Any], wanted: dict[str, Any]) -> dict[str, Any]:
+def _stored_settings(manifest: Mapping[str, Any], wanted: dict[str, Any]) -> dict[str, Any]:
     metadata = manifest.get("metadata") or {}
     found = {name: metadata.get(name) for name in wanted if name != "labels"}
     labels = (manifest.get("spine") or {}).get("labels") or []
@@ -75,7 +77,7 @@ def _stored_settings(manifest: dict[str, Any], wanted: dict[str, Any]) -> dict[s
 
 
 def _stored_run(
-    home: Path,
+    runs: StoredRuns,
     rows: list[dict[str, Any]],
     key: TestKey | None,
     wanted: dict[str, Any],
@@ -87,17 +89,21 @@ def _stored_run(
     same_key = False
     for row in reversed(rows):
         run_id = row.get("run_id")
-        manifest = _artifacts.run_dir(home, str(run_id)) / "manifest.json"
         if (
             key is None
             or row_test_key(row) != key
             or "error" in (row.get("labels") or ())
             or not isinstance(run_id, str)
-            or not manifest.is_file()
         ):
             continue
+        try:
+            manifest = runs.open(run_id).manifest
+        except SpineError as exc:
+            if exc.payload["code"] != "UNKNOWN_RUN":
+                raise
+            continue
         same_key = True
-        if _stored_settings(read_json(manifest), wanted) != wanted:
+        if _stored_settings(manifest, wanted) != wanted:
             continue
         first = next(
             r for r in rows if r.get("run_id") == run_id and "error" not in (r.get("labels") or ())
@@ -123,15 +129,17 @@ def _earlier_ledger(home: Path, scratch: Path, upto: int) -> None:
     target.write_bytes(b"".join(lines[: upto - 1]))
 
 
-def frozen_costs(idea: IdeaSpec, prepared: Any, run_dir: Path, result: dict[str, Any]) -> Any:
+def frozen_costs(
+    idea: IdeaSpec, prepared: Any, manifest: Mapping[str, Any], result: dict[str, Any]
+) -> Any:
     """A class-default run is rechecked (and confirmed) with the costs it stored, never with
     today's table."""
     if not idea.costs_class_default:
         return prepared
-    spine = read_json(run_dir / "manifest.json").get("spine")
+    spine = manifest.get("spine")
     used = spine.get("costs") if isinstance(spine, dict) else None
     if not isinstance(used, dict):
-        raise ValueError(f"stored run {run_dir.name} takes class costs but stored none")
+        raise ValueError(f"stored run {manifest.get('run_id')} takes class costs but stored none")
     result["costs"] = used
     spec = replace(prepared.spec, fee_bps=used["fee_bps"], slippage_bps=used["slippage_bps"])
     return replace(prepared, spec=spec)
@@ -144,10 +152,12 @@ def _compute(
     knobs: _gauntlet.GauntletParams,
     result: dict[str, Any],
     stored: tuple[str, int],
+    runs: StoredRuns,
 ) -> dict[str, Any]:
     run_id, index = stored
+    run = runs.open(run_id)
     current = prepared.identity.execution_fingerprint
-    prepared = frozen_costs(idea, prepared, _artifacts.run_dir(home, run_id), result)
+    prepared = frozen_costs(idea, prepared, run.manifest, result)
     # The stored run id seeds the price-noise copies: the same seed, so the same test again,
     # even when the code (and so a new run id) changed.
     prepared = replace(prepared, identity=replace(prepared.identity, run_id=run_id))
@@ -169,10 +179,8 @@ def _compute(
                 snapshot=spine_snapshot(scratch),
                 figures=False,
             )
-        old = _artifacts.run_dir(home, run_id)
-        compared = compare_runs(old, Path(result["run_dir"]))
-    stored_manifest = read_json(old / "manifest.json")
-    then = stored_manifest.get("execution_fingerprint")
+        compared = compare_runs(run.folder, Path(result["run_dir"]))
+    then = run.manifest.get("execution_fingerprint")
     return {
         "compared_with": run_id,
         "computed": True,
@@ -182,11 +190,11 @@ def _compute(
         "differences": compared.differences[:SHOWN],
         "differences_total": len(compared.differences),
         "code_changed": then != current,
-        "identity_note": OLDER_RULE if _older_rule(stored_manifest) else None,
+        "identity_note": OLDER_RULE if _older_rule(run.manifest) else None,
     }
 
 
-def _older_rule(manifest: dict[str, Any]) -> bool:
+def _older_rule(manifest: Mapping[str, Any]) -> bool:
     """A run stored before the fix names a whole-file fingerprint in its health record."""
     health = manifest.get("data_health")
     series = health.get("series") if isinstance(health, dict) else None
@@ -205,6 +213,7 @@ def _recheck_asset(
     home: Path,
     knobs: _gauntlet.GauntletParams,
     rows: list[dict[str, Any]],
+    runs: StoredRuns,
     result: dict[str, Any],
     accept_bad_data: str | None = None,
     report_time: datetime | None = None,
@@ -229,7 +238,7 @@ def _recheck_asset(
         data_id=result["idea_id"],
     )
     stored = _stored_run(
-        home,
+        runs,
         rows,
         key,
         _settings(knobs, result["labels"]),
@@ -238,7 +247,7 @@ def _recheck_asset(
     result["recheck"] = (
         _nothing(stored)
         if isinstance(stored, str)
-        else _compute(idea, prepared, home, knobs, result, stored)
+        else _compute(idea, prepared, home, knobs, result, stored, runs)
     )
 
 
@@ -253,7 +262,7 @@ def recheck_one(
 ) -> dict[str, Any]:
     """The recheck of one asset with the given engine settings; raises on any failure."""
     result = new_result(asset, quick=quick, no_diagnose=no_diagnose)
-    _recheck_asset(idea, asset, home, knobs, read_trials_readonly(home), result)
+    _recheck_asset(idea, asset, home, knobs, read_trials_readonly(home), StoredRuns(home), result)
     return result
 
 
@@ -281,20 +290,23 @@ def recheck_idea(
     idea_card.require(home, idea.idea_card)
     knobs = gauntlet_knobs(seed, quick)
     rows = read_trials_readonly(home)
+    runs = StoredRuns(home)
     results = []
     for number, asset in enumerate(idea.assets, start=1):
         if stage is not None:
             stage(f"testing {asset} ({number} of {len(idea.assets)})")
         result = new_result(asset, quick=quick, no_diagnose=no_diagnose)
         try:
-            _recheck_asset(idea, asset, home, knobs, rows, result, accept_bad_data, report_time)
+            _recheck_asset(
+                idea, asset, home, knobs, rows, runs, result, accept_bad_data, report_time
+            )
             older = _flat_cost_spec(idea)
             if older is not None and not result["recheck"]["computed"]:
                 # A spec without costs meant the flat default before 2026-11-22; a run stored
                 # then is found under that spec and rechecked with the costs it stored.
                 earlier = new_result(asset, quick=quick, no_diagnose=no_diagnose)
                 _recheck_asset(
-                    older, asset, home, knobs, rows, earlier, accept_bad_data, report_time
+                    older, asset, home, knobs, rows, runs, earlier, accept_bad_data, report_time
                 )
                 if earlier["recheck"]["computed"]:
                     note = earlier["recheck"]["identity_note"]
@@ -302,9 +314,9 @@ def recheck_idea(
                         f"{note} {FLAT_COSTS}" if note else FLAT_COSTS
                     )
                     result = earlier
-        except SpineError:
-            raise
-        except Exception as exc:  # noqa: BLE001  # one asset's failure is reported; the others continue
+        except Exception as exc:  # one asset's failure is reported; the others continue
+            if isinstance(exc, SpineError) and exc.payload["code"] not in RUN_FAULTS:
+                raise
             result["error"] = f"{type(exc).__name__}: {exc}"
             result["recheck"] = _nothing(result["error"])
         found = result["recheck"]

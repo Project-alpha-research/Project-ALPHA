@@ -20,10 +20,9 @@ sources:
 - Every new owner-rule reading adds `count_sentence` ([words](../owner-rule-language.md#family)). Its K and M are
   `trials.owner_counts` in the diagnostics (the family `n_trials` and the same-asset `available_sharpes`); N is `n_trials_used`.
   Nothing about how N is computed changed. Other rule kinds add nothing.
-- `alpha test` also runs parameter variants of an owner rule (`spine/owner_variants.py`): each window and each non-zero constant
-  at 0.8 and 1.2 times, windows rounded to whole bars (at least 2, a lag at least 1), equal variants left out, at most 8. Each is a
-  full-sample re-run and counts as a try. The reading adds `variant_table` (name, kind, Sharpe, total return, maximum drawdown,
-  reasons): readings in run order, no best pick, no verdict. `costs_x2` runs first, as for the old kinds.
+- `alpha test` also runs [parameter variants](../owner-rule-language.md#parameter-variants) of an owner rule (`spine/owner_variants.py`).
+  Each is a full-sample re-run and counts as a try. The reading adds `variant_table` (name, kind, Sharpe, total return, maximum
+  drawdown, reasons) in run order. `costs_x2` runs first, as for the old kinds.
 
 ## Recheck
 
@@ -35,6 +34,7 @@ sources:
   the stored run id (it seeds the price-noise copies) and the ledger rows before the first row of the stored run, so the trial
   counts are the stored run's. It writes no ledger row, run folder, manifest, figure or lock file. `--check-data` is refused with
   it (a health report is a file). Held-back period, point-in-time reads and data health are as in a normal run.
+- A stored run whose files changed is that asset's error; nothing is compared ([check](cli-rule-readings.md#opening-a-stored-run)).
 - Compared: every field of the manifest, the diagnostics and `spec.json`, and every value of every parquet table (trades, folds,
   fills, equity). Left out: the code fingerprints (reported as `code_changed`), the health record and `data-health-*` labels, the held-back
   count, cut-off and label, the `reserved-period-confirmed-in-family` label (it says whether a confirmation existed when the run was made),

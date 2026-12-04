@@ -31,6 +31,8 @@ This page also owns the root `alpha library`.
   `alpha idea list --json` adds `saved_at` and `tests_linked` to each card.
 - Each reading is the one `spine/reading.py` stores or derives, with the evidence word unchanged. A fault prints as a fault.
   Check results print with their declared or exploratory word. No best result is picked.
+- A rule test's run is [opened with its files checked](cli-rule-readings.md#opening-a-stored-run). A run whose files changed
+  has no reading and shows the problem `stored files changed`.
 - The map is facts, never a gate. A line is `done` with its evidence ids, `not yet`, or `not recorded` when linked runs cannot be read.
   A run that is a fault does not count towards a map line.
   - Examples: a setup find is linked. Controls: a setup study of a linked find, or a stored random-data test.

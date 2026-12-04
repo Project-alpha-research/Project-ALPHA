@@ -8,17 +8,19 @@ so a resumed run reads the same bars. Nothing here reads a price from the reserv
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from alpha_cli import _artifacts, reserved_slots
+from alpha_cli import reserved_slots
 from alpha_cli._identity import execution_fingerprint
 from alpha_cli.spine import reserve
 from alpha_cli.spine.errors import SpineError
 from alpha_cli.spine.facts import read_json
 from alpha_cli.spine.ledger import read_trials_readonly
+from alpha_cli.spine.reading_read import StoredRuns
 from alpha_cli.spine.spec import IdeaSpec
 from alpha_cli.spine.stores import resolve_asset
 from alpha_cli.spine.trial_record import row_test_key
@@ -59,6 +61,8 @@ class Frozen:
     reserved_bars: int
     # Shown to the owner, not part of the frozen hash: a code update must not block a resume.
     code_changed: bool
+    # The stored manifest as opened (files checked); not part of the frozen hash either.
+    manifest: Mapping[str, Any] = field(compare=False, repr=False)
 
     def record(self) -> dict[str, Any]:
         """The canonical frozen test: what the slot receipt is bound to."""
@@ -105,8 +109,8 @@ def _stored_row(home: Path, run_id: str) -> dict[str, Any]:
 def frozen_test(home: Path, run_id: str, *, reserved_end: str | None = None) -> Frozen:
     """The frozen test of a stored run; refuses a run that cannot be confirmed (spends nothing)."""
     row = _stored_row(home, run_id)
-    folder = _artifacts.run_dir(home, run_id)
-    manifest = read_json(folder / "manifest.json")
+    run = StoredRuns(home).open(run_id)  # a changed run is refused before any slot
+    manifest = run.manifest
     spine = manifest.get("spine") or {}
     labels = list(spine.get("labels") or [])
     if reserve.seen(spine.get("data_period", {}).get("last_ts"), manifest):
@@ -116,7 +120,7 @@ def frozen_test(home: Path, run_id: str, *, reserved_end: str | None = None) -> 
             "for it.",
             "Run alpha test again; the new run holds the period back. Confirm that run.",
         )
-    stored = read_json(folder / "spec.json")
+    stored = read_json(run.folder / "spec.json")
     sha = stored.pop("spec_sha256", None)
     idea = IdeaSpec.model_validate(stored)
     if not (sha == idea.spec_sha256 == row.get("spec_sha256") == spine.get("spec_sha256")):
@@ -165,6 +169,7 @@ def frozen_test(home: Path, run_id: str, *, reserved_end: str | None = None) -> 
         reserved_end=last.isoformat(),
         reserved_bars=n,
         code_changed=manifest.get("execution_fingerprint") != execution_fingerprint(),
+        manifest=manifest,
     )
 
 
@@ -197,11 +202,10 @@ def _years(first: str, last: str) -> float:
     return (datetime.fromisoformat(last) - datetime.fromisoformat(first)).days / YEAR_DAYS
 
 
-def trade_rate(home: Path, frozen: Frozen) -> dict[str, Any]:
+def trade_rate(frozen: Frozen) -> dict[str, Any]:
     """How often the rule traded in the earlier (scored) period, and what that implies for the
     held-back span. From the stored run only; no held-back bar is read for this."""
-    manifest = read_json(_artifacts.run_dir(home, frozen.run_id) / "manifest.json")
-    scored = ((manifest.get("spine") or {}).get("periods") or {}).get("scored") or {}
+    scored = ((frozen.manifest.get("spine") or {}).get("periods") or {}).get("scored") or {}
     trades = (scored.get("strategy") or {}).get("trades")
     first, last = scored.get("first_ts"), scored.get("last_ts")
     if not isinstance(trades, int) or isinstance(trades, bool) or not (first and last):
@@ -237,12 +241,11 @@ def trade_rate(home: Path, frozen: Frozen) -> dict[str, Any]:
     }
 
 
-def _costs_used(home: Path, frozen: Frozen) -> dict[str, Any]:
+def _costs_used(frozen: Frozen) -> dict[str, Any]:
     """The spec's costs, or for a class-default spec the class costs the stored run used."""
     costs: dict[str, Any] = frozen.idea.costs.model_dump(mode="json")
     if frozen.idea.costs_class_default:
-        manifest = read_json(_artifacts.run_dir(home, frozen.run_id) / "manifest.json")
-        used = (manifest.get("spine") or {}).get("costs")
+        used = (frozen.manifest.get("spine") or {}).get("costs")
         if not isinstance(used, dict):
             raise ValueError(f"stored run {frozen.run_id} takes class costs but stored none")
         costs.update(fee_bps=used["fee_bps"], slippage_bps=used["slippage_bps"])
@@ -262,13 +265,13 @@ def plan(home: Path, run_id: str, *, reserved_end: str | None = None) -> dict[st
         "rule": {
             "kind": frozen.rule,
             "params": frozen.idea.rule.params,
-            "costs": _costs_used(home, frozen),
+            "costs": _costs_used(frozen),
             "name": frozen.idea.name,
         },
         "slots": {"used": used, "left": reserved_slots.SLOTS - used, "total": reserved_slots.SLOTS},
         "consequences": list(CONSEQUENCES),
         "earlier_reading": frozen.reading,
-        "trade_rate": trade_rate(home, frozen),
+        "trade_rate": trade_rate(frozen),
         "code_changed": frozen.code_changed,
         # Every earlier confirmation, so a near-duplicate (another asset, another rule shape) is
         # seen before a slot is spent. No similarity is computed: the owner judges.

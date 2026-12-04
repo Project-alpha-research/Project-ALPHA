@@ -12,6 +12,7 @@ from typing import Any
 import polars as pl
 import pytest
 
+from alpha_cli.artifact_contract import artifact_contract
 from alpha_cli.spine import recheck
 from alpha_cli.spine.ledger import read_trials
 from alpha_cli.spine.recheck import DATA_CHANGED, OTHER_SETTINGS, recheck_idea
@@ -128,6 +129,12 @@ def _edit_manifest(home: Path, change: Any) -> None:
     path.write_text(json.dumps(manifest))
 
 
+def _fingerprint_again(home: Path) -> None:
+    """The edited files pass the reader's check, so the comparison is what sees them."""
+    folder = _run_folder(home)
+    _edit_manifest(home, lambda m: m.update(artifacts=artifact_contract(folder)))
+
+
 def _fields(home: Path) -> list[str]:
     found = _found(home)["recheck"]
     assert found["match"] is False and found["computed"] is True
@@ -139,6 +146,7 @@ def test_one_changed_trade_price_is_a_difference_with_the_same_trade_count(home:
     frame = pl.read_parquet(path)
     column = next(n for n, t in frame.schema.items() if t == pl.Float64)
     frame.with_columns(pl.col(column) * 1.01).write_parquet(path)
+    _fingerprint_again(home)
     assert any(f.startswith(f"trades.parquet.columns.{column}") for f in _fields(home))
 
 
@@ -162,5 +170,6 @@ def test_a_field_missing_from_the_stored_run_is_a_difference_not_a_match(home: P
     diagnostics.pop("price_noise")
     (folder / "diagnostics.json").write_text(json.dumps(diagnostics))
     (folder / "fills.parquet").unlink()
+    _fingerprint_again(home)
     fields = _fields(home)
     assert {"manifest.nulls", "diagnostics.price_noise", "file fills.parquet"} <= set(fields)

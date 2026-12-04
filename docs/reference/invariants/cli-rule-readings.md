@@ -92,13 +92,14 @@ This page owns the roots `alpha test`, `alpha backtest`, `alpha optim`, `alpha r
 
 ## Opening a stored run
 
-- `StoredRuns(home).open(run_id)`, first used by `alpha diagnose`: exact id; the first manifest in `RUN_DIRS`, `setup-studies`,
-  `setup-trades`, `setups`.
-- Fingerprints: schema 3 by artifact contract; setup study/trade by `files`; setup find or schema none/1/2 unchecked; other
-  schemas unreadable. The manifest itself has none.
-- Check before parse, once per run per command, never kept across commands (cost accepted 2026-12-04).
-- `checked`, `older run: no file fingerprints`, `setup find: no file fingerprints`; a changed run is `STORED_FILES_CHANGED` (no reading).
-- A command's reads of a run it just wrote stay outside the reader.
+- `StoredRuns(home).open(run_id)` (`alpha diagnose`, `alpha results show`): exact id; first manifest in `RUN_DIRS`,
+  `setup-studies`, `setup-trades`, `setups`.
+- Fingerprints: schema 3 by artifact contract; study/trade by `files`; find or schema none/1/2 unchecked; others
+  unreadable. The manifest has none.
+- Check before parse, once per run per command, never across commands (cost accepted 2026-12-04).
+- `checked`, `older run: no file fingerprints`, `setup find: no file fingerprints`; changed is `STORED_FILES_CHANGED`
+  (no reading), under a test id `stored files changed`.
+- A command's reads of a run it just wrote bypass it.
 
 ## Idea file
 

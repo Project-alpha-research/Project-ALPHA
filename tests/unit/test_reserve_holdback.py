@@ -9,11 +9,13 @@ from typing import Any
 
 import polars as pl
 import pytest
+from typer.testing import CliRunner
 
 from alpha_cli import _runner, results_cmds, setup_cmds
 from alpha_cli.spine import reserve, setup_study, setup_trade
 from alpha_cli.spine.errors import SpineError
 from alpha_cli.spine.ledger import read_trials
+from alpha_cli.spine.reading_read import StoredRuns
 from alpha_cli.spine.run import run_idea
 from alpha_cli.spine.spec import load_spec
 from alpha_cli.spine.stores import resolve_asset
@@ -249,18 +251,22 @@ def test_held_back_count_reads_timestamps_only(tmp_path: Path) -> None:
     assert reserve.record(5) == {"reserved_start": "2024-01-01", "held_back_bars": 5}
 
 
-def test_older_run_that_saw_the_period_is_labelled_when_read(tmp_path: Path) -> None:
+def test_older_run_that_saw_the_period_is_labelled_when_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _store(tmp_path, "SPY", SHORT, poison=False)
     out = run_idea(_idea("SPY"), home=tmp_path, quick=True)["results"][0]
     assert out["error"] is None, out
     path = Path(out["run_dir"]) / "manifest.json"
     manifest = json.loads(path.read_text())
-    assert SEEN_LABEL not in results_cmds._show(tmp_path, out["run_id"])["labels"]
+    assert SEEN_LABEL not in StoredRuns(tmp_path).open(out["run_id"]).labels
     manifest["spine"]["data_period"]["last_ts"] = "2024-02-01T00:00:00+00:00"
     path.write_text(json.dumps(manifest))
-    shown = results_cmds._show(tmp_path, out["run_id"])
-    assert SEEN_LABEL in shown["labels"]
-    assert shown["reserve_sentence"] == reserve.SEEN_SENTENCE
+    assert SEEN_LABEL in StoredRuns(tmp_path).open(out["run_id"]).labels
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
+    shown = CliRunner().invoke(results_cmds.results_app, ["show", out["run_id"], "--json"])
+    assert shown.exit_code == 0, shown.output
+    assert json.loads(shown.stdout)["runs"][0]["reserve_sentence"] == reserve.SEEN_SENTENCE
     assert reserve.seen("2024-02-01T00:00:00+00:00", manifest)
     manifest["spine"]["reserve"] = reserve.record(3)
     assert not reserve.seen("2024-02-01T00:00:00+00:00", manifest)
@@ -342,7 +348,7 @@ def test_held_back_rerun_of_an_old_test_is_one_more_trial_in_the_same_family(
         first = run_idea(_idea("SPY"), home=tmp_path, quick=True)["results"][0]
     assert spy.latest[-1].date() >= RESERVED_DAY
     old_manifest = (Path(first["run_dir"]) / "manifest.json").read_bytes()
-    assert SEEN_LABEL in results_cmds._show(tmp_path, first["run_id"])["labels"]
+    assert SEEN_LABEL in StoredRuns(tmp_path).open(first["run_id"]).labels
     second = run_idea(_idea("SPY"), home=tmp_path, quick=True)["results"][0]
     rows = read_trials(tmp_path)
     assert [r["kind"] for r in rows] == ["rule_test", "rule_test"]

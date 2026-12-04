@@ -122,13 +122,15 @@ def test_family_fact_and_older_run(tmp_path: Path) -> None:
     assert fact["reason"] is None
 
 
+RUN_ID = "0123456789abcdef"
+
+
 def mock_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import alpha_cli.figures
 
-    monkeypatch.setattr(results_cmds, "find_run_dir", lambda *_: tmp_path)
-    monkeypatch.setattr(
-        results_cmds, "_run", lambda *_: (tmp_path, {"spine": {"rule": {"kind": "ma_cross"}}})
-    )
+    folder = tmp_path / "runs" / RUN_ID
+    folder.mkdir(parents=True)
+    (folder / "manifest.json").write_text(json.dumps({"spine": {"rule": {"kind": "ma_cross"}}}))
     monkeypatch.setattr(alpha_cli.figures, "available_figures", lambda *_: [])
     monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
 
@@ -147,7 +149,7 @@ def test_unreadable_ledger(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     with pytest.raises(SpineError) as caught:
         family_count(tmp_path, "ma_cross")
     assert caught.value.payload["code"] == "LEDGER_UNREADABLE"
-    result = CliRunner().invoke(results_cmds.results_app, ["show", "run", "--json"])
+    result = CliRunner().invoke(results_cmds.results_app, ["show", RUN_ID, "--json"])
     assert result.exit_code == 1
     assert json.loads(result.stdout)["error"]["code"] == "LEDGER_UNREADABLE"
 
@@ -160,7 +162,9 @@ def test_live_family_matches_ledger(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     result = CliRunner().invoke(ledger_app, ["families", "--json"])
     assert result.exit_code == 0, result.stdout
     payload = json.loads(result.stdout)
-    family = results_cmds._show(tmp_path, "run")["family"]
+    shown = CliRunner().invoke(results_cmds.results_app, ["show", RUN_ID, "--json"])
+    assert shown.exit_code == 0, shown.output
+    family = json.loads(shown.stdout)["runs"][0]["family"]
     counts = next(row for row in payload["families"] if row["family_id"] == "spine:ma_cross")
     assert family["now"] == {key: counts[key] for key in ("reader_trials", "rows", "outcomes")}
     assert family["trials_at_run"] is None

@@ -11,6 +11,7 @@ from alpha_cli.main import app
 from alpha_cli.spine import setup_study
 from alpha_cli.spine.errors import SpineError
 from alpha_cli.spine.facts import read_study
+from alpha_cli.spine.ledger import append_trial
 from alpha_cli.spine.reading_read import StoredRuns
 from tests.unit.test_setup_study import make_find
 
@@ -210,3 +211,74 @@ def test_a_setup_find_must_be_the_one_asked_for(
     path = Path(found["folder"]) / "manifest.json"
     path.write_text(json.dumps({**json.loads(path.read_text()), key: value}))
     assert _refusal(tmp_path, found["find_id"]) == ("INVALID_ARTIFACT", message)
+
+
+def test_results_show_gives_no_reading_when_a_stored_file_changed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
+    changed(tmp_path)
+    plain = CliRunner().invoke(app, ["results", "show", CHECKED_ID])
+    assert (plain.exit_code, plain.stdout) == (1, CHANGED_TEXT)
+    machine = CliRunner().invoke(app, ["results", "show", CHECKED_ID, "--json"])
+    assert machine.exit_code == 1
+    assert json.loads(machine.stdout)["error"]["code"] == "STORED_FILES_CHANGED"
+
+
+def test_results_show_of_an_unchanged_run_says_it_was_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
+    fingerprinted(tmp_path)
+    machine = CliRunner().invoke(app, ["results", "show", CHECKED_ID, "--json"])
+    assert machine.exit_code == 0, machine.output
+    assert json.loads(machine.stdout)["runs"][0]["file_check"] == "checked"
+    plain = CliRunner().invoke(app, ["results", "show", CHECKED_ID])
+    assert plain.exit_code == 0, plain.output
+    assert "older run: no file fingerprints" not in plain.stdout
+
+
+def test_results_show_of_an_older_run_says_first_that_it_was_not_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
+    older(tmp_path)
+    plain = CliRunner().invoke(app, ["results", "show", OLDER_ID])
+    assert plain.exit_code == 0, plain.output
+    assert plain.stdout.splitlines()[0] == "older run: no file fingerprints"
+    machine = CliRunner().invoke(app, ["results", "show", OLDER_ID, "--json"])
+    run = json.loads(machine.stdout)["runs"][0]
+    assert run["file_check"] == "older run: no file fingerprints"
+
+
+def test_results_show_of_a_test_id_lists_a_changed_asset_as_not_completed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
+    changed(tmp_path)
+    older(tmp_path)
+    for run_id, symbol in ((CHECKED_ID, "SPY"), (OLDER_ID, "QQQ")):
+        append_trial(tmp_path, {"run_id": run_id, "test_id": "t9", "symbol": symbol, "labels": []})
+    machine = CliRunner().invoke(app, ["results", "show", "t9", "--json"])
+    assert machine.exit_code == 0, machine.output
+    output = json.loads(machine.stdout)
+    assert [run["run_id"] for run in output["runs"]] == [OLDER_ID]
+    assert output["failed"] == [
+        {
+            "symbol": "SPY",
+            "run_id": CHECKED_ID,
+            "trial_index": 1,
+            "reason": "stored files changed",
+        }
+    ]
+    plain = CliRunner().invoke(app, ["results", "show", "t9"])
+    assert "Not completed: SPY: stored files changed" in plain.stdout.splitlines()
+
+
+def test_results_cite_refuses_a_changed_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALPHA_DATA_DIR", str(tmp_path))
+    changed(tmp_path)
+    result = CliRunner().invoke(app, ["results", "cite", CHECKED_ID, "oos_sharpe"])
+    assert (result.exit_code, result.stdout) == (1, CHANGED_TEXT)

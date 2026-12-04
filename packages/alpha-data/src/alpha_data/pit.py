@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import UTC
+from typing import TypedDict
 
 import polars as pl
 from pydantic import AwareDatetime
@@ -17,13 +18,18 @@ from alpha_data.timeframe import DAILY, BarTimeframe
 _PRICE_COLS = ("open", "high", "low", "close")
 
 
+class ReaderClock(TypedDict, total=False):
+    """The optional clock settings of ``PointInTimeReader``, which holds their defaults."""
+
+    timeframe: BarTimeframe
+    calendar: str | None
+
+
 class PointInTimeReader:
     """Returns split-adjusted bars visible at ``when`` — future bars are physically excluded.
 
-    This is the **frame-returning** point-in-time firewall and is intentionally distinct from
-    the abstract ``DataSource`` protocol (which returns typed ``Bar`` objects and is reserved
-    for a later phase).  A ``PointInTimeReader`` does not need to structurally satisfy
-    ``DataSource``.
+    This is the **frame-returning** point-in-time firewall; ``PointInTimeSource`` composes it
+    and returns typed ``Bar`` objects.
     """
 
     def __init__(

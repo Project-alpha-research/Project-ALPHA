@@ -1,4 +1,4 @@
-"""PointInTimeSource — the typed point-in-time DataSource the engine consumes."""
+"""PointInTimeSource — the typed point-in-time source the engine consumes."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import pytest
 from pydantic import ValidationError
 
 from alpha_core import Bar, DataError
-from alpha_core.protocols import DataSource
 from alpha_data.source import PointInTimeSource
 from alpha_data.store import ParquetStore
 from tests.fixtures.pit_fixtures import aapl_4for1_split, aapl_dividend, linear_bars
@@ -20,10 +19,6 @@ def _source(tmp_path: Path) -> PointInTimeSource:
     store = ParquetStore(tmp_path)
     store.write_bars("AAPL", linear_bars("AAPL", date(2020, 8, 25), 12, first_close=100.0))
     return PointInTimeSource(store, actions={"AAPL": [aapl_4for1_split(), aapl_dividend()]})
-
-
-def test_source_satisfies_datasource_protocol(tmp_path: Path) -> None:
-    assert isinstance(_source(tmp_path), DataSource)  # runtime_checkable structural check
 
 
 def test_as_of_returns_typed_split_adjusted_bars(tmp_path: Path) -> None:

@@ -47,9 +47,6 @@ errors, settings and structural protocols that every other package imports. Proj
 
 ## Protocols
 
-- `DataSource.as_of(symbol, when)` takes an aware datetime and must never return a bar not knowable at
-  `when`. [research integrity § Point-in-time reads](research-integrity.md#point-in-time-reads),
-  [ADR-0005](../../adr/0005-point-in-time-firewall.md).
 - `ExecutionEventSink` is for paper execution only. No command passes one today (the paper-session code was
   removed); the seam stays. Keep it out of deterministic run specifications and hashes;
   payloads are flat JSON scalars so no engine object, credential, tick or bar crosses it.

@@ -1,6 +1,6 @@
 # ADR-0053: One trial ledger, read as one model
 
-**Status:** Accepted
+**Status:** Accepted. Facts corrected 2026-12-04; the decision is unchanged.
 **Date:** 2026-11-16
 **Deciders:** AI build agents, under the owner's direction recorded in
 [ADR-0051](0051-glue-rules-for-outside-projects.md): use robust outside projects with small,
@@ -25,7 +25,7 @@ absolute path in `<home>/ledger/sources.toml`.
 
 Every record has identity, family, provenance, windows, recorded measures, evidence reference,
 labels and timestamp basis. RD-Agent timestamps use only a valid date prefix in the run id.
-There are exactly six outcomes:
+There are six machine outcomes. A spine rule test and an RD-Agent row keep one in `machine_outcome`:
 
 | Row kind | Stored status | Outcome |
 |---|---|---|
@@ -34,16 +34,24 @@ There are exactly six outcomes:
 | Spine rule test | C | inconclusive |
 | Spine rule test | D, F | rejected |
 | Spine rule test | null verdict without error | recorded |
-| Other spine kinds | any verdict | recorded |
+| Other spine kinds, except tool, setup study and setup trade | any verdict | recorded |
 | Factor | CANDIDATE | supported |
-| Factor | SCREEN_FAIL, REPLAY_FAIL, FAST_ONLY | rejected |
-| Factor | DEGENERATE, LOOKAHEAD | invalid |
+| Factor | SCREEN_FAIL, REPLAY_FAIL, FAST_ONLY, DEFLATION_FAIL, SPREAD_FAIL | rejected |
+| Factor | DEGENERATE, LOOKAHEAD, UNSTABLE | invalid |
 | Factor | FAILED, ERROR | error |
 | Factor | IMPORTED, REPEAT | recorded |
 | Rule family | SUPPORT | supported |
 | Rule family | CONTRADICTION | rejected |
 | Rule family | INSUFFICIENT | inconclusive |
 | Rule family | INVALID | invalid |
+
+`outcome` is the word that is printed. For an RD-Agent row it is the machine outcome. For a spine
+rule test it is the evidence word: `clear of chance`, `some evidence`, `not clear of chance`,
+`too little to read` or `fault`. An error row reads `error`, and a row with a null verdict reads
+`recorded`. An old row with only a letter reads `graded <letter> under the old rules`. A setup study
+or trade row prints its evidence word and keeps its old study word in `machine_outcome`. A tool row
+keeps its stored outcome. No try count reads `outcome` or `machine_outcome`; only the outcome tallies
+group rows by `outcome`.
 
 Unknown statuses are unknown rows, never guessed outcomes. FAST_ONLY is rejected under
 [ADR-0050](0050-swing-clocks-in-the-factor-judge.md): only a swing-clock pass is a candidate.
@@ -65,9 +73,8 @@ doubled (owner delegation, 2026-11-16; on that day 243 trials, 2 not interpreted
 An unmapped RD-Agent row of a factor schema (a status the reader has no mapping for yet) is fed
 to the writer's own `trial_family` counter, so the factor count is never below the family size
 the writer recorded; any other unknown RD-Agent row adds one. Real data on 2026-11-16: two V3
-rows with status `SPREAD_FAIL` are shown unknown and counted. `SPREAD_FAIL` is a status written by
-a newer RD-Agent judge that is not on main yet; it is shown as unknown until that lands, then
-mapped to rejected.
+rows with status `SPREAD_FAIL`, written by a newer RD-Agent judge, were shown unknown and counted.
+That judge is now on main: `SPREAD_FAIL` maps to rejected.
 
 `by-asset` and `asset-history` normalise instrument names only for grouping (`BTCUSDT`,
 `BTC-USDT` and `BTC/USDT` form one group shown as `BTC/USDT`). Records keep their original
@@ -83,8 +90,9 @@ pairs, because they are a different instrument; the output states this.
 ## Consequences
 
 A new schema needs a mapping or appears as unknown, with its attempt still counted.
-The view does not grant research or owner authority. Switching the spine's DSR count is a
-follow-up; this change does not alter any writer or existing statistical calculation.
+The view does not grant research or owner authority. This change altered no writer and no
+statistical calculation. A later change switched the spine's DSR count to this model:
+`spine/deflation.py:count_snapshot` takes the family count from `trials_for_deflation`.
 The installed-command smoke check is written but awaits execution outside the build sandbox.
 
 Implementation contracts: `tests/unit/test_trial_record.py`, `test_trial_reader.py`,

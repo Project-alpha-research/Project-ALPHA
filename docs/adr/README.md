@@ -58,7 +58,7 @@ This folder records the **load-bearing decisions** behind Project ALPHA's archit
 | [0050](0050-swing-clocks-in-the-factor-judge.md) | The factor judge tests every idea at daily, weekly and monthly holding; only a swing pass is a candidate | Accepted | 2026-11-15 |
 | [0051](0051-glue-rules-for-outside-projects.md) | Glue rules for outside projects: how a library or engine is chosen, pinned and joined; a register of every one used or judged | Accepted; rules 2 and 11 amended by 0052 | 2026-11-15 |
 | [0052](0052-licence-is-not-a-criterion.md) | Licence is never a criterion for an outside project (owner decision 2026-11-16) | Accepted | 2026-11-16 |
-| [0053](0053-one-trial-ledger-read-model.md) | One trial ledger, read as one model | Accepted | 2026-11-16 |
+| [0053](0053-one-trial-ledger-read-model.md) | One trial ledger, read as one model | Accepted. Facts corrected 2026-12-04; the decision is unchanged | 2026-11-16 |
 | [0054](0054-afml-worker.md) | A pinned AFML worker runs RiskLabAI and quantowl side by side; they must agree; ALPHA's high/low barrier convention is the headline | Accepted | 2026-11-16 |
 | [0055](0055-spread-check-family-brief-and-universe-file.md) | The factor judge checks that the top third beats the bottom third before the replay; the proposer sees idea families; the universe is a file; model calls have a time limit | Accepted | 2026-11-16 |
 | [0056](0056-the-build-team-replaces-the-delivery-pipeline.md) | The build team replaces the Software Team and the delivery pipeline | Accepted; superseded in part by 0059 | 2026-11-24 |

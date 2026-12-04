@@ -16,6 +16,8 @@ sources:
   counts prior `spine:<rule>` trials excluding repeats and errors, plus this run, scored sensitivity
   variants and all unknown spine rows. It is raised to the wider count of same-asset tests of any
   rule, this run and its variants when that is larger.
+  A run with `--no-diagnose` has no variants and no wider count. Its deflated Sharpe counts only the
+  family's prior trials, this run and the unknown spine rows.
   The test key is (spec hash, symbol, data window start and end as used, bar size, store, `idea_id`:
   spec hash plus the exact bars and dividends used), one definition (`make_test_key`, `trial_record.py`)
   for repeat labelling, the family count and the same-asset count. Another store, a price revision or
@@ -35,7 +37,7 @@ sources:
 - One headline count of tries (`spine/tries.py`): the distinct tests on an asset, exactly the rows `same_asset_tests`
   counts (`distinct_asset_tests`). `alpha test`, `alpha results`, `ledger summary`, `ledger families` and `ledger tries
   <ASSET>` print it; row counts stay in the JSON only. The summary's `by_kind` and `by_family` add up to it.
-  The deflated Sharpe of one reading counts at least this: the larger of its family's tests on any asset and the
+  The deflated Sharpe of one reading with diagnostics counts at least this: the larger of its family's tests on any asset and the
   tries on the asset, plus its nearby settings; `alpha test` prints that count and its parts under the headline.
 
 ## Deflated Sharpe inputs

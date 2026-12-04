@@ -12,7 +12,7 @@ from alpha_cli._cli_json import emit
 from alpha_cli.ml_reading import fold_table
 from alpha_cli.results_other_runs import NOT_HELD, folder_rows, forecast_show, ml_fields
 from alpha_cli.results_summary import summary_lines, table
-from alpha_cli.run_store import RUN_DIRS, find_run_dir, read_manifest, valid_run_id
+from alpha_cli.run_store import RUN_DIRS, valid_run_id
 from alpha_cli.spine import book, reserve
 from alpha_cli.spine.check import FlagLookup, check_text, render_check
 from alpha_cli.spine.compare import (
@@ -37,10 +37,9 @@ from alpha_cli.spine.ledger import read_trials
 from alpha_cli.spine.reading import reading_text
 from alpha_cli.spine.reading_read import (
     CHECKED,
+    ListedRun,
     StoredRun,
     StoredRuns,
-    owner_word,
-    run_reading,
 )
 from alpha_cli.spine.stores import typed_symbol
 from alpha_cli.spine.trial_reader import family_counts, spine_snapshot
@@ -78,11 +77,31 @@ def _when(stamp: object) -> str:
     return f"{text[:10]} {text[11:16]}" if len(text) >= 16 and text[10] in "T " else text
 
 
-def _row_word(home: Path, row: dict[str, Any], evidence: str | None) -> str:
-    """The ledger row's own evidence word; an older row is read from its run, or by its letter."""
-    if str(row.get("kind", "")).startswith("tool:") and not evidence:
+def _row_word(listed: ListedRun, row: dict[str, Any], evidence: str | None) -> str:
+    """The run's problem, else the ledger row's own evidence word; an older row is read from its
+    run, or by its letter."""
+    if str(row.get("kind", "")).startswith("tool:") and not evidence and not listed.problem:
         return "tool reading"
-    return evidence or owner_word(home, row["run_id"], row["verdict"])
+    return listed.word(evidence, row["verdict"])
+
+
+def _finish_item(item: dict[str, Any], found: Mapping[str, Any], listed: ListedRun) -> None:
+    """Give one JSON list item its reading, and a reason for each value it does not hold."""
+    reading = found.get("reading") or (None if found.get("from_folder") else listed.reading)
+    item["reading"] = None if listed.problem else reading
+    item.update(evidence=found.get("evidence"), aim_relation=found.get("aim_relation"))
+    why = (
+        "an investigation-tool row; see alpha results show for its output"
+        if str(item["kind"]).startswith("tool:")
+        else NOT_HELD
+        if item["trial_index"] is None
+        else "unavailable in the stored ledger row"
+    )
+    item["reasons"] = {
+        key: why for key in ("oos_sharpe", "benchmark_sharpe", "flags_count") if item[key] is None
+    }
+    if listed.problem:
+        item["reasons"]["reading"] = listed.problem
 
 
 @results_app.callback()
@@ -109,18 +128,19 @@ def list_results(
                 "No rule trials are recorded.",
                 "Run alpha test with a saved spec or rule flags.",
             )
+        home = AlphaSettings().data_dir
+        runs = StoredRuns(home)
         # Older ledger rows have no idea id; use their completed manifest if available.
         for row in rows:
             if row.get("run_id") and not row.get("idea_id"):
-                rdir = find_run_dir(AlphaSettings().data_dir, row["run_id"])
-                row["idea_id"] = read_manifest(rdir).get("idea_id") if rdir is not None else None
-        home = AlphaSettings().data_dir
+                run = runs.listed(row["run_id"]).run
+                row["idea_id"] = run.manifest.get("idea_id") if run else None
         everything = sorted(
             [
-                {**row, **ml_fields(home, row)} if row.get("kind") == "ml_run" else row
+                {**row, **ml_fields(home, runs, row)} if row.get("kind") == "ml_run" else row
                 for row in rows
             ]
-            + folder_rows(home),
+            + folder_rows(home, runs),
             key=lambda row: str(row["recorded_at"]),
         )
         selected = [
@@ -171,7 +191,7 @@ def list_results(
             ),
             [
                 [
-                    _row_word(home, row, found.get("evidence"))
+                    _row_word(runs.listed(row["run_id"]), row, found.get("evidence"))
                     if key == "verdict"
                     else _when(row[key])
                     if key == "recorded_at"
@@ -189,20 +209,7 @@ def list_results(
         if legend:
             lines.append(legend)
         for row, found in zip(items, selected, strict=True):
-            row["reading"] = found.get("reading") or (
-                None if found.get("from_folder") else run_reading(home, row["run_id"])
-            )
-            row.update(evidence=found.get("evidence"), aim_relation=found.get("aim_relation"))
-        for row in items:
-            row["reasons"] = {
-                key: "an investigation-tool row; see alpha results show for its output"
-                if str(row["kind"]).startswith("tool:")
-                else NOT_HELD
-                if row["trial_index"] is None
-                else "unavailable in the stored ledger row"
-                for key in ("oos_sharpe", "benchmark_sharpe", "flags_count")
-                if row[key] is None
-            }
+            _finish_item(row, found, runs.listed(row["run_id"]))
         from alpha_cli.spine.trial_reader import spine_snapshot
         from alpha_cli.spine.tries import sentence, tries
 
@@ -422,7 +429,8 @@ def _open_test(
     ]
     assets: dict[str, Mapping[str, Any]] = {}
     for row in rows:
-        if row.get("run_id") and find_run_dir(home, row["run_id"]) is not None:
+        listed = runs.listed(row.get("run_id"))
+        if listed.run or listed.problem:  # a run is stored, readable or not
             assets.setdefault(row["run_id"], row)
     failed = [
         _not_completed(row, "this asset's trial did not complete; no run is stored for it")
@@ -479,12 +487,13 @@ def cite_result(
     try:
         require_metric(metric)
         home = AlphaSettings().data_dir
-        StoredRuns(home).open(run_id)  # an unknown or changed run is refused
+        runs = StoredRuns(home)
+        runs.open(run_id)  # an unknown or changed run is refused
         citation = f"{metric}@{tool_output}" if metric in METRIC_OUTPUTS and tool_output else metric
         fact = fact_lookup(home)(run_id, citation)
         value = "null" if fact["value"] is None else str(fact["value"])
         if metric == "verdict":  # the letter stays in the JSON; the text shows the reading
-            value = f"{owner_word(home, run_id, fact['value'])}" + (
+            value = runs.listed(run_id).word(None, fact["value"]) + (
                 f" (old grade: {fact['value']})" if fact["value"] else ""
             )
         caveat = " [too-few-trades]" if "too-few-trades" in fact["labels"] else ""

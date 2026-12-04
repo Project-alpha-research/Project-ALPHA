@@ -136,7 +136,7 @@ def _compute(home: Path, frozen: Frozen, receipt: dict[str, Any]) -> dict[str, A
         {"research_cutoff": None, "confirmation": receipt["receipt_id"], "of": frozen.run_id},
         ppy_given=(frozen.periods_per_year, frozen.periods_per_year_basis),
     )
-    prepared = frozen_costs(frozen.idea, prepared, _artifacts.run_dir(home, frozen.run_id), result)
+    prepared = frozen_costs(frozen.idea, prepared, frozen.manifest, result)
     rdir = Path(result["run_dir"])
     if (rdir / "manifest.json").is_file():  # a resumed run that was already stored
         return _artifacts.read_manifest(rdir)

@@ -48,6 +48,8 @@ code and by the store:
 
 - What: one frozen rule test. That is a stored `alpha test` run made with the period held back: its spec hash, test key (spec, asset,
   store, dates, data content), costs and engine settings (seed, quick, diagnostics). Nothing can change. Setup Lab runs: not yet.
+  The stored run's files are [checked first](../invariants/cli-rule-readings.md#opening-a-stored-run); a run whose files changed
+  is refused and spends nothing.
 - Who: the owner asks for it in chat, by idea name; Claude shows `plan`, then runs `alpha confirm run` in the terminal. There is no
   confirmation step and no Touch ID ([decision](owner-decisions-6.md#2026-11-22-no-touch-id-for-the-final-check-claude-runs-it-on-request)).
   MCP, web routes, the generic web launcher, the nightly run, RD-Agent, follow and the toolbox cannot reach it (tested).

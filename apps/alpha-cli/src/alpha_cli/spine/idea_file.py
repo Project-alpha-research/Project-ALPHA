@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 
 from alpha_cli.follow_counts import follows_of_card
-from alpha_cli.run_store import find_run_dir, read_manifest
 from alpha_cli.spine import idea_card as cards
 from alpha_cli.spine import idea_notes, idea_rdagent, papers, reserve
 from alpha_cli.spine.errors import SpineError
@@ -18,6 +17,7 @@ from alpha_cli.spine.facts import read_json, read_study, tool_outputs
 from alpha_cli.spine.idea_map import DONE, build_map, next_steps
 from alpha_cli.spine.ledger import read_trials_readonly
 from alpha_cli.spine.reading import reading_word, stored_reading
+from alpha_cli.spine.reading_read import FILES_CHANGED, StoredRuns
 from alpha_cli.toolbox import declarations
 from alpha_core import DataError
 
@@ -84,7 +84,9 @@ def _figure_ids(rdir: Path, manifest: dict[str, Any]) -> tuple[list[str], str | 
     return [f.definition.figure_id for f in found if f.available], None
 
 
-def _rule_entry(home: Path, run_id: str, ledger: dict[str, Any]) -> dict[str, Any]:
+def _rule_entry(
+    home: Path, runs: StoredRuns, run_id: str, ledger: dict[str, Any]
+) -> dict[str, Any]:
     entry: dict[str, Any] = {
         "kind": "rule test",
         "id": run_id,
@@ -100,17 +102,20 @@ def _rule_entry(home: Path, run_id: str, ledger: dict[str, Any]) -> dict[str, An
         "problem": None,
         "_manifest": {},
     }
-    rdir = find_run_dir(home, run_id)
-    if rdir is None:
-        entry["problem"] = "the run folder is missing or has no manifest"
-        return entry
     try:
-        manifest = read_manifest(rdir)
-        reading = stored_reading(manifest, read_json(rdir / "diagnostics.json"))
-    except _READ_ERRORS as exc:
-        entry["problem"] = f"the stored run could not be read: {exc}"
+        run = runs.open(run_id)
+        manifest = dict(run.manifest)
+        reading = stored_reading(manifest, run.diagnostics)
+    except _READ_ERRORS as exc:  # a SpineError from the reader is a ValueError
+        code = exc.payload["code"] if isinstance(exc, SpineError) else None
+        if code == "UNKNOWN_RUN":
+            entry["problem"] = "the run folder is missing or has no manifest"
+        elif code == "STORED_FILES_CHANGED":
+            entry["problem"] = FILES_CHANGED
+        else:
+            entry["problem"] = f"the stored run could not be read: {exc}"
         return entry
-    entry["figures_available"], figure_problem = _figure_ids(rdir, manifest)
+    entry["figures_available"], figure_problem = _figure_ids(run.folder, manifest)
     spine = manifest.get("spine") or {}
     entry["labels"] = [str(label) for label in spine.get("labels") or []]
     data, traded = spine.get("data_period") or {}, spine.get("traded_period") or {}
@@ -215,6 +220,7 @@ def build(home: Path, wanted: str) -> dict[str, Any]:
     card = cards.load(home, identity)
     older, newer = _chain(home, identity)
     ledger = read_trials_readonly(home)
+    stored_runs = StoredRuns(home)
     entries: list[dict[str, Any]] = []
     for link in cards.links_of(home, identity):
         ref = link.get("ref", "")
@@ -224,7 +230,7 @@ def build(home: Path, wanted: str) -> dict[str, Any]:
             row = next(
                 (r for r in ledger if r.get("run_id") == ref and r["kind"] == "rule_test"), {}
             )
-            entries.append(_rule_entry(home, ref, row))
+            entries.append(_rule_entry(home, stored_runs, ref, row))
     entries.sort(key=lambda e: str(e.get("recorded_at") or ""))
     runs = [e for e in entries if e["kind"] == "rule test"]
     finds = [e for e in entries if e["kind"] == "setup find"]

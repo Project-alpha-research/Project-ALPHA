@@ -30,6 +30,7 @@ from alpha_cli.ml_contract import (
 from alpha_cli.ml_glosses import held_back_sentence
 from alpha_cli.ml_input import export_input
 from alpha_cli.ml_split import split_sentence
+from alpha_cli.run_store import read_manifest_with_sha256
 from alpha_cli.spine.ledger import append_trial
 from alpha_cli.spine.reading import old_grade_text
 from alpha_core import DataError
@@ -207,7 +208,12 @@ def _folds(base: Path) -> list[dict[str, str]]:
 
 
 def _count_try(
-    data_dir: Path, spec: dict[str, Any], run_id: str, snapshot_id: str, folds: list[dict[str, str]]
+    data_dir: Path,
+    spec: dict[str, Any],
+    run_id: str,
+    run_dir: Path,
+    snapshot_id: str,
+    folds: list[dict[str, str]],
 ) -> str:
     row = append_trial(
         data_dir,
@@ -221,6 +227,7 @@ def _count_try(
             "bar_size": "1D",
             "store": snapshot_id,
             "run_id": run_id,
+            "manifest_sha256": read_manifest_with_sha256(run_dir)[1],
             "labels": [],
             "evidence": old_grade_text(None),  # a replay has no reading; do not list it as a fault
         },
@@ -321,7 +328,9 @@ def run_spec(
         "authority": manifest["authority"],
         "label": manifest["label"],
         "validation": manifest["validation"],
-        "tries_sentence": _count_try(data_dir, spec, replayed.run_id, snapshot_id, folds),
+        "tries_sentence": _count_try(
+            data_dir, spec, replayed.run_id, replayed.run_dir, snapshot_id, folds
+        ),
         **(
             {"reserve_sentence": held_back_sentence(manifest["reserve"], len(manifest["universe"]))}
             if "reserve" in manifest

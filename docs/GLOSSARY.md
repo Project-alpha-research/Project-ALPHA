@@ -9,7 +9,8 @@ One finished run kept in the data home under its run id: its manifest and every 
 _Avoid_: run folder (that is its place), artifact, result
 
 **File fingerprint**:
-The size and SHA-256 hash that a **stored run**'s manifest records for one of its files. The manifest itself has none.
+The size and SHA-256 hash that a **stored run**'s manifest records for one of its files. The manifest's own
+fingerprint is the SHA-256 of its bytes, kept in the **ledger row** that stored the run, when it has one.
 _Avoid_: checksum, hash, artifact metadata
 
 **Fingerprint check**:
@@ -24,3 +25,8 @@ _Avoid_: tampered, corrupt, invalid artifact
 **Older run**:
 A **stored run** written before **file fingerprints** existed, so it has none to check.
 _Avoid_: legacy run, v1 run, v2 run, unverified run
+
+**Ledger row**:
+One line of the trial ledger (`ledger/trials.jsonl`): one try (a rule test, a setup study, trade or find, an ML run,
+a screen, a lookalike search), a confirmation, or one use of an investigation tool. Rows are only added, never changed.
+_Avoid_: trial record (the reader's mapped form), ledger entry, log line
